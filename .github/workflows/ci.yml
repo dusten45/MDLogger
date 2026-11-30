@@ -59,6 +59,11 @@ jobs:
             - name: Type check
               run: uv run ty check
 
+            - name: Install Linux Qt test dependencies
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install --yes libegl1 fonts-noto-cjk
+
             - name: Desktop localization regressions
               env:
                   QT_QPA_PLATFORM: offscreen
