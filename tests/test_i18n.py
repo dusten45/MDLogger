@@ -3,6 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtWidgets import (
     QApplication,
     QDialogButtonBox,
@@ -10,6 +11,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
 )
+from shiboken6 import isValid
 
 from mdlogger.app import _show_startup_problem
 from mdlogger.app_settings import (
@@ -44,6 +46,16 @@ class LocalizationTests(unittest.TestCase):
         cls.app = QApplication([])
 
     def tearDown(self) -> None:
+        # 앱보다 창을 먼저 정리하고, 그동안 파이썬 래퍼를 유지한다.
+        widgets = self.app.allWidgets()
+        for widget in widgets:
+            if isValid(widget):
+                widget.close()
+        for widget in widgets:
+            if isValid(widget) and widget.isWindow():
+                widget.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.app.processEvents()
         install_translators(self.app, UiLanguage.KO)
 
     def test_catalog_and_substitutions(self) -> None:
