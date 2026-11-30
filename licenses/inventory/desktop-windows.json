@@ -227,7 +227,7 @@
   ],
   "distribution_count": 16,
   "generated_by": "scripts/generate_desktop_licenses.py",
-  "lockfile_sha256": "d124ee8cd11366f21863c97687ab0de39c196f52a1478e4c3125067ac91d59e3",
+  "lockfile_sha256": "83e63e6f542530c0907cfc38d21571b84ac6ac152bc9efaf14460e7a267e18dd",
   "packages": [
     {
       "copyright": "Armin Rigo, Maciej Fijalkowski and contributors",
