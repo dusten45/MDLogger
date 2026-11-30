@@ -159,7 +159,7 @@
     }
 
     .history-table__time {
-        white-space: nowrap;
+        overflow-wrap: anywhere;
         color: var(--text-secondary);
         font-size: var(--font-caption);
     }

@@ -1,8 +1,8 @@
 """통합 설정 창 (계획 2, spec §6.1~§6.3).
 
 네 범주(화면 및 접근성/성능/기록/계정 및 데이터)를 왼쪽 목록 + 오른쪽 옵션의
-2열 구조로 제공한다. 설정 변경은 즉시 적용하고, 계정·동기화 작업은 기존
-``ProfileRouter``/``SessionManager``가 처리하도록 시그널로 위임한다. 이 창은
+2열 구조로 제공한다. 표시 언어와 UI 크기를 제외한 설정은 즉시 적용한다. 계정·동기화
+작업은 기존 ``ProfileRouter``/``SessionManager``에 시그널로 위임한다. 이 창은
 인증 토큰이나 raw DB connection을 직접 소유하지 않는다(spec §6.3).
 """
 
@@ -41,7 +41,7 @@ from ..app_settings import (
     effective_reduce_motion,
 )
 from ..game_service import GameService
-from ..i18n import set_ui_language, tr_text
+from ..i18n import mode_display_name, tr_text
 from ..paths import (
     PRIVACY_POLICY_URL,
     TERMS_OF_SERVICE_URL,
@@ -112,7 +112,7 @@ def _default_mode_options(
             or label == translated_last_used
         ):
             continue
-        options.append((mode_id, tr_text(label, language=language)))
+        options.append((mode_id, mode_display_name(label, language=language)))
     return options
 
 
@@ -561,8 +561,7 @@ class SettingsWindow(QDialog):
 
     def _on_language_changed(self, value: str) -> None:
         self._settings = _replace(self._settings, ui_language=UiLanguage(value))
-        set_ui_language(self._settings.ui_language)
-        self._commit()
+        self._store.save(self._settings)
 
     def _on_low_spec_changed(self, checked: bool) -> None:
         self._settings = _replace(self._settings, low_spec_mode=checked)
@@ -599,9 +598,8 @@ class SettingsWindow(QDialog):
 
     # ----- 설정 초기화 -----
     def reset_to_defaults(self) -> None:
-        """설정을 기본값으로 저장하고 현재 UI에 즉시 적용한다."""
+        """기본값을 저장하되 재시작이 필요한 설정은 현재 UI에 적용하지 않는다."""
         self._settings = AppSettings()
-        set_ui_language(self._settings.ui_language)
         self._store.save(self._settings)
         self._sync_widgets()
         self._commit()
@@ -720,8 +718,21 @@ class SettingsWindow(QDialog):
             return None
         return self._access_token()
 
-    def _show_sync_error(self, title: str, error: Exception) -> None:
-        QMessageBox.warning(self, title, str(error))
+    def _show_sync_error(self, title: str, error: SettingsSyncError) -> None:
+        status = error.status
+        if error.kind == "network":
+            message = "설정 서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요."
+        elif error.kind == "response":
+            message = "설정 서버가 올바른 응답을 보내지 않았습니다. 앱이 최신 버전인지 확인한 뒤 다시 시도해 주세요."
+        elif status == 401:
+            message = "로그인 상태를 확인할 수 없습니다. 다시 로그인한 뒤 설정을 동기화해 주세요."
+        elif status == 403:
+            message = "이 계정에는 설정을 동기화할 권한이 없습니다. 사용 중인 계정을 확인해 주세요."
+        elif status == 429 or (status is not None and 500 <= status < 600):
+            message = "지금은 설정 서버가 요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요."
+        else:
+            message = "서버가 설정 동기화 요청을 받아들이지 않았습니다. 앱이 최신 버전인지 확인해 주세요."
+        QMessageBox.warning(self, title, tr_text(message))
 
     def _show_sync_info(self, title: str, message: str) -> None:
         QMessageBox.information(self, title, message)

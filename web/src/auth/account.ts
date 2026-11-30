@@ -12,9 +12,9 @@ export interface AccountExport {
 }
 
 export async function exportAccountData(): Promise<AccountExport> {
-  const { data, error } = await getSupabaseClient().rpc("export_account_data");
+  const { data, error, status } = await getSupabaseClient().rpc("export_account_data");
   if (error) {
-    throw error;
+    throw { ...error, status };
   }
   return data as AccountExport;
 }

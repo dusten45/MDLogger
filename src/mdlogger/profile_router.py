@@ -25,7 +25,7 @@ from .guest_import import (
     GuestImportResult,
     import_guest_records,
 )
-from .i18n import tr_text
+from .i18n import current_ui_language, tr_text
 from .profiles import ProfileContext, ProfileError, ProfileKind, ProfileManager
 from .remote.settings_sync import SettingsSyncClient
 from .ui.account_views import (
@@ -952,14 +952,13 @@ class ProfileRouter:
                     ),
                 )
                 return
-        except Exception as error:  # noqa: BLE001 - 닫기 실패 뒤에도 복구 UI를 보장한다.
+        except Exception:  # noqa: BLE001 - 닫기 실패 뒤에도 복구 UI를 보장한다.
             QMessageBox.critical(
                 self._auth,
                 tr_text("앱 초기화 실패"),
                 tr_text(
-                    "동기화 또는 창을 안전하게 종료하지 못했습니다.\n{error}\n"
-                    "동기화 상태를 확인한 뒤 다시 시도해 주세요.",
-                    error=error,
+                    "동기화를 중지하거나 열린 창을 안전하게 닫지 못했습니다. "
+                    "동기화 상태를 확인한 뒤 다시 시도해 주세요."
                 ),
             )
             return
@@ -967,13 +966,13 @@ class ProfileRouter:
         try:
             self._auth_generation += 1
             self._clear_known_credentials(profile, credential_account_ids)
-        except CredentialStoreError as error:
+        except CredentialStoreError:
             QMessageBox.warning(
                 self._auth,
                 tr_text("앱 초기화 실패"),
                 tr_text(
-                    "{error}\nOS 보안 저장소를 확인한 뒤 다시 시도해 주세요.",
-                    error=error,
+                    "저장된 로그인 정보를 모두 제거하지 못했습니다. "
+                    "다른 MDLogger 창을 닫고 OS 보안 저장소를 확인한 뒤 다시 시도해 주세요."
                 ),
             )
             self.show_auth()
@@ -987,18 +986,17 @@ class ProfileRouter:
                 settings_window.reset_to_defaults()
             else:
                 self._settings_store.save(AppSettings())
-        except (OSError, ProfileError) as error:
+        except (OSError, ProfileError):
             try:
                 self._profiles.recover_local_data()
-            except (OSError, ProfileError) as recovery_error:
+            except (OSError, ProfileError):
                 QMessageBox.critical(
                     self._auth,
                     tr_text("앱 데이터 복구 필요"),
                     tr_text(
                         "초기화 복구를 완료하지 못해 데이터 사용을 중지했습니다. "
                         "복구 자료는 보존되어 있습니다. 저장 공간과 파일 접근 권한을 "
-                        "확인한 뒤 앱을 다시 실행해 주세요.\n{recovery_error}",
-                        recovery_error=recovery_error,
+                        "확인한 뒤 앱을 다시 실행해 주세요."
                     ),
                 )
                 self.show_auth(
@@ -1010,15 +1008,21 @@ class ProfileRouter:
                 self._auth,
                 tr_text("앱 초기화 실패"),
                 tr_text(
-                    "초기화 중 오류가 발생했습니다. 복구 절차를 수행했습니다.\n{error}\n"
-                    "로그인 정보는 다시 입력해야 할 수 있습니다.",
-                    error=error,
+                    "초기화 중 오류가 발생했습니다. 복구 절차를 수행했습니다. "
+                    "로그인 정보는 다시 입력해야 할 수 있습니다."
                 ),
             )
             self.show_auth()
             return
 
-        self.show_auth(tr_text("이 설치의 앱 데이터를 초기화했습니다."))
+        if current_ui_language() is not AppSettings().ui_language:
+            self.show_auth(
+                tr_text(
+                    "이 설치의 앱 데이터를 초기화했습니다. 기본 표시 언어는 앱을 다시 실행하면 적용됩니다."
+                )
+            )
+        else:
+            self.show_auth(tr_text("이 설치의 앱 데이터를 초기화했습니다."))
 
     def _clear_known_credentials(
         self,
@@ -1252,9 +1256,9 @@ class ProfileRouter:
             dialog,
             tr_text("계정 삭제"),
             tr_text(
-                "계정을 삭제하면 서버의 개인 기록(게임, 메모, 장치 정보)이 영구 삭제됩니다.\n"
-                "이 기기의 로컬 데이터는 서버와 별개로 남아 있습니다.\n"
-                "분석용 비식별 기록은 유지될 수 있습니다(로드맵 9.3).\n\n정말 삭제할까요?"
+                "계정과 서버에 저장된 개인 기록(경기, 메모, 장치 정보 등)을 삭제합니다.\n"
+                "이 기기의 로컬 데이터는 삭제되지 않습니다. 듀얼 환경 분석용으로 이미 보관된 "
+                "관측 데이터는 삭제되거나 철회되지 않습니다.\n\n계정을 삭제할까요?"
             ),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,

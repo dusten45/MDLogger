@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 from . import sync as deck_sync
 from ._version import __version__
 from .app_controller import AppController
-from .app_settings import SettingsRepository, effective_reduce_motion
+from .app_settings import SettingsRepository, UiLanguage, effective_reduce_motion
 from .auth.credential_store import KeyringCredentialStore
 from .auth.session_manager import SessionManager
 from .auth.supabase_auth import SupabaseAccountService
@@ -36,6 +36,7 @@ from .ui.result_view import set_result_motion_enabled
 from .ui.theme import apply_theme
 from .update_controller import UpdateController
 from .updater import (
+    UpdateError,
     acknowledge_update_startup,
     acquire_application_mutex,
     authorize_update,
@@ -46,26 +47,59 @@ from .updater import (
 )
 
 
+def _show_startup_problem(app: QApplication, title: str, message: str) -> None:
+    # 잠금을 얻지 못한 경우에도 설정은 읽기만 하고 데이터 복구는 시작하지 않는다.
+    try:
+        language = SettingsRepository().load().ui_language
+    except (ValueError, OverflowError, RecursionError):
+        language = UiLanguage.KO
+    install_translators(app, language)
+    QMessageBox.information(None, tr_text(title), tr_text(message))
+
+
 def main() -> None:
     app = QApplication(sys.argv)
     install_pointer_focus_only(app)
     app.setApplicationName("MDLogger")
-    if not acquire_application_mutex():
-        QMessageBox.information(
-            None,
-            tr_text("MDLogger 실행 중"),
-            tr_text("이미 실행 중이거나 업데이트가 진행 중입니다."),
+    try:
+        mutex_acquired = acquire_application_mutex()
+    except UpdateError:
+        _show_startup_problem(
+            app,
+            "MDLogger 시작 실패",
+            "MDLogger가 이미 실행 중이거나 업데이트 중인지 확인하지 못했습니다. "
+            "다른 MDLogger 창을 닫고 업데이트가 끝난 뒤 다시 시도해 주세요.",
         )
         return
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if not mutex_acquired:
+        _show_startup_problem(
+            app, "MDLogger 실행 중", "이미 실행 중이거나 업데이트가 진행 중입니다."
+        )
+        return
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        _show_startup_problem(
+            app,
+            "MDLogger 시작 실패",
+            "데이터 폴더를 사용할 수 없습니다. 저장 공간과 폴더 접근 권한을 확인해 주세요.",
+        )
+        return
     instance_lock = QLockFile(str(DATA_DIR / "mdlogger.lock"))
     instance_lock.setStaleLockTime(0)
     if not instance_lock.tryLock(0):
-        QMessageBox.information(
-            None,
-            tr_text("MDLogger 실행 중"),
-            tr_text("이 데이터 폴더를 사용하는 앱이 이미 실행 중입니다."),
-        )
+        if instance_lock.error() == QLockFile.LockError.LockFailedError:
+            _show_startup_problem(
+                app,
+                "MDLogger 실행 중",
+                "이 데이터 폴더를 사용하는 앱이 이미 실행 중입니다.",
+            )
+        else:
+            _show_startup_problem(
+                app,
+                "MDLogger 시작 실패",
+                "데이터 폴더를 사용할 수 없습니다. 저장 공간과 폴더 접근 권한을 확인해 주세요.",
+            )
         return
     _app_icon = application_icon()
     if _app_icon is not None:

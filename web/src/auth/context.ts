@@ -21,7 +21,7 @@ export interface AuthContextValue {
         email: string,
         password: string,
     ): Promise<{ error: AuthError | null; needsConfirmation: boolean }>;
-    signOut(): Promise<void>;
+    signOut(): Promise<{ error: AuthError | null }>;
     resetPassword(email: string): Promise<{ error: AuthError | null }>;
     updatePassword(password: string): Promise<{ error: AuthError | null }>;
     clearRecovery(): void;

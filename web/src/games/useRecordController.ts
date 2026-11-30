@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/useAuth";
 import { fetchDecks } from "../decks/deckCatalog";
+import { classifyOperationError, formatOperationError, type OperationError } from "../i18n/errors";
 import { translateMessage } from "../i18n/messages";
 import { useSettings } from "../settings/useSettings";
 import {
@@ -13,10 +14,8 @@ import { listGameModes } from "./modes";
 import { RANK_DIVISION_MIN, RANK_TIERS } from "./rank";
 import type { GameMode } from "./types";
 
-interface Message {
-    kind: "error" | "success";
-    text: string;
-}
+type Message = { kind: "error" | "success"; text: string }
+    | { kind: "error"; failure: OperationError };
 
 export function useRecordController() {
     const { isSessionCurrent } = useAuth();
@@ -156,9 +155,7 @@ export function useRecordController() {
                 }
                 setMessage({
                     kind: "error",
-                    text: pending.current
-                        ? "저장 결과를 확인하지 못했습니다. 같은 요청으로 다시 확인하세요. 확인 전 페이지를 닫지 마세요."
-                        : error instanceof Error ? error.message : "기록 저장에 실패했습니다.",
+                    failure: classifyOperationError(pending.current ? "confirmGameSave" : "createGame", error),
                 });
                 return;
             }
@@ -212,7 +209,7 @@ export function useRecordController() {
             if (!isActive()) return;
             setReady(false);
             setLastGame(null);
-            setMessage({ kind: "error", text: error instanceof Error ? error.message : "마지막 기록 취소에 실패했습니다." });
+            setMessage({ kind: "error", failure: classifyOperationError("undoGame", error) });
         } finally {
             submitting.current = false;
             if (isActive()) setSaving(false);
@@ -242,9 +239,16 @@ export function useRecordController() {
         }
     }
 
+    const localizedMessage = message ? {
+        kind: message.kind,
+        text: "failure" in message
+            ? formatOperationError(message.failure, settings.ui_language)
+            : translateMessage(message.text, settings.ui_language),
+    } : null;
+
     return {
         modes, decks, record, lastGame, ready, attempt, form, setForm,
-        saving, message, loading, open, selectMode, handleSave, handleUndo, handleRefresh,
+        saving, message: localizedMessage, loading, open, selectMode, handleSave, handleUndo, handleRefresh,
     };
 }
 

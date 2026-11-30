@@ -11,6 +11,9 @@ import { GitHubLink } from "../components/GitHubLink";
 import { UnofficialNotice } from "../components/UnofficialNotice";
 import { listGameModes } from "../games/modes";
 import type { GameMode } from "../games/types";
+import { classifyOperationError, formatOperationError, type OperationError } from "../i18n/errors";
+import { formatNumber } from "../i18n/format";
+import { formatModeName } from "../i18n/modeNames";
 import { useI18n } from "../i18n/useI18n";
 import { CLIENT_VERSION } from "../lib/build";
 import { useInstallPrompt } from "../lib/useInstallPrompt";
@@ -21,8 +24,6 @@ import {
 import { useSettings } from "../settings/useSettings";
 import {
     DEFAULT_MODE_LAST_USED,
-    parseSettings,
-    parseUiLanguage,
     UI_LANGUAGE_OPTIONS,
 } from "../settings/webSettings";
 import { ACCENT_IDS, ACCENT_PRESETS } from "../theme/accentPresets";
@@ -50,15 +51,14 @@ const SCORE_INPUT_OPTIONS = [
     { value: "direct", label: "직접 입력" },
 ] as const;
 
-interface Message {
-    kind: "error" | "success";
-    text: string;
-}
+type Message =
+    | { kind: "error" | "success"; text: string }
+    | { kind: "error"; failure: OperationError };
 
 export function SettingsPage() {
     const { user, signOut } = useAuth();
     const { settings, updateSettings, resetSettings } = useSettings();
-    const { t } = useI18n();
+    const { language, setLanguage, t } = useI18n();
     const { canInstall, isStandalone, isIOS, promptInstall } =
         useInstallPrompt();
     const [modes, setModes] = useState<GameMode[]>([]);
@@ -106,10 +106,10 @@ export function SettingsPage() {
                 kind: "success",
                 text: "계정 데이터를 내보냈습니다.",
             });
-        } catch {
+        } catch (error) {
             setMessage({
                 kind: "error",
-                text: "계정 데이터 내보내기에 실패했습니다.",
+                failure: classifyOperationError("exportAccount", error),
             });
         } finally {
             setBusy(null);
@@ -122,11 +122,26 @@ export function SettingsPage() {
         try {
             await revokeAllSessions();
             await signOut();
-        } catch {
+        } catch (error) {
             setMessage({
                 kind: "error",
-                text: "모든 기기 로그아웃에 실패했습니다.",
+                failure: classifyOperationError("revokeSessions", error),
             });
+            setBusy(null);
+        }
+    }
+
+    async function handleSignOut() {
+        setBusy("signOut");
+        setMessage(null);
+        try {
+            const { error } = await signOut();
+            if (error) {
+                throw error;
+            }
+        } catch (error) {
+            setMessage({ kind: "error", failure: classifyOperationError("signOut", error) });
+        } finally {
             setBusy(null);
         }
     }
@@ -135,7 +150,7 @@ export function SettingsPage() {
         if (
             !window.confirm(
                 t(
-                    "계정을 삭제하면 모든 기록이 사라지며 되돌릴 수 없습니다. 계속할까요?",
+                    "계정과 서버에 저장된 개인 경기 기록을 삭제합니다. 이 작업은 되돌릴 수 없습니다. 계속할까요?",
                 ),
             )
         ) {
@@ -146,8 +161,8 @@ export function SettingsPage() {
         try {
             await deleteAccount();
             await signOut();
-        } catch {
-            setMessage({ kind: "error", text: "계정 삭제에 실패했습니다." });
+        } catch (error) {
+            setMessage({ kind: "error", failure: classifyOperationError("deleteAccount", error) });
             setBusy(null);
         }
     }
@@ -161,8 +176,8 @@ export function SettingsPage() {
                 kind: "success",
                 text: "설정을 서버에 업로드했습니다.",
             });
-        } catch {
-            setMessage({ kind: "error", text: "설정 업로드에 실패했습니다." });
+        } catch (error) {
+            setMessage({ kind: "error", failure: classifyOperationError("uploadSettings", error) });
         } finally {
             setBusy(null);
         }
@@ -179,17 +194,16 @@ export function SettingsPage() {
                     text: "서버에 저장된 설정이 없습니다.",
                 });
             } else {
-                // 서버 값이 손상되었을 수 있으므로 병합 후 검증해 적용한다.
-                updateSettings(parseSettings({ ...settings, ...patch }));
+                updateSettings(patch);
                 setMessage({
                     kind: "success",
                     text: "서버 설정을 불러왔습니다.",
                 });
             }
-        } catch {
+        } catch (error) {
             setMessage({
                 kind: "error",
-                text: "설정 다운로드에 실패했습니다.",
+                failure: classifyOperationError("downloadSettings", error),
             });
         } finally {
             setBusy(null);
@@ -223,7 +237,9 @@ export function SettingsPage() {
                     }
                     role="status"
                 >
-                    {t(message.text)}
+                    {"failure" in message
+                        ? formatOperationError(message.failure, language)
+                        : t(message.text)}
                 </p>
             ) : null}
 
@@ -320,7 +336,7 @@ export function SettingsPage() {
                     >
                         {FONT_SCALE_OPTIONS.map((scale) => (
                             <option key={scale} value={scale}>
-                                {Math.round(scale * 100)}%
+                                {formatNumber(scale, language, { style: "percent" })}
                             </option>
                         ))}
                     </select>
@@ -333,30 +349,22 @@ export function SettingsPage() {
                         role="group"
                         aria-label={t("언어")}
                     >
-                        {UI_LANGUAGE_OPTIONS.map((option) => {
-                            const activeLang = parseUiLanguage(
-                                settings.ui_language,
-                            );
-                            return (
-                                <button
-                                    key={option.value}
-                                    type="button"
-                                    className={
-                                        activeLang === option.value
-                                            ? "segmented__button segmented__button--active"
-                                            : "segmented__button"
-                                    }
-                                    aria-pressed={activeLang === option.value}
-                                    onClick={() =>
-                                        updateSettings({
-                                            ui_language: option.value,
-                                        })
-                                    }
-                                >
-                                    {option.label}
-                                </button>
-                            );
-                        })}
+                        {UI_LANGUAGE_OPTIONS.map((option) => (
+                            <button
+                                key={option.value}
+                                type="button"
+                                lang={option.value}
+                                className={
+                                    language === option.value
+                                        ? "segmented__button segmented__button--active"
+                                        : "segmented__button"
+                                }
+                                aria-pressed={language === option.value}
+                                onClick={() => setLanguage(option.value)}
+                            >
+                                {option.label}
+                            </button>
+                        ))}
                     </div>
                 </div>
             </section>
@@ -388,27 +396,19 @@ export function SettingsPage() {
                             className="primary-button"
                             onClick={handleInstall}
                         >
-                            {t("홈 화면에 앱 설치하기")}
+                            {t("앱 설치하기")}
                         </button>
                     </div>
                 ) : isIOS ? (
                     <div className="pwa-guide">
                         <p className="page-description">
-                            {t("iOS(아이폰/아이패드)에서는 Safari 하단의 ")}
-                            <strong>{t("공유 버튼(□↑)")}</strong>
-                            {t("을 누른 후 ")}
-                            <strong>{t("'홈 화면에 추가'")}</strong>
-                            {t("를 선택하여 앱으로 설치할 수 있습니다.")}
+                            {t("iPhone 또는 iPad에서 Safari의 공유 버튼을 누른 다음 ‘홈 화면에 추가’를 선택하세요.")}
                         </p>
                     </div>
                 ) : (
                     <div className="pwa-guide">
                         <p className="page-description">
-                            {t("브라우저 메뉴에서 ")}
-                            <strong>{t("'앱 설치'")}</strong>
-                            {t(" 또는 ")}
-                            <strong>{t("'홈 화면에 추가'")}</strong>
-                            {t("를 선택하여 독립 앱으로 설치할 수 있습니다.")}
+                            {t("브라우저 메뉴에서 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 선택해 MDLogger를 설치하세요.")}
                         </p>
                     </div>
                 )}
@@ -448,7 +448,7 @@ export function SettingsPage() {
                         </option>
                         {modes.map((mode) => (
                             <option key={mode.id} value={mode.id}>
-                                {t(mode.display_name)}
+                                {formatModeName(mode.display_name, language)}
                             </option>
                         ))}
                         {settings.default_mode !== DEFAULT_MODE_LAST_USED &&
@@ -456,7 +456,7 @@ export function SettingsPage() {
                             (mode) => mode.id === settings.default_mode,
                         ) ? (
                             <option value={settings.default_mode}>
-                                {t(settings.default_mode)}
+                                {t("현재 목록에 없는 모드")}
                             </option>
                         ) : null}
                     </select>
@@ -502,7 +502,7 @@ export function SettingsPage() {
                 </h2>
                 <p className="page-description">
                     {t(
-                        "취향 설정(테마·강조색·메모·기본 모드·입력 방식)만 수동으로 업로드/다운로드합니다. 글자 크기는 기기별 설정이라 동기화하지 않습니다.",
+                        "취향 설정(테마·강조색·메모·기본 모드·입력 방식)만 수동으로 업로드하거나 다운로드할 수 있습니다. 언어와 글자 크기는 이 브라우저에만 저장됩니다.",
                     )}
                 </p>
                 <div className="settings-actions">
@@ -539,7 +539,7 @@ export function SettingsPage() {
                 ) : null}
                 <p className="page-description">
                     {t(
-                        "계정 삭제는 모든 기록을 영구적으로 삭제하며 되돌릴 수 없습니다.",
+                        "계정을 삭제하면 서버에 저장된 개인 경기 기록도 삭제됩니다. 듀얼 환경 분석용으로 이미 보관된 관측 데이터는 삭제되지 않습니다.",
                     )}
                 </p>
                 <div className="settings-actions">
@@ -561,8 +561,8 @@ export function SettingsPage() {
                             ? t("처리 중...")
                             : t("모든 기기 로그아웃")}
                     </button>
-                    <button type="button" onClick={() => signOut()}>
-                        {t("로그아웃")}
+                    <button type="button" onClick={handleSignOut} disabled={busy !== null}>
+                        {busy === "signOut" ? t("처리 중...") : t("로그아웃")}
                     </button>
                     <button
                         type="button"
@@ -659,4 +659,3 @@ function ToggleRow({
         </div>
     );
 }
-

@@ -6,8 +6,8 @@ import { parseUiLanguage, type UiLanguage } from "../settings/webSettings";
 export type MessageEntry = Readonly<Record<UiLanguage, string>>;
 
 export const RESULT_TRANSLATIONS: Readonly<Record<string, MessageEntry>> = {
-    win: { ko: "승", en: "Win", ja: "勝" },
-    lose: { ko: "패", en: "Loss", ja: "敗" },
+    win: { ko: "승", en: "Win", ja: "勝ち" },
+    lose: { ko: "패", en: "Loss", ja: "負け" },
 };
 
 export const TURN_ORDER_TRANSLATIONS: Readonly<Record<string, MessageEntry>> = {
@@ -16,10 +16,10 @@ export const TURN_ORDER_TRANSLATIONS: Readonly<Record<string, MessageEntry>> = {
 };
 
 export const END_REASON_TRANSLATIONS: Readonly<Record<string, MessageEntry>> = {
-    regular: { ko: "정규 결착", en: "Standard Finish", ja: "通常決着" },
+    regular: { ko: "정규 결착", en: "Normal Finish", ja: "通常決着" },
     surrender: { ko: "서렌", en: "Surrender", ja: "サレンダー" },
     timeout: { ko: "시간 제한", en: "Time Limit", ja: "時間切れ" },
-    disconnect: { ko: "연결 두절", en: "Connection Lost", ja: "切断" },
+    disconnect: { ko: "연결 두절", en: "Disconnect", ja: "切断" },
 };
 
 export const STANDING_KIND_TRANSLATIONS: Readonly<
@@ -27,7 +27,7 @@ export const STANDING_KIND_TRANSLATIONS: Readonly<
 > = {
     rank: { ko: "랭크", en: "Rank", ja: "ランク" },
     rating: { ko: "레이팅", en: "Rating", ja: "レート" },
-    event_points: { ko: "점수전", en: "Points Event", ja: "ポイント戦" },
+    event_points: { ko: "점수전", en: "Point Event", ja: "ポイント戦" },
 };
 
 export const RANK_TIER_TRANSLATIONS: Readonly<Record<string, MessageEntry>> = {
@@ -52,6 +52,11 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
         en: "Primary Navigation",
         ja: "メインナビゲーション",
     },
+    "MDLogger는 Yu-Gi-Oh! MASTER DUEL을 위한 비공식 전적 기록 및 통계 도구이며, KONAMI 또는 관련 권리자와 제휴·후원·승인 관계가 없습니다. Yu-Gi-Oh! MASTER DUEL 및 관련 명칭, 표장, 게임 자산에 관한 권리는 각 권리자에게 있습니다.": {
+        ko: "MDLogger는 Yu-Gi-Oh! MASTER DUEL을 위한 비공식 전적 기록 및 통계 도구이며, KONAMI 또는 관련 권리자와 제휴·후원·승인 관계가 없습니다. Yu-Gi-Oh! MASTER DUEL 및 관련 명칭, 표장, 게임 자산에 관한 권리는 각 권리자에게 있습니다.",
+        en: "MDLogger is an unofficial match logging and analytics tool for Yu-Gi-Oh! MASTER DUEL. It is not affiliated with, endorsed by, sponsored by, or approved by KONAMI or the relevant rights holders. Rights in Yu-Gi-Oh! MASTER DUEL and related names, marks, and game assets belong to their respective rights holders.",
+        ja: "MDLoggerは『遊戯王 マスターデュエル』の対戦記録と戦績分析のための非公式ツールです。KONAMIおよびその他の権利者とは提携しておらず、これらの権利者による後援、推奨、承認を受けていません。『遊戯王 マスターデュエル』および関連する名称、標章、ゲーム素材に関する権利は、それぞれの権利者に帰属します。",
+    },
     언어: { ko: "언어", en: "Language", ja: "言語" },
     전체: { ko: "전체", en: "All", ja: "全体" },
     새로고침: { ko: "새로고침", en: "Refresh", ja: "更新" },
@@ -73,11 +78,32 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
     랭크전: { ko: "랭크전", en: "Ranked", ja: "ランク戦" },
     랭크: { ko: "랭크", en: "Rank", ja: "ランク" },
     레이팅: { ko: "레이팅", en: "Rating", ja: "レート" },
-    점수전: { ko: "점수전", en: "Points Event", ja: "ポイント戦" },
+    레이팅전: { ko: "레이팅전", en: "Rating Duels", ja: "レート戦" },
+    점수전: { ko: "점수전", en: "Point Event", ja: "ポイント戦" },
     "듀얼리스트 컵": {
         ko: "듀얼리스트 컵",
         en: "Duelist Cup",
         ja: "デュエリストカップ",
+    },
+    "{season} {mode}": {
+        ko: "{season} {mode}",
+        en: "{mode} ({season})",
+        ja: "{mode} {season}",
+    },
+    "월드 챔피언십 예선": {
+        ko: "월드 챔피언십 예선",
+        en: "World Championship Qualifiers",
+        ja: "WCS予選",
+    },
+    "{year} WCQ": {
+        ko: "{year} WCQ",
+        en: "WCS {year} Qualifiers",
+        ja: "WCS{year}予選",
+    },
+    "{myDeck} 대 {oppDeck}": {
+        ko: "{myDeck} 대 {oppDeck}",
+        en: "{myDeck} vs. {oppDeck}",
+        ja: "{myDeck} 対 {oppDeck}",
     },
 
     // 승패·선후공·종료 방식·티어
@@ -89,12 +115,12 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
     "선/후공": { ko: "선/후공", en: "Turn Order", ja: "先攻/後攻" },
     "정규 결착": {
         ko: "정규 결착",
-        en: "Standard Finish",
+        en: "Normal Finish",
         ja: "通常決着",
     },
     서렌: { ko: "서렌", en: "Surrender", ja: "サレンダー" },
     "시간 제한": { ko: "시간 제한", en: "Time Limit", ja: "時間切れ" },
-    "연결 두절": { ko: "연결 두절", en: "Connection Lost", ja: "切断" },
+    "연결 두절": { ko: "연결 두절", en: "Disconnect", ja: "切断" },
     루키: { ko: "루키", en: "Rookie", ja: "ルーキー" },
     브론즈: { ko: "브론즈", en: "Bronze", ja: "ブロンズ" },
     실버: { ko: "실버", en: "Silver", ja: "シルバー" },
@@ -244,20 +270,20 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
     },
     "[필수]": { ko: "[필수]", en: "[Required]", ja: "[必須]" },
     이용약관: { ko: "이용약관", en: "Terms of Service", ja: "利用規約" },
-    "에 동의합니다": {
-        ko: "에 동의합니다",
-        en: " — I agree",
-        ja: "に同意します",
+    "{policy}에 동의합니다": {
+        ko: "{policy}에 동의합니다",
+        en: "I agree to the {policy}",
+        ja: "{policy}に同意します",
     },
     "개인정보 처리방침": {
         ko: "개인정보 처리방침",
         en: "Privacy Policy",
         ja: "プライバシーポリシー",
     },
-    "(개인정보 수집·이용 및 국외 이전)에 동의합니다": {
-        ko: "(개인정보 수집·이용 및 국외 이전)에 동의합니다",
-        en: "(Collection, Use & Cross-Border Transfer of Personal Data) — I agree",
-        ja: "（個人情報の収集・利用および国外移転）に同意します",
+    "{policy}(개인정보 수집·이용 및 국외 이전)에 동의합니다": {
+        ko: "{policy}(개인정보 수집·이용 및 국외 이전)에 동의합니다",
+        en: "I agree to the {policy}, including the collection, use, and cross-border transfer of personal data",
+        ja: "{policy}（個人情報の収集・利用および国外移転）に同意します",
     },
     "본 서비스는 만 14세 이상만 이용 가능하며, 회원가입 시 서비스 이용약관 및 개인정보 처리방침에 동의해야 합니다.":
         {
@@ -282,6 +308,10 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
     덱: { ko: "덱", en: "Decks", ja: "デッキ" },
     "내 덱": { ko: "내 덱", en: "My Deck", ja: "自分のデッキ" },
     "상대 덱": { ko: "상대 덱", en: "Opponent Deck", ja: "相手のデッキ" },
+    "내 덱 찾기": { ko: "내 덱 찾기", en: "Find your deck", ja: "自分のデッキを検索" },
+    "상대 덱 찾기": { ko: "상대 덱 찾기", en: "Find your opponent’s deck", ja: "相手のデッキを検索" },
+    "덱 이름 또는 별칭": { ko: "덱 이름 또는 별칭", en: "Deck name or alias", ja: "デッキ名または別名" },
+    "일치하는 덱이 없습니다.": { ko: "일치하는 덱이 없습니다.", en: "No matching decks.", ja: "一致するデッキがありません。" },
     선택하세요: { ko: "선택하세요", en: "Select...", ja: "選択してください" },
     "종료 방식": { ko: "종료 방식", en: "End Reason", ja: "決着方法" },
     "모드 상태": { ko: "모드 상태", en: "Standing", ja: "モード状態" },
@@ -723,56 +753,25 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
             en: "Install MDLogger on your home screen for quick, full-screen access.",
             ja: "MDLoggerをホーム画面にインストールして、アドレスバーなしで素早く便利に利用できます。",
         },
-    "홈 화면에 앱 설치하기": {
-        ko: "홈 화면에 앱 설치하기",
-        en: "Install App to Home Screen",
-        ja: "ホーム画面にアプリをインストール",
+    "앱 설치하기": {
+        ko: "앱 설치하기",
+        en: "Install app",
+        ja: "アプリをインストール",
     },
     "앱 설치 요청이 완료되었습니다.": {
         ko: "앱 설치 요청이 완료되었습니다.",
         en: "App installation request completed.",
         ja: "アプリのインストールリクエストが完了しました。",
     },
-    "iOS(아이폰/아이패드)에서는 Safari 하단의 ": {
-        ko: "iOS(아이폰/아이패드)에서는 Safari 하단의 ",
-        en: "On iOS (iPhone/iPad), tap the ",
-        ja: "iOS（iPhone/iPad）ではSafari下部の",
+    "iPhone 또는 iPad에서 Safari의 공유 버튼을 누른 다음 ‘홈 화면에 추가’를 선택하세요.": {
+        ko: "iPhone 또는 iPad에서 Safari의 공유 버튼을 누른 다음 ‘홈 화면에 추가’를 선택하세요.",
+        en: "On iPhone or iPad, tap the Share button in Safari, then choose “Add to Home Screen”.",
+        ja: "iPhoneまたはiPadのSafariで共有ボタンをタップし、「ホーム画面に追加」を選択してください。",
     },
-    "공유 버튼(□↑)": {
-        ko: "공유 버튼(□↑)",
-        en: "Share button (□↑)",
-        ja: "共有ボタン(□↑)",
-    },
-    "을 누른 후 ": {
-        ko: "을 누른 후 ",
-        en: " at the bottom of Safari and select ",
-        ja: "を押してから",
-    },
-    "'홈 화면에 추가'": {
-        ko: "'홈 화면에 추가'",
-        en: "'Add to Home Screen'",
-        ja: "「ホーム画面に追加」",
-    },
-    "를 선택하여 앱으로 설치할 수 있습니다.": {
-        ko: "를 선택하여 앱으로 설치할 수 있습니다.",
-        en: " to install as an app.",
-        ja: "を選択してアプリとしてインストールできます。",
-    },
-    "브라우저 메뉴에서 ": {
-        ko: "브라우저 메뉴에서 ",
-        en: "Select ",
-        ja: "ブラウザのメニューから",
-    },
-    "'앱 설치'": {
-        ko: "'앱 설치'",
-        en: "'Install App'",
-        ja: "「アプリをインストール」",
-    },
-    " 또는 ": { ko: " 또는 ", en: " or ", ja: "または" },
-    "를 선택하여 독립 앱으로 설치할 수 있습니다.": {
-        ko: "를 선택하여 독립 앱으로 설치할 수 있습니다.",
-        en: " from your browser menu to install it as a standalone app.",
-        ja: "を選択してスタンドアロンアプリとしてインストールできます。",
+    "브라우저 메뉴에서 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 선택해 MDLogger를 설치하세요.": {
+        ko: "브라우저 메뉴에서 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 선택해 MDLogger를 설치하세요.",
+        en: "To install MDLogger, open your browser menu and choose “Install app” or “Add to Home Screen”.",
+        ja: "MDLoggerをインストールするには、ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選択してください。",
     },
     "모드 목록을 불러오지 못했습니다.": {
         ko: "모드 목록을 불러오지 못했습니다.",
@@ -786,6 +785,11 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
         ja: "オフにすると入力欄と履歴からメモを非表示にします。既存のメモは削除されません。",
     },
     "기본 모드": { ko: "기본 모드", en: "Default Mode", ja: "デフォルトモード" },
+    "현재 목록에 없는 모드": {
+        ko: "현재 목록에 없는 모드",
+        en: "Mode not in the current list",
+        ja: "現在の一覧にないモード",
+    },
     "이전 모드 기억": {
         ko: "이전 모드 기억",
         en: "Remember Last Mode",
@@ -811,11 +815,11 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
         en: "Settings Sync",
         ja: "設定の同期",
     },
-    "취향 설정(테마·강조색·메모·기본 모드·입력 방식)만 수동으로 업로드/다운로드합니다. 글자 크기는 기기별 설정이라 동기화하지 않습니다.":
+    "취향 설정(테마·강조색·메모·기본 모드·입력 방식)만 수동으로 업로드하거나 다운로드할 수 있습니다. 언어와 글자 크기는 이 브라우저에만 저장됩니다.":
         {
-            ko: "취향 설정(테마·강조색·메모·기본 모드·입력 방식)만 수동으로 업로드/다운로드합니다. 글자 크기는 기기별 설정이라 동기화하지 않습니다.",
-            en: "Manually upload or download preference settings (theme, accent, memo, default mode, input mode). Device-specific settings like font size and language are not synced.",
-            ja: "好み設定（テーマ・アクセント・メモ・デフォルトモード・入力方式）のみ手動でアップロード/ダウンロードします。文字サイズや言語は端末別設定のため同期されません。",
+            ko: "취향 설정(테마·강조색·메모·기본 모드·입력 방식)만 수동으로 업로드하거나 다운로드할 수 있습니다. 언어와 글자 크기는 이 브라우저에만 저장됩니다.",
+            en: "You can manually sync your theme, accent color, note visibility, default mode and input mode. Your language and font size are stored only in this browser.",
+            ja: "テーマ、アクセントカラー、メモの表示、既定のモード、入力方式のみ手動で同期できます。言語と文字サイズはこのブラウザーにのみ保存されます。",
         },
     "업로드 중...": {
         ko: "업로드 중...",
@@ -867,10 +871,10 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
         en: "Account & Data",
         ja: "アカウントとデータ",
     },
-    "계정 삭제는 모든 기록을 영구적으로 삭제하며 되돌릴 수 없습니다.": {
-        ko: "계정 삭제는 모든 기록을 영구적으로 삭제하며 되돌릴 수 없습니다.",
-        en: "Deleting your account permanently removes all records and cannot be undone.",
-        ja: "アカウント削除はすべての記録を完全に削除し、元に戻せません。",
+    "계정을 삭제하면 서버에 저장된 개인 경기 기록도 삭제됩니다. 듀얼 환경 분석용으로 이미 보관된 관측 데이터는 삭제되지 않습니다.": {
+        ko: "계정을 삭제하면 서버에 저장된 개인 경기 기록도 삭제됩니다. 듀얼 환경 분석용으로 이미 보관된 관측 데이터는 삭제되지 않습니다.",
+        en: "Deleting your account also deletes your personal match records on the server. Data already retained for analysis of the Duel environment is not deleted.",
+        ja: "アカウントを削除すると、サーバーに保存されている個人の対戦記録も削除されます。デュエル環境の分析用にすでに保存されている観測データは削除されません。",
     },
     "내보내는 중...": {
         ko: "내보내는 중...",
@@ -909,10 +913,10 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
         en: "Delete Account",
         ja: "アカウント削除",
     },
-    "계정을 삭제하면 모든 기록이 사라지며 되돌릴 수 없습니다. 계속할까요?": {
-        ko: "계정을 삭제하면 모든 기록이 사라지며 되돌릴 수 없습니다. 계속할까요?",
-        en: "Deleting your account will permanently erase all records and cannot be undone. Continue?",
-        ja: "アカウントを削除するとすべての記録が消去され、元に戻せません。続行しますか？",
+    "계정과 서버에 저장된 개인 경기 기록을 삭제합니다. 이 작업은 되돌릴 수 없습니다. 계속할까요?": {
+        ko: "계정과 서버에 저장된 개인 경기 기록을 삭제합니다. 이 작업은 되돌릴 수 없습니다. 계속할까요?",
+        en: "Delete your account and your personal match records on the server? This cannot be undone.",
+        ja: "アカウントとサーバーに保存されている個人の対戦記録を削除します。この操作は元に戻せません。続行しますか？",
     },
     "계정 삭제에 실패했습니다.": {
         ko: "계정 삭제에 실패했습니다.",
@@ -1079,4 +1083,3 @@ export function rankTierLabel(
 ): string {
     return lookupDomain(RANK_TIER_TRANSLATIONS, code, language);
 }
-

@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
 
 from ..enums import RESULT_COLORS, results_for_language
 from ..game_service import GameService
-from ..i18n import tr_text
+from ..i18n import mode_display_name, tr_text
 from ..models import GameMode, StandingKind
 from .detail_form import DetailForm
 from .theme import METRICS, FontRole, font_for_role, scaled, set_style_property
@@ -50,7 +50,11 @@ class EditDialog(QDialog):
 
         # 현재 모드 표시 (spec §5.4: 저장된 모드를 확인)
         mode = self._row_mode()
-        mode_text = tr_text(mode.display_name) if mode else tr_text("알 수 없음")
+        mode_text = (
+            mode_display_name(mode.display_name)
+            if mode and mode.display_name
+            else tr_text("알 수 없음")
+        )
         mode_label = QLabel(tr_text("모드: {mode_text}", mode_text=mode_text))
         set_style_property(mode_label, "tone", "muted")
         layout.addWidget(mode_label)

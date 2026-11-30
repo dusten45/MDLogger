@@ -6,7 +6,9 @@ import { getGameStatistics, type GameStatistics } from "../games/gameApi";
 import { listGameModes } from "../games/modes";
 import { RANK_DIVISION_MAX, RANK_TIER_INDEX } from "../games/rank";
 import type { GameMode } from "../games/types";
+import { formatNumber, formatPlayedAt } from "../i18n/format";
 import { rankTierLabel } from "../i18n/messages";
+import { formatModeName } from "../i18n/modeNames";
 import { useI18n } from "../i18n/useI18n";
 import type { UiLanguage } from "../settings/webSettings";
 import "./stats.css";
@@ -15,6 +17,9 @@ interface Message {
     kind: "error";
     text: string;
 }
+
+const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 } as const;
+const PERCENT = { style: "percent", ...ONE_DECIMAL } as const;
 
 export function StatsPage() {
     const { formatDeck, language, t } = useI18n();
@@ -64,15 +69,9 @@ export function StatsPage() {
         if (selectedMode === null || !data) {
             return null;
         }
-        if (selectedMode.standing_kind === "event_points") {
-            return data.series.filter((point) => point.standing_kind === "event_points").map((point): SeriesPoint => ({
-                label: `${point.played_at.slice(5, 16).replace("T", " ")} · ${point.value!.toLocaleString()}`,
-                value: point.value!,
-            }));
-        }
-        if (selectedMode.standing_kind === "rating") {
-            return data.series.filter((point) => point.standing_kind === "rating").map((point): SeriesPoint => ({
-                label: `${point.played_at.slice(5, 16).replace("T", " ")} · ${point.value!.toLocaleString()}`,
+        if (selectedMode.standing_kind !== "rank") {
+            return data.series.filter((point) => point.standing_kind === selectedMode.standing_kind).map((point): SeriesPoint => ({
+                label: `${formatPlayedAt(point.played_at, language, "short")} · ${formatNumber(point.value!, language)}`,
                 value: point.value!,
             }));
         }
@@ -121,7 +120,7 @@ export function StatsPage() {
                         aria-pressed={filter === mode.id}
                         onClick={() => { setFilter(mode.id); setLoading(true); setReload((n) => n + 1); }}
                     >
-                        {t(mode.display_name)}
+                        {formatModeName(mode.display_name, language)}
                     </button>
                 ))}
             </div>
@@ -139,24 +138,24 @@ export function StatsPage() {
 
             {summary ? <>
                 <div className="stats-grid">
-                    <StatCard label={t("전체")} value={String(summary.total)} />
-                    <StatCard label={t("승")} value={String(summary.wins)} />
-                    <StatCard label={t("패")} value={String(summary.losses)} />
+                    <StatCard label={t("전체")} value={formatNumber(summary.total, language)} />
+                    <StatCard label={t("승")} value={formatNumber(summary.wins, language)} />
+                    <StatCard label={t("패")} value={formatNumber(summary.losses, language)} />
                     <StatCard
                         label={t("승률")}
-                        value={`${summary.winrate.toFixed(1)}%`}
+                        value={formatNumber(summary.winrate / 100, language, PERCENT)}
                     />
                     <StatCard
                         label={t("선공 승률")}
-                        value={`${summary.first_winrate.toFixed(1)}%`}
+                        value={formatNumber(summary.first_winrate / 100, language, PERCENT)}
                     />
                     <StatCard
                         label={t("후공 승률")}
-                        value={`${summary.second_winrate.toFixed(1)}%`}
+                        value={formatNumber(summary.second_winrate / 100, language, PERCENT)}
                     />
                     <StatCard
                         label={t("평균 턴")}
-                        value={summary.avg_turns.toFixed(1)}
+                        value={formatNumber(summary.avg_turns, language, ONE_DECIMAL)}
                     />
                 </div>
 
@@ -199,10 +198,10 @@ export function StatsPage() {
                                 {matchups.map((row) => (
                                     <tr key={row.deck}>
                                         <th scope="row">{formatDeck(row.deck)}</th>
-                                        <td>{row.games}</td>
-                                        <td>{row.wins}</td>
-                                        <td>{row.losses}</td>
-                                        <td>{row.winrate.toFixed(1)}%</td>
+                                        <td>{formatNumber(row.games, language)}</td>
+                                        <td>{formatNumber(row.wins, language)}</td>
+                                        <td>{formatNumber(row.losses, language)}</td>
+                                        <td>{formatNumber(row.winrate / 100, language, PERCENT)}</td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -241,4 +240,3 @@ function rankLabel(
 ): string {
     return `${rankTierLabel(tier, language)} ${division}`;
 }
-

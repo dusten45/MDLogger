@@ -16,11 +16,67 @@ from shiboken6 import isValid
 
 from .i18n import tr_text
 from .ui.update_dialog import UpdateDialog
+from .updater import UpdateCancelled, UpdateError, UpdateErrorKind
 
 if TYPE_CHECKING:
     from .updater import DownloadedUpdate, UpdateJob, UpdatePlan
 
 _log = logging.getLogger(__name__)
+
+
+def _update_error_message(stage: str, error: Exception) -> str:
+    """단계와 분류만 사용해 파일 경로나 도우미의 원문을 표시하지 않는다."""
+    if isinstance(error, UpdateCancelled):
+        return tr_text("업데이트 다운로드를 취소했습니다.")
+    kind = error.kind if isinstance(error, UpdateError) else None
+    match kind:
+        case UpdateErrorKind.NETWORK:
+            return tr_text(
+                "업데이트 서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요."
+            )
+        case UpdateErrorKind.TIMEOUT if stage == "launch":
+            return tr_text(
+                "업데이트 설치 준비 시간이 초과되었습니다. 앱은 계속 사용할 수 있습니다."
+            )
+        case UpdateErrorKind.TIMEOUT:
+            return tr_text(
+                "업데이트 다운로드 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요."
+            )
+        case UpdateErrorKind.SIGNATURE_DATE:
+            return tr_text(
+                "업데이트 서명이 만료되었거나 아직 유효하지 않습니다. 기기의 날짜와 시간을 확인해 주세요."
+            )
+        case UpdateErrorKind.COMPONENT_MISSING:
+            return tr_text(
+                "업데이트에 필요한 구성 요소를 찾을 수 없습니다. 공식 배포 페이지에서 MDLogger를 다시 설치해 주세요."
+            )
+        case UpdateErrorKind.INSTALLER_INVALID:
+            return tr_text(
+                "설치 파일을 검증하지 못해 업데이트하지 않았습니다. 파일을 다시 내려받아 주세요."
+            )
+        case UpdateErrorKind.STORAGE:
+            return tr_text(
+                "업데이트 파일을 읽거나 쓸 수 없습니다. 저장 공간과 접근 권한을 확인해 주세요."
+            )
+    if kind is UpdateErrorKind.UNVERIFIED or (
+        stage == "check" and isinstance(error, UpdateError)
+    ):
+        return tr_text(
+            "공식 업데이트 정보를 검증하지 못했습니다. 설치하지 않았으니 잠시 후 다시 확인해 주세요."
+        )
+    if stage == "check":
+        return tr_text("업데이트를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.")
+    if stage == "download":
+        return tr_text(
+            "설치 파일을 받거나 저장하지 못했습니다. 인터넷 연결과 저장 공간을 확인한 뒤 다시 시도해 주세요."
+        )
+    if stage == "pause":
+        return tr_text(
+            "앱을 안전하게 종료할 준비를 마치지 못했습니다. 진행 중인 작업을 확인한 뒤 다시 시도해 주세요."
+        )
+    return tr_text(
+        "업데이트 설치를 준비하지 못했습니다. 앱은 계속 사용할 수 있습니다. 다시 시도해 주세요."
+    )
 
 
 class UpdateController(QObject):
@@ -99,7 +155,7 @@ class UpdateController(QObject):
                     tr_text("수동 업데이트"),
                     tr_text(
                         "자동 업데이트는 설치된 Windows 앱에서만 지원합니다. "
-                        "Linux에서는 새 설치 파일을 받아 수동으로 업데이트해 주세요."
+                        "다른 환경에서는 공식 배포 페이지에서 설치 파일을 받아 수동으로 업데이트해 주세요."
                     ),
                 )
             return
@@ -216,7 +272,7 @@ class UpdateController(QObject):
             if stage == "launch":
                 # 실행기가 한 번 사용한 디렉터리는 새 인계 작업에 재사용하지 않는다.
                 self._downloaded = None
-            message = tr_text("업데이트를 완료하지 못했습니다.\n{error}", error=error)
+            message = _update_error_message(stage, error)
             if stage == "check":
                 if self._manual:
                     QMessageBox.warning(
@@ -283,11 +339,10 @@ class UpdateController(QObject):
                     self._authorize(result)
                     self._handoff_committed = True
                     self._job = None
-            except Exception as failure:
+            except Exception:
                 self._fail_handoff(
                     tr_text(
-                        "업데이트 설치를 승인하지 못했습니다.\n{failure}",
-                        failure=failure,
+                        "업데이트 설치를 승인하지 못했습니다. 앱은 종료되지 않았습니다. 잠시 후 다시 시도해 주세요."
                     )
                 )
                 return

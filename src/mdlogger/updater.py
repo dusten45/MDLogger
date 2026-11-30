@@ -26,6 +26,7 @@ from collections.abc import Callable, Mapping
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from enum import Enum, auto
 from pathlib import Path
 from typing import Any, Protocol, cast
 from urllib.parse import urlsplit
@@ -52,8 +53,22 @@ _KEY_ID = re.compile(r"[A-Za-z0-9_-]{1,64}\Z")
 _application_handle: int | None = None
 
 
+class UpdateErrorKind(Enum):
+    NETWORK = auto()
+    TIMEOUT = auto()
+    UNVERIFIED = auto()
+    SIGNATURE_DATE = auto()
+    INSTALLER_INVALID = auto()
+    COMPONENT_MISSING = auto()
+    STORAGE = auto()
+
+
 class UpdateError(Exception):
     """검증이나 업데이트 인계가 안전하게 완료되지 않았다."""
+
+    def __init__(self, message: str, *, kind: UpdateErrorKind | None = None) -> None:
+        super().__init__(message)
+        self.kind = kind
 
 
 class UpdateCancelled(UpdateError):
@@ -148,7 +163,8 @@ def load_trusted_keys() -> dict[str, Any]:
             return _json_object(stream.read(MAX_MANIFEST_BYTES + 1), MAX_MANIFEST_BYTES)
     except OSError as error:
         raise UpdateError(
-            "신뢰할 업데이트 공개 키가 설치되어 있지 않습니다."
+            "신뢰할 업데이트 공개 키가 설치되어 있지 않습니다.",
+            kind=UpdateErrorKind.COMPONENT_MISSING,
         ) from error
 
 
@@ -221,7 +237,10 @@ def verify_manifest(
         or issued > moment + timedelta(minutes=5)
         or not timedelta(0) < expires - issued <= timedelta(days=366)
     ):
-        raise UpdateError("업데이트 서명이 만료되었거나 아직 유효하지 않습니다.")
+        raise UpdateError(
+            "업데이트 서명이 만료되었거나 아직 유효하지 않습니다.",
+            kind=UpdateErrorKind.SIGNATURE_DATE,
+        )
     version = value.get("version")
     if (
         type(value.get("schema")) is not int
@@ -349,7 +368,10 @@ def _fetch_bytes(url: str, maximum: int, opener: HttpOpener) -> bytes:
         data = bytearray()
         while chunk := response.read(min(_CHUNK_SIZE, maximum + 1 - len(data))):
             if time.monotonic() > deadline:
-                raise UpdateError("업데이트 정보 다운로드 시간이 초과되었습니다.")
+                raise UpdateError(
+                    "업데이트 정보 다운로드 시간이 초과되었습니다.",
+                    kind=UpdateErrorKind.TIMEOUT,
+                )
             data.extend(chunk)
             if len(data) > maximum:
                 raise UpdateError("업데이트 응답이 허용된 크기를 초과했습니다.")
@@ -427,14 +449,18 @@ def check_update(
         return plan
     except (OSError, urllib.error.URLError) as error:
         raise UpdateError(
-            "업데이트 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요."
+            "업데이트 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+            kind=UpdateErrorKind.NETWORK,
         ) from error
 
 
 def _update_cache() -> Path:
     local = os.environ.get("LOCALAPPDATA")
     if not local:
-        raise UpdateError("Windows 사용자 업데이트 폴더를 찾을 수 없습니다.")
+        raise UpdateError(
+            "Windows 사용자 업데이트 폴더를 찾을 수 없습니다.",
+            kind=UpdateErrorKind.STORAGE,
+        )
     return Path(local) / "MDLogger" / "updates"
 
 
@@ -448,7 +474,10 @@ def _reject_reparse(path: Path) -> None:
             or getattr(info, "st_file_attributes", 0)
             & stat.FILE_ATTRIBUTE_REPARSE_POINT
         ):
-            raise UpdateError("연결된 폴더에서는 업데이트를 실행할 수 없습니다.")
+            raise UpdateError(
+                "연결된 폴더에서는 업데이트를 실행할 수 없습니다.",
+                kind=UpdateErrorKind.STORAGE,
+            )
 
 
 def download_update(
@@ -460,15 +489,22 @@ def download_update(
     opener: HttpOpener | None = None,
 ) -> DownloadedUpdate:
     """설치 전까지 취소 가능한 제한 크기 다운로드. 해시 일치 후에만 파일을 공개한다."""
-    verified = verify_manifest(
-        plan.manifest,
-        plan.signature,
-        current_version=plan.current_version,
-        expected_version=plan.version,
-        trusted_keys=_json_object(plan.trusted_keys, MAX_MANIFEST_BYTES),
-    )
+    try:
+        verified = verify_manifest(
+            plan.manifest,
+            plan.signature,
+            current_version=plan.current_version,
+            expected_version=plan.version,
+            trusted_keys=_json_object(plan.trusted_keys, MAX_MANIFEST_BYTES),
+        )
+    except UpdateError as error:
+        if error.kind is not None:
+            raise
+        raise UpdateError(str(error), kind=UpdateErrorKind.UNVERIFIED) from error
     if verified != plan:
-        raise UpdateError("업데이트 계획이 서명된 정보와 다릅니다.")
+        raise UpdateError(
+            "업데이트 계획이 서명된 정보와 다릅니다.", kind=UpdateErrorKind.UNVERIFIED
+        )
     root = cache_dir if cache_dir is not None else _update_cache()
     _reject_reparse(root)
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -491,13 +527,19 @@ def download_update(
                 if cancelled is not None and cancelled():
                     raise UpdateCancelled("업데이트 다운로드를 취소했습니다.")
                 if time.monotonic() > deadline:
-                    raise UpdateError("업데이트 다운로드 시간이 초과되었습니다.")
+                    raise UpdateError(
+                        "업데이트 다운로드 시간이 초과되었습니다.",
+                        kind=UpdateErrorKind.TIMEOUT,
+                    )
                 chunk = response.read(min(_CHUNK_SIZE, plan.size + 1 - count))
                 if not chunk:
                     break
                 count += len(chunk)
                 if count > plan.size:
-                    raise UpdateError("설치 파일이 서명된 크기를 초과했습니다.")
+                    raise UpdateError(
+                        "설치 파일이 서명된 크기를 초과했습니다.",
+                        kind=UpdateErrorKind.INSTALLER_INVALID,
+                    )
                 output.write(chunk)
                 digest.update(chunk)
                 if progress is not None:
@@ -507,7 +549,10 @@ def download_update(
         if count != plan.size or not hmac.compare_digest(
             digest.hexdigest(), plan.sha256
         ):
-            raise UpdateError("설치 파일 검증에 실패했습니다. 설치하지 않았습니다.")
+            raise UpdateError(
+                "설치 파일 검증에 실패했습니다. 설치하지 않았습니다.",
+                kind=UpdateErrorKind.INSTALLER_INVALID,
+            )
         (directory / "update.json").write_bytes(plan.manifest)
         (directory / "update.json.sig").write_bytes(plan.signature)
         partial.replace(installer)
@@ -521,7 +566,11 @@ def download_update(
         ):
             path.unlink(missing_ok=True)
         directory.rmdir()
-        if isinstance(error, (OSError, urllib.error.URLError)):
+        if isinstance(error, urllib.error.URLError):
+            raise UpdateError(
+                "업데이트 서버에 연결할 수 없습니다.", kind=UpdateErrorKind.NETWORK
+            ) from error
+        if isinstance(error, OSError):
             raise UpdateError("업데이트 파일을 받거나 저장하지 못했습니다.") from error
         raise
 
@@ -610,12 +659,18 @@ def launch_update(
         strict=True
     )
     if target.name != "MDLogger.exe" or directory.is_relative_to(target.parent):
-        raise UpdateError("설치된 MDLogger 실행 파일을 확인할 수 없습니다.")
+        raise UpdateError(
+            "설치된 MDLogger 실행 파일을 확인할 수 없습니다.",
+            kind=UpdateErrorKind.COMPONENT_MISSING,
+        )
     _reject_reparse(target)
     helper_source = target.with_name("MDLoggerUpdate.exe")
     _reject_reparse(helper_source)
     if not helper_source.is_file():
-        raise UpdateError("업데이트 실행 도우미가 설치되어 있지 않습니다.")
+        raise UpdateError(
+            "업데이트 실행 도우미가 설치되어 있지 않습니다.",
+            kind=UpdateErrorKind.COMPONENT_MISSING,
+        )
     token = secrets.token_hex(32)
     helper = directory / "MDLoggerUpdate.exe"
     if helper.exists() or (directory / "job.json").exists():
@@ -659,13 +714,14 @@ def launch_update(
                 if state.get("phase") == "ready":
                     return UpdateJob(directory, token, process.pid)
                 if state.get("phase") == "failed":
-                    raise UpdateError(
-                        str(state.get("message") or "업데이트를 준비하지 못했습니다.")
-                    )
+                    raise UpdateError("업데이트 도우미가 설치를 준비하지 못했습니다.")
             if process.poll() is not None:
                 raise UpdateError("업데이트 도우미가 설치를 준비하지 못했습니다.")
             time.sleep(0.05)
-        raise UpdateError("업데이트 준비 시간이 초과되었습니다. 현재 앱을 유지합니다.")
+        raise UpdateError(
+            "업데이트 준비 시간이 초과되었습니다. 현재 앱을 유지합니다.",
+            kind=UpdateErrorKind.TIMEOUT,
+        )
     except BaseException:
         try:
             _write_json(directory / "cancel.json", {"token": token})

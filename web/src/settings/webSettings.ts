@@ -93,11 +93,11 @@ export class LocalStorageSettingsStore implements SettingsStore {
         if (typeof window === "undefined") {
             return { ...DEFAULT_SETTINGS };
         }
-        const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (raw === null) {
-            return { ...DEFAULT_SETTINGS };
-        }
         try {
+            const raw = window.localStorage.getItem(STORAGE_KEY);
+            if (raw === null) {
+                return { ...DEFAULT_SETTINGS };
+            }
             const data: unknown = JSON.parse(raw);
             if (
                 typeof data === "object" &&
@@ -118,7 +118,11 @@ export class LocalStorageSettingsStore implements SettingsStore {
         if (typeof window === "undefined") {
             return;
         }
-        window.localStorage.setItem(STORAGE_KEY, serializeSettings(settings));
+        try {
+            window.localStorage.setItem(STORAGE_KEY, serializeSettings(settings));
+        } catch {
+            // The selected language still applies for this page if persistence is blocked.
+        }
     }
 }
 

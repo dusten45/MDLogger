@@ -5,6 +5,9 @@ import { useEffect } from "react";
 import { GameDetailForm } from "../components/record/GameDetailForm";
 import "../components/record/record.css";
 import { useRecord } from "../games/recordContext";
+import { formatNumber } from "../i18n/format";
+import { resultLabel } from "../i18n/messages";
+import { formatModeName } from "../i18n/modeNames";
 import { useI18n } from "../i18n/useI18n";
 
 export function RecordPage() {
@@ -12,7 +15,7 @@ export function RecordPage() {
         modes, decks, record, lastGame, ready, attempt, form, setForm,
         saving, message, loading, open, selectMode, handleSave, handleUndo, handleRefresh,
     } = useRecord();
-    const { t } = useI18n();
+    const { language, t } = useI18n();
 
     useEffect(() => { open(); }, [open]);
 
@@ -28,8 +31,8 @@ export function RecordPage() {
             <p className="record-today">
                 {record
                     ? t("오늘 전적 {wins}승 {losses}패", {
-                          wins: record.today.wins,
-                          losses: record.today.losses,
+                          wins: formatNumber(record.today.wins, language),
+                          losses: formatNumber(record.today.losses, language),
                       })
                     : t("오늘 전적을 확인하지 못했습니다.")}
             </p>
@@ -44,7 +47,7 @@ export function RecordPage() {
                         disabled={saving || !!attempt || !ready}
                         onClick={() => selectMode(mode.id)}
                     >
-                        {t(mode.display_name)}
+                        {formatModeName(mode.display_name, language)}
                     </button>
                 ))}
             </div>
@@ -58,7 +61,7 @@ export function RecordPage() {
                     disabled={saving || !!attempt || !ready}
                     onClick={() => setForm((current) => ({ ...current, result: "win" }))}
                 >
-                    {t("승")}
+                    {resultLabel("win", language)}
                 </button>
                 <button
                     type="button"
@@ -67,7 +70,7 @@ export function RecordPage() {
                     disabled={saving || !!attempt || !ready}
                     onClick={() => setForm((current) => ({ ...current, result: "lose" }))}
                 >
-                    {t("패")}
+                    {resultLabel("lose", language)}
                 </button>
             </div>
 
@@ -76,7 +79,7 @@ export function RecordPage() {
                     className={message.kind === "error" ? "form-message form-message--error" : "form-message form-message--success"}
                     role="status"
                 >
-                    {t(message.text)}
+                    {message.text}
                 </p>
             ) : null}
 
@@ -126,4 +129,3 @@ function resultButtonClass(value: "win" | "lose", selected: "win" | "lose" | nul
     }
     return value === "lose" ? "result-button result-button--selected-lose" : "result-button result-button--win";
 }
-

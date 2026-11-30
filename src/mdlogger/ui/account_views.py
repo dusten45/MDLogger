@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
+from html import escape
 
 from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtGui import (
@@ -31,7 +32,15 @@ from PySide6.QtWidgets import (
 )
 
 from ..game_sync.models import SyncConflict
-from ..i18n import tr_text
+from ..i18n import (
+    deck_display_name,
+    end_reason_label,
+    rank_tier_label,
+    result_label,
+    standing_kind_label,
+    tr_text,
+    turn_order_label,
+)
 from ..paths import PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL
 from ..remote.games import PRIVATE_GAME_FIELDS
 from .focus import allow_tab_focus
@@ -779,8 +788,19 @@ class ConflictDialog(QDialog):
         "opp_deck": "상대 덱",
         "turns": "턴 수",
         "end_reason": "종료 방식",
-        "score_after": "누적 점수",  # README: 2nd STAGE 누적 점수(절댓값)(N-7)
         "note": "개인 메모",
+        "play_context_id": "경기 문맥",
+        "standing_kind": "상태 종류",
+        "rank_tier_before": "이전 티어",
+        "rank_tier_after": "이후 티어",
+        "rank_division_before": "이전 단계",
+        "rank_division_after": "이후 단계",
+        "rating_before": "이전 레이팅",
+        "rating_after": "이후 레이팅",
+        "event_points_before": "이전 점수",
+        "event_points_after": "이후 점수",
+        "timezone_offset_minutes": "시간대 오프셋(분)",
+        "environment_version_id": "환경 버전",
         "deleted_at": "삭제 상태",
     }
 
@@ -919,12 +939,12 @@ class ConflictDialog(QDialog):
             for column, text in enumerate(
                 (
                     field_label,
-                    self._display_value(local),
-                    self._display_value(remote),
+                    self._display_value(field, local),
+                    self._display_value(field, remote),
                 )
             ):
                 item = QTableWidgetItem(text)
-                item.setToolTip(text)
+                item.setToolTip(self._tooltip(text))
                 self._table.setItem(row, column, item)
             choice = QComboBox()
             choice.setMinimumContentsLength(10)
@@ -944,12 +964,11 @@ class ConflictDialog(QDialog):
                 elif value == remote:
                     choice.setCurrentIndex(1)
                 else:
-                    prev_text = tr_text(
-                        "이전 선택: {value}", value=self._display_value(value)
-                    )
+                    display_value = self._display_value(field, value)
+                    prev_text = tr_text("이전 선택: {value}", value=display_value)
                     choice.addItem(prev_text, "draft")
                     choice.setItemData(
-                        2, self._display_value(value), Qt.ItemDataRole.ToolTipRole
+                        2, self._tooltip(display_value), Qt.ItemDataRole.ToolTipRole
                     )
                     choice.setCurrentIndex(2)
                     choice.setAccessibleDescription(prev_text)
@@ -1045,12 +1064,32 @@ class ConflictDialog(QDialog):
             super().closeEvent(event)
 
     @staticmethod
-    def _display_value(value: object) -> str:
+    def _display_value(field: str, value: object) -> str:
         if value is None:
             return tr_text("없음")
-        if value == "":
+        if not isinstance(value, str):
+            return str(value)
+        if not value:
             return tr_text("빈 값")
-        return str(value)
+        match field:
+            case "result":
+                return result_label(value)
+            case "turn_order":
+                return turn_order_label(value)
+            case "end_reason":
+                return end_reason_label(value)
+            case "my_deck" | "opp_deck":
+                return deck_display_name(value)
+            case "standing_kind":
+                return standing_kind_label(value)
+            case "rank_tier_before" | "rank_tier_after":
+                return rank_tier_label(value)
+        return value
+
+    @staticmethod
+    def _tooltip(text: str) -> str:
+        # Qt가 사용자 메모에 들어 있는 태그를 서식으로 해석하지 않게 한다.
+        return f"<pre>{escape(text)}</pre>" if "<" in text else text
 
     def _finish(self, resolution: str) -> None:
         if self._busy or not self._available:

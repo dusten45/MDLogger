@@ -1,7 +1,8 @@
 // enum 값 ↔ 다국어 라벨 (데스크톱 `enums.py`와 동일).
 
+import { formatNumber } from "../i18n/format";
 import { rankTierLabel, translateMessage } from "../i18n/messages";
-import type { UiLanguage } from "../settings/webSettings";
+import { parseUiLanguage, type UiLanguage } from "../settings/webSettings";
 import type { Game } from "./types";
 
 export const RESULT_LABELS: Readonly<Record<string, string>> = {
@@ -46,13 +47,14 @@ export function formatStandingChange(
     language: UiLanguage | string | undefined = "ko",
 ): string {
     const kind = game.standing_kind;
+    const locale = parseUiLanguage(language);
     if (kind === "event_points") {
         const before = game.event_points_before;
         const after = game.event_points_after;
         if (before === null || after === null) {
             return "—";
         }
-        return `${before.toLocaleString()} → ${after.toLocaleString()}`;
+        return `${formatNumber(before, locale)} → ${formatNumber(after, locale)}`;
     }
     if (kind === "rating") {
         const before = game.rating_before;
@@ -60,7 +62,7 @@ export function formatStandingChange(
         if (before === null || after === null) {
             return "—";
         }
-        return `${before.toLocaleString()} → ${after.toLocaleString()}`;
+        return `${formatNumber(before, locale)} → ${formatNumber(after, locale)}`;
     }
     if (kind === "rank") {
         const beforeTier = game.rank_tier_before;
@@ -75,12 +77,11 @@ export function formatStandingChange(
         ) {
             return "—";
         }
-        const before = `${rankTierLabel(beforeTier, language)} ${beforeDivision}`;
-        const after = `${rankTierLabel(afterTier, language)} ${afterDivision}`;
+        const before = `${rankTierLabel(beforeTier, locale)} ${formatNumber(beforeDivision, locale)}`;
+        const after = `${rankTierLabel(afterTier, locale)} ${formatNumber(afterDivision, locale)}`;
         return before === after
             ? translateMessage("{before} 유지", language, { before })
             : `${before} → ${after}`;
     }
     return "—";
 }
-

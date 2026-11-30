@@ -22,9 +22,9 @@ export const DECK_TRANSLATIONS: Readonly<Record<string, DeckTranslationEntry>> =
             aliases: ["Branded Despia", "알버스", "데스피아", "烙印デスピア"],
         },
         낙인드테: {
-            en: "Branded Dragon Tail",
+            en: "Branded Dracotail",
             ja: "烙印ドラゴンテイル",
-            aliases: ["낙인 드래곤테일", "Branded Dragontail"],
+            aliases: ["낙인 드래곤테일", "Branded Dragontail", "Branded Dragon Tail", "烙印星辰", "烙印ドラテ"],
         },
         노르딕: {
             en: "Nordic",
@@ -42,9 +42,9 @@ export const DECK_TRANSLATIONS: Readonly<Record<string, DeckTranslationEntry>> =
             aliases: ["드래그마", "교단"],
         },
         드래곤테일: {
-            en: "Dragon Tail",
+            en: "Dracotail",
             ja: "ドラゴンテイル",
-            aliases: ["Dragontail", "드테"],
+            aliases: ["Dragontail", "Dragon Tail", "드테", "星辰", "ドラテ"],
         },
         라뷰린스: {
             en: "Labrynth",
@@ -109,7 +109,7 @@ export const DECK_TRANSLATIONS: Readonly<Record<string, DeckTranslationEntry>> =
         스네이크아이: {
             en: "Snake-Eye",
             ja: "スネークアイ",
-            aliases: ["Snake Eye", "죄보", "스네이크아이즈"],
+            aliases: ["Snake Eye", "Snake-Eyes", "죄보", "스네이크아이즈", "뱀눈", "사안"],
         },
         "십이수 FTK": {
             en: "Zoodiac FTK",
@@ -157,19 +157,19 @@ export const DECK_TRANSLATIONS: Readonly<Record<string, DeckTranslationEntry>> =
             aliases: ["엑소"],
         },
         엘펜노츠: {
-            en: "Elvennotes",
-            ja: "耀聖",
-            aliases: ["요성", "엘펜"],
+            en: "Elfnote",
+            ja: "エルフェンノーツ",
+            aliases: ["요성", "엘펜", "耀聖", "Elvennotes", "Elfnotes"],
         },
         엘펜숲: {
-            en: "Elvennotes White Forest",
-            ja: "耀聖白き森",
-            aliases: ["엘펜노츠 하얀 숲", "White Forest Elvennotes"],
+            en: "Elfnote White Forest",
+            ja: "エルフェンノーツ白き森",
+            aliases: ["엘펜노츠 하얀 숲", "White Forest Elfnote", "White Forest Elvennotes", "Elvennotes White Forest", "耀聖白き森"],
         },
         엘펜튠: {
-            en: "Elvennotes Killer Tune",
-            ja: "耀聖キラーチューン",
-            aliases: ["엘펜노츠 킬러튠"],
+            en: "Elfnote Kewl Tune",
+            ja: "エルフェンノーツキラーチューン",
+            aliases: ["엘펜노츠 킬러튠", "KT Elfnote", "Elfnote Killer Tune", "Elvennotes Killer Tune", "耀聖キラーチューン", "エルフェンキラチュ", "エルフーン"],
         },
         염왕: {
             en: "Fire King",
@@ -197,9 +197,9 @@ export const DECK_TRANSLATIONS: Readonly<Record<string, DeckTranslationEntry>> =
             aliases: ["고티스", "Ghoti"],
         },
         "천년 사안": {
-            en: "Millennium Evil Eye",
-            ja: "千年呪眼",
-            aliases: ["사안", "주안", "Evil Eye"],
+            en: "Millennium Fiendsmith Snake-Eye",
+            ja: "千年スネークアイ",
+            aliases: ["천년사안", "천년뱀눈", "천년 데먼스미스 스네이크아이", "Millennium Snake-Eye", "Millennium Snake-Eyes", "Millennium Fiendsmith Snake-Eyes", "千スネ", "千年デモンスミススネークアイ"],
         },
         천배룡: {
             en: "Tenpai Dragon",
@@ -222,9 +222,9 @@ export const DECK_TRANSLATIONS: Readonly<Record<string, DeckTranslationEntry>> =
             aliases: ["크샤"],
         },
         킬러튠: {
-            en: "Killer Tune",
+            en: "Kewl Tune",
             ja: "キラーチューン",
-            aliases: ["킬튠"],
+            aliases: ["킬튠", "Killer Tune", "KT", "キラチュ"],
         },
         티아라멘츠: {
             en: "Tearlaments",
@@ -311,6 +311,17 @@ export function getDeckSearchTerms(deckKey: string): string[] {
         }
     }
     return terms;
+}
+
+function normalizeDeckSearch(value: string): string {
+    return value.normalize("NFKC").trim().toLowerCase();
+}
+
+export function matchesDeckSearch(deckKey: string, query: string): boolean {
+    const needle = normalizeDeckSearch(query);
+    return !needle || getDeckSearchTerms(deckKey).some((term) =>
+        normalizeDeckSearch(term).includes(needle),
+    );
 }
 
 /** 사용자 입력(표시명, 별칭, 원문)을 정본 한국어 덱 키로 역매핑한다. */

@@ -22,6 +22,18 @@ from PySide6.QtCore import QCoreApplication, QLibraryInfo, QLocale, QTranslator
 from .app_settings import UiLanguage
 
 _PLACEHOLDER_RE = re.compile(r"\{([a-zA-Z_][a-zA-Z0-9_]*)\}")
+_MODE_MONTH = re.compile(r"([0-9]{2}|20[0-9]{2})\.(0[1-9]|1[0-2])")
+_BUILTIN_MODE_LABELS = {
+    "랭크": "랭크전",
+    "랭크전": "랭크전",
+    "레이팅": "레이팅전",
+    "레이팅전": "레이팅전",
+    "점수전": "점수전",
+    "DC컵": "듀얼리스트 컵",
+    "듀얼리스트 컵": "듀얼리스트 컵",
+    "WCQ": "월드 챔피언십 예선",
+    "월드 챔피언십 예선": "월드 챔피언십 예선",
+}
 _DECK_TRANSLATIONS_RESOURCE = ("mdlogger", "data", "deck_translations.json")
 _QM_RESOURCE_DIR = ("mdlogger", "data", "i18n")
 
@@ -269,6 +281,36 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
         UiLanguage.KO: "DC컵",
         UiLanguage.EN: "Duelist Cup",
         UiLanguage.JA: "DCカップ",
+    },
+    "랭크전": {
+        UiLanguage.KO: "랭크전",
+        UiLanguage.EN: "Ranked",
+        UiLanguage.JA: "ランク戦",
+    },
+    "레이팅전": {
+        UiLanguage.KO: "레이팅전",
+        UiLanguage.EN: "Rating Duels",
+        UiLanguage.JA: "レート戦",
+    },
+    "듀얼리스트 컵": {
+        UiLanguage.KO: "듀얼리스트 컵",
+        UiLanguage.EN: "Duelist Cup",
+        UiLanguage.JA: "デュエリストカップ",
+    },
+    "월드 챔피언십 예선": {
+        UiLanguage.KO: "월드 챔피언십 예선",
+        UiLanguage.EN: "World Championship Qualifiers",
+        UiLanguage.JA: "WCS予選",
+    },
+    "{year} WCQ": {
+        UiLanguage.KO: "{year} WCQ",
+        UiLanguage.EN: "WCS {year} Qualifiers",
+        UiLanguage.JA: "WCS{year}予選",
+    },
+    "{label} ({year}년 {month}월)": {
+        UiLanguage.KO: "{label} ({year}년 {month}월)",
+        UiLanguage.EN: "{label} ({month} {year})",
+        UiLanguage.JA: "{label} {year}年{month}月",
     },
     # ----- 메인 / 결과 선택 화면 -----
     "이번 듀얼의 결과를 기록하세요": {
@@ -1075,6 +1117,36 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
         UiLanguage.EN: "No saved settings found on the server.",
         UiLanguage.JA: "サーバーに保存された設定がありません。",
     },
+    "설정 서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.": {
+        UiLanguage.KO: "설정 서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.",
+        UiLanguage.EN: "Could not reach the settings server. Check your internet connection and try again.",
+        UiLanguage.JA: "設定サーバーに接続できませんでした。インターネット接続を確認してからもう一度お試しください。",
+    },
+    "설정 서버가 올바른 응답을 보내지 않았습니다. 앱이 최신 버전인지 확인한 뒤 다시 시도해 주세요.": {
+        UiLanguage.KO: "설정 서버가 올바른 응답을 보내지 않았습니다. 앱이 최신 버전인지 확인한 뒤 다시 시도해 주세요.",
+        UiLanguage.EN: "The settings server returned an unexpected response. Make sure MDLogger is up to date, then try again.",
+        UiLanguage.JA: "設定サーバーから予期しない応答が返されました。MDLoggerが最新バージョンであることを確認してからもう一度お試しください。",
+    },
+    "로그인 상태를 확인할 수 없습니다. 다시 로그인한 뒤 설정을 동기화해 주세요.": {
+        UiLanguage.KO: "로그인 상태를 확인할 수 없습니다. 다시 로그인한 뒤 설정을 동기화해 주세요.",
+        UiLanguage.EN: "Could not verify your session. Sign in again, then retry syncing your settings.",
+        UiLanguage.JA: "ログイン状態を確認できませんでした。もう一度ログインしてから設定を同期してください。",
+    },
+    "이 계정에는 설정을 동기화할 권한이 없습니다. 사용 중인 계정을 확인해 주세요.": {
+        UiLanguage.KO: "이 계정에는 설정을 동기화할 권한이 없습니다. 사용 중인 계정을 확인해 주세요.",
+        UiLanguage.EN: "This account does not have permission to sync settings. Check that you are using the right account.",
+        UiLanguage.JA: "このアカウントには設定を同期する権限がありません。使用中のアカウントを確認してください。",
+    },
+    "지금은 설정 서버가 요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.": {
+        UiLanguage.KO: "지금은 설정 서버가 요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        UiLanguage.EN: "The settings server can't process your request right now. Try again in a moment.",
+        UiLanguage.JA: "現在、設定サーバーはリクエストを処理できません。しばらくしてからもう一度お試しください。",
+    },
+    "서버가 설정 동기화 요청을 받아들이지 않았습니다. 앱이 최신 버전인지 확인해 주세요.": {
+        UiLanguage.KO: "서버가 설정 동기화 요청을 받아들이지 않았습니다. 앱이 최신 버전인지 확인해 주세요.",
+        UiLanguage.EN: "The server rejected the settings sync request. Make sure you are using the latest version of MDLogger.",
+        UiLanguage.JA: "サーバーに設定の同期が拒否されました。MDLoggerが最新バージョンであることを確認してください。",
+    },
     "서버에서 취향 설정을 불러왔습니다.": {
         UiLanguage.KO: "서버에서 취향 설정을 불러왔습니다.",
         UiLanguage.EN: "Preference settings have been downloaded from the server.",
@@ -1695,10 +1767,10 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
         UiLanguage.EN: "Manual Update",
         UiLanguage.JA: "手動アップデート",
     },
-    "자동 업데이트는 설치된 Windows 앱에서만 지원합니다. Linux에서는 새 설치 파일을 받아 수동으로 업데이트해 주세요.": {
-        UiLanguage.KO: "자동 업데이트는 설치된 Windows 앱에서만 지원합니다. Linux에서는 새 설치 파일을 받아 수동으로 업데이트해 주세요.",
-        UiLanguage.EN: "Automatic updates are only supported on installed Windows builds. On Linux, please download the new package and update manually.",
-        UiLanguage.JA: "自動アップデートはインストール版のWindowsアプリでのみ対応しています。Linuxでは新しいパッケージを入手して手動で更新してください。",
+    "자동 업데이트는 설치된 Windows 앱에서만 지원합니다. 다른 환경에서는 공식 배포 페이지에서 설치 파일을 받아 수동으로 업데이트해 주세요.": {
+        UiLanguage.KO: "자동 업데이트는 설치된 Windows 앱에서만 지원합니다. 다른 환경에서는 공식 배포 페이지에서 설치 파일을 받아 수동으로 업데이트해 주세요.",
+        UiLanguage.EN: "Automatic updates are available only in the installed Windows app. On other builds, download the latest package from the official release page and update manually.",
+        UiLanguage.JA: "自動更新はWindowsのインストール版のみ対応しています。それ以外では公式配布ページから最新版をダウンロードし、手動で更新してください。",
     },
     "업데이트 확인 실패": {
         UiLanguage.KO: "업데이트 확인 실패",
@@ -1835,17 +1907,42 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
     "이미 실행 중이거나 업데이트가 진행 중입니다.": {
         UiLanguage.KO: "이미 실행 중이거나 업데이트가 진행 중입니다.",
         UiLanguage.EN: "MDLogger is already running or an update is in progress.",
-        UiLanguage.JA: "既に実行中か、アップデートが進行中です。",
+        UiLanguage.JA: "MDLoggerはすでに起動しているか、更新中です。",
     },
     "이 데이터 폴더를 사용하는 앱이 이미 실행 중입니다.": {
         UiLanguage.KO: "이 데이터 폴더를 사용하는 앱이 이미 실행 중입니다.",
         UiLanguage.EN: "Another instance using this data folder is already running.",
-        UiLanguage.JA: "このデータフォルダを使用しているアプリが既に実行中です。",
+        UiLanguage.JA: "このデータフォルダーを使っている別のMDLoggerがすでに起動しています。",
+    },
+    "MDLogger 시작 실패": {
+        UiLanguage.KO: "MDLogger 시작 실패",
+        UiLanguage.EN: "Could Not Start MDLogger",
+        UiLanguage.JA: "MDLoggerを起動できませんでした",
+    },
+    "MDLogger가 이미 실행 중이거나 업데이트 중인지 확인하지 못했습니다. 다른 MDLogger 창을 닫고 업데이트가 끝난 뒤 다시 시도해 주세요.": {
+        UiLanguage.KO: "MDLogger가 이미 실행 중이거나 업데이트 중인지 확인하지 못했습니다. 다른 MDLogger 창을 닫고 업데이트가 끝난 뒤 다시 시도해 주세요.",
+        UiLanguage.EN: "MDLogger could not check whether another copy or an update is running. Close any running copies of MDLogger, wait for any update to finish, and try again.",
+        UiLanguage.JA: "MDLoggerが起動中か、更新中かを確認できませんでした。起動中のMDLoggerを終了し、更新が終わってからもう一度お試しください。",
+    },
+    "데이터 폴더를 사용할 수 없습니다. 저장 공간과 폴더 접근 권한을 확인해 주세요.": {
+        UiLanguage.KO: "데이터 폴더를 사용할 수 없습니다. 저장 공간과 폴더 접근 권한을 확인해 주세요.",
+        UiLanguage.EN: "MDLogger could not access the data folder. Check that you have enough disk space and permission to write to the folder.",
+        UiLanguage.JA: "データフォルダーを使用できませんでした。空き容量とフォルダーへの書き込み権限を確認してください。",
     },
     "기본 설정으로 복구": {
         UiLanguage.KO: "기본 설정으로 복구",
         UiLanguage.EN: "Restored Default Settings",
         UiLanguage.JA: "初期設定に復元",
+    },
+    "이 설치의 앱 데이터를 초기화했습니다.": {
+        UiLanguage.KO: "이 설치의 앱 데이터를 초기화했습니다.",
+        UiLanguage.EN: "The app's local data on this device has been reset.",
+        UiLanguage.JA: "この端末のアプリデータを初期化しました。",
+    },
+    "이 설치의 앱 데이터를 초기화했습니다. 기본 표시 언어는 앱을 다시 실행하면 적용됩니다.": {
+        UiLanguage.KO: "이 설치의 앱 데이터를 초기화했습니다. 기본 표시 언어는 앱을 다시 실행하면 적용됩니다.",
+        UiLanguage.EN: "The app's local data on this device has been reset. The display language will return to Korean the next time you start MDLogger.",
+        UiLanguage.JA: "この端末のアプリデータを初期化しました。次回の起動時から表示言語は初期設定の韓国語に戻ります。",
     },
     # ----- 추가 데스크톱 UI 문구 (전체 위젯·다이얼로그·컨트롤러 전수 반영) -----
     "전적 입력": {
@@ -3456,10 +3553,60 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
         UiLanguage.EN: "Please select a portable archive folder.",
         UiLanguage.JA: "ポータブルアーカイブフォルダを選択してください。",
     },
-    "아카이브를 가져올 수 없습니다.\n\n{exc}": {
-        UiLanguage.KO: "아카이브를 가져올 수 없습니다.\n\n{exc}",
-        UiLanguage.EN: "Could not import the archive.\n\n{exc}",
-        UiLanguage.JA: "アーカイブをインポートできませんでした。\n\n{exc}",
+    "올바른 아카이브 폴더가 아닙니다. MDLogger에서 내보낸 폴더를 그대로 선택해 주세요.": {
+        UiLanguage.KO: "올바른 아카이브 폴더가 아닙니다. MDLogger에서 내보낸 폴더를 그대로 선택해 주세요.",
+        UiLanguage.EN: "This is not a valid archive folder. Select the original folder exported by MDLogger.",
+        UiLanguage.JA: "有効なアーカイブフォルダーではありません。MDLoggerがエクスポートした元のフォルダーをそのまま選んでください。",
+    },
+    "이 앱은 해당 아카이브 형식을 지원하지 않습니다. 앱을 최신 버전으로 업데이트하거나 호환되는 버전에서 다시 내보낸 아카이브를 사용해 주세요.": {
+        UiLanguage.KO: "이 앱은 해당 아카이브 형식을 지원하지 않습니다. 앱을 최신 버전으로 업데이트하거나 호환되는 버전에서 다시 내보낸 아카이브를 사용해 주세요.",
+        UiLanguage.EN: "This version of MDLogger doesn't support the archive format. Update MDLogger or use an archive exported from a compatible version.",
+        UiLanguage.JA: "このバージョンのMDLoggerはアーカイブ形式に対応していません。最新版に更新するか、対応するバージョンで出力したアーカイブを使ってください。",
+    },
+    "아카이브의 크기 또는 기록 수가 가져오기 한도를 넘었습니다. 더 작은 아카이브를 사용해 주세요.": {
+        UiLanguage.KO: "아카이브의 크기 또는 기록 수가 가져오기 한도를 넘었습니다. 더 작은 아카이브를 사용해 주세요.",
+        UiLanguage.EN: "The archive is too large or contains too many records to import. Use a smaller archive.",
+        UiLanguage.JA: "アーカイブのサイズまたは記録件数がインポートの上限を超えています。より小さいアーカイブを使用してください。",
+    },
+    "아카이브의 무결성을 확인할 수 없어 기록을 가져오지 않았습니다. 변경되지 않은 원본을 사용하거나 다시 내보내 주세요.": {
+        UiLanguage.KO: "아카이브의 무결성을 확인할 수 없어 기록을 가져오지 않았습니다. 변경되지 않은 원본을 사용하거나 다시 내보내 주세요.",
+        UiLanguage.EN: "The archive failed its integrity check, so no records were imported. Use the original unmodified archive or export it again.",
+        UiLanguage.JA: "アーカイブの整合性を確認できなかったため、記録はインポートされませんでした。変更していない元のアーカイブを使うか、再度エクスポートしてください。",
+    },
+    "아카이브 파일을 읽지 못했습니다. 폴더와 파일의 읽기 권한을 확인해 주세요.": {
+        UiLanguage.KO: "아카이브 파일을 읽지 못했습니다. 폴더와 파일의 읽기 권한을 확인해 주세요.",
+        UiLanguage.EN: "Could not read the archive files. Check that you have permission to read the folder and its files.",
+        UiLanguage.JA: "アーカイブを読み取れませんでした。フォルダーとファイルの読み取り権限を確認してください。",
+    },
+    "아카이브의 기록 또는 형식이 올바르지 않습니다. 원본 앱에서 다시 내보내 주세요.": {
+        UiLanguage.KO: "아카이브의 기록 또는 형식이 올바르지 않습니다. 원본 앱에서 다시 내보내 주세요.",
+        UiLanguage.EN: "The archive's format or records are invalid. Export the archive again from the original MDLogger installation.",
+        UiLanguage.JA: "アーカイブの形式または記録が無効です。元のMDLoggerで再度エクスポートしてください。",
+    },
+    "현재 프로필로 기록을 가져오지 못했습니다. 저장 공간과 데이터 폴더의 접근 권한을 확인한 뒤 다시 시도해 주세요.": {
+        UiLanguage.KO: "현재 프로필로 기록을 가져오지 못했습니다. 저장 공간과 데이터 폴더의 접근 권한을 확인한 뒤 다시 시도해 주세요.",
+        UiLanguage.EN: "Could not import records into the current profile. Check available disk space and permissions for the data folder, then try again.",
+        UiLanguage.JA: "現在のプロフィールに記録をインポートできませんでした。空き容量とデータフォルダーへのアクセス権限を確認してからもう一度お試しください。",
+    },
+    "같은 이름의 폴더가 이미 있습니다. 다른 이름으로 저장해 주세요.": {
+        UiLanguage.KO: "같은 이름의 폴더가 이미 있습니다. 다른 이름으로 저장해 주세요.",
+        UiLanguage.EN: "A folder with that name already exists. Save the archive under a different name.",
+        UiLanguage.JA: "同じ名前のフォルダーがすでにあります。別の名前で保存してください。",
+    },
+    "기록 수 또는 데이터 크기가 아카이브 내보내기 한도를 넘었습니다.": {
+        UiLanguage.KO: "기록 수 또는 데이터 크기가 아카이브 내보내기 한도를 넘었습니다.",
+        UiLanguage.EN: "The number of records or their size exceeds the archive export limit.",
+        UiLanguage.JA: "記録件数またはデータサイズがアーカイブのエクスポート上限を超えています。",
+    },
+    "일부 기록의 형식이 올바르지 않아 아카이브를 만들지 못했습니다.": {
+        UiLanguage.KO: "일부 기록의 형식이 올바르지 않아 아카이브를 만들지 못했습니다.",
+        UiLanguage.EN: "Could not create the archive because some records are in an invalid format.",
+        UiLanguage.JA: "一部の記録の形式が無効なため、アーカイブを作成できませんでした。",
+    },
+    "아카이브를 저장하지 못했습니다. 저장 공간과 대상 폴더의 쓰기 권한을 확인해 주세요.": {
+        UiLanguage.KO: "아카이브를 저장하지 못했습니다. 저장 공간과 대상 폴더의 쓰기 권한을 확인해 주세요.",
+        UiLanguage.EN: "Could not save the archive. Check available disk space and write permission for the destination folder.",
+        UiLanguage.JA: "アーカイブを保存できませんでした。空き容量と保存先フォルダーへの書き込み権限を確認してください。",
     },
     "이미 가져온 아카이브입니다.": {
         UiLanguage.KO: "이미 가져온 아카이브입니다.",
@@ -3866,30 +4013,35 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
         UiLanguage.EN: "Could not open the profile. {detail}",
         UiLanguage.JA: "プロフィールを開けません。{detail}",
     },
-    "동기화 또는 창을 안전하게 종료하지 못했습니다.\n{error}\n동기화 상태를 확인한 뒤 다시 시도해 주세요.": {
-        UiLanguage.KO: "동기화 또는 창을 안전하게 종료하지 못했습니다.\n{error}\n동기화 상태를 확인한 뒤 다시 시도해 주세요.",
-        UiLanguage.EN: "Could not safely close sync or windows.\n{error}\nCheck sync status and try again.",
-        UiLanguage.JA: "同期またはウィンドウを安全に終了できませんでした。\n{error}\n同期状態を確認してから再試行してください。",
+    "동기화를 중지하거나 열린 창을 안전하게 닫지 못했습니다. 동기화 상태를 확인한 뒤 다시 시도해 주세요.": {
+        UiLanguage.KO: "동기화를 중지하거나 열린 창을 안전하게 닫지 못했습니다. 동기화 상태를 확인한 뒤 다시 시도해 주세요.",
+        UiLanguage.EN: "MDLogger could not safely stop syncing or close an open window. Check the sync status and try again.",
+        UiLanguage.JA: "同期を安全に停止できなかったか、開いているウィンドウを閉じられませんでした。同期の状態を確認してからもう一度お試しください。",
     },
     "{error}\nOS 보안 저장소를 확인한 뒤 다시 시도해 주세요.": {
         UiLanguage.KO: "{error}\nOS 보안 저장소를 확인한 뒤 다시 시도해 주세요.",
         UiLanguage.EN: "{error}\nCheck your OS credential store and try again.",
         UiLanguage.JA: "{error}\nOSのセキュリティストレージを確認してから再試行してください。",
     },
-    "초기화 복구를 완료하지 못해 데이터 사용을 중지했습니다. 복구 자료는 보존되어 있습니다. 저장 공간과 파일 접근 권한을 확인한 뒤 앱을 다시 실행해 주세요.\n{recovery_error}": {
-        UiLanguage.KO: "초기화 복구를 완료하지 못해 데이터 사용을 중지했습니다. 복구 자료는 보존되어 있습니다. 저장 공간과 파일 접근 권한을 확인한 뒤 앱을 다시 실행해 주세요.\n{recovery_error}",
-        UiLanguage.EN: "Data usage has been suspended because reset recovery could not complete. Recovery files are preserved. Check disk space and file permissions, then restart the app.\n{recovery_error}",
-        UiLanguage.JA: "初期化の復旧を完了できなかったためデータ利用を停止しました。復旧用データは保持されています。空き容量とアクセス権限を確認してからアプリを再起動してください。\n{recovery_error}",
+    "저장된 로그인 정보를 모두 제거하지 못했습니다. 다른 MDLogger 창을 닫고 OS 보안 저장소를 확인한 뒤 다시 시도해 주세요.": {
+        UiLanguage.KO: "저장된 로그인 정보를 모두 제거하지 못했습니다. 다른 MDLogger 창을 닫고 OS 보안 저장소를 확인한 뒤 다시 시도해 주세요.",
+        UiLanguage.EN: "Could not remove all saved sign-in credentials. Close other MDLogger windows, check your system credential store, and try again.",
+        UiLanguage.JA: "保存したログイン情報をすべて削除できませんでした。他のMDLoggerウィンドウを閉じ、OSの資格情報ストアを確認してからもう一度お試しください。",
+    },
+    "초기화 복구를 완료하지 못해 데이터 사용을 중지했습니다. 복구 자료는 보존되어 있습니다. 저장 공간과 파일 접근 권한을 확인한 뒤 앱을 다시 실행해 주세요.": {
+        UiLanguage.KO: "초기화 복구를 완료하지 못해 데이터 사용을 중지했습니다. 복구 자료는 보존되어 있습니다. 저장 공간과 파일 접근 권한을 확인한 뒤 앱을 다시 실행해 주세요.",
+        UiLanguage.EN: "MDLogger could not finish recovering from the reset and has stopped using local data. Recovery files were kept. Check available disk space and file permissions, then restart MDLogger.",
+        UiLanguage.JA: "初期化からの復旧を完了できなかったため、ローカルデータの利用を停止しました。復旧用ファイルは保持されています。空き容量とファイルへのアクセス権限を確認し、MDLoggerを再起動してください。",
     },
     "데이터 복구가 완료되기 전에는 프로필을 열 수 없습니다.": {
         UiLanguage.KO: "데이터 복구가 완료되기 전에는 프로필을 열 수 없습니다.",
         UiLanguage.EN: "Profiles cannot be opened until data recovery is complete.",
         UiLanguage.JA: "データ復旧が完了するまでプロフィールを開けません。",
     },
-    "초기화 중 오류가 발생했습니다. 복구 절차를 수행했습니다.\n{error}\n로그인 정보는 다시 입력해야 할 수 있습니다.": {
-        UiLanguage.KO: "초기화 중 오류가 발생했습니다. 복구 절차를 수행했습니다.\n{error}\n로그인 정보는 다시 입력해야 할 수 있습니다.",
-        UiLanguage.EN: "An error occurred during reset and recovery was performed.\n{error}\nYou may need to sign in again.",
-        UiLanguage.JA: "初期化中にエラーが発生し、復旧処理を実行しました。\n{error}\nログイン情報の再入力が必要な場合があります。",
+    "초기화 중 오류가 발생했습니다. 복구 절차를 수행했습니다. 로그인 정보는 다시 입력해야 할 수 있습니다.": {
+        UiLanguage.KO: "초기화 중 오류가 발생했습니다. 복구 절차를 수행했습니다. 로그인 정보는 다시 입력해야 할 수 있습니다.",
+        UiLanguage.EN: "The reset failed. MDLogger ran its recovery procedure. You may need to sign in again.",
+        UiLanguage.JA: "初期化に失敗したため、復旧処理を実行しました。再度ログインが必要な場合があります。",
     },
     "저장된 로그인 정보를 모두 제거할 수 없습니다.": {
         UiLanguage.KO: "저장된 로그인 정보를 모두 제거할 수 없습니다.",
@@ -3931,10 +4083,10 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
         UiLanguage.EN: "Signed out from {count} device(s).",
         UiLanguage.JA: "{count}台の端末からログアウトしました。",
     },
-    "계정을 삭제하면 서버의 개인 기록(게임, 메모, 장치 정보)이 영구 삭제됩니다.\n이 기기의 로컬 데이터는 서버와 별개로 남아 있습니다.\n분석용 비식별 기록은 유지될 수 있습니다(로드맵 9.3).\n\n정말 삭제할까요?": {
-        UiLanguage.KO: "계정을 삭제하면 서버의 개인 기록(게임, 메모, 장치 정보)이 영구 삭제됩니다.\n이 기기의 로컬 데이터는 서버와 별개로 남아 있습니다.\n분석용 비식별 기록은 유지될 수 있습니다(로드맵 9.3).\n\n정말 삭제할까요?",
-        UiLanguage.EN: "Deleting your account permanently removes personal data (matches, memos, devices) from the server.\nLocal data on this device remains separate.\nDe-identified analytics records may be retained.\n\nAre you sure you want to delete your account?",
-        UiLanguage.JA: "アカウントを削除するとサーバー上の個人記録（対戦、メモ、端末情報）が永久に削除されます。\nこの端末のローカルデータはサーバーとは別に残ります。\n分析用の非識別記録は保持される場合があります。\n\n本当に削除しますか？",
+    "계정과 서버에 저장된 개인 기록(경기, 메모, 장치 정보 등)을 삭제합니다.\n이 기기의 로컬 데이터는 삭제되지 않습니다. 듀얼 환경 분석용으로 이미 보관된 관측 데이터는 삭제되거나 철회되지 않습니다.\n\n계정을 삭제할까요?": {
+        UiLanguage.KO: "계정과 서버에 저장된 개인 기록(경기, 메모, 장치 정보 등)을 삭제합니다.\n이 기기의 로컬 데이터는 삭제되지 않습니다. 듀얼 환경 분석용으로 이미 보관된 관측 데이터는 삭제되거나 철회되지 않습니다.\n\n계정을 삭제할까요?",
+        UiLanguage.EN: "This deletes your account and personal records on the server, including matches, notes, and device information.\nIt does not delete local data on this device. Data already retained for Duel environment analysis is neither deleted nor withdrawn.\n\nDelete your account?",
+        UiLanguage.JA: "アカウントとサーバーに保存されている個人記録（対戦記録、メモ、端末情報など）を削除します。\nこの端末のローカルデータは削除されません。デュエル環境の分析用にすでに保存されている観測データの削除や撤回は行われません。\n\nアカウントを削除しますか？",
     },
     "이메일 인증 후 로그인해 주세요.": {
         UiLanguage.KO: "이메일 인증 후 로그인해 주세요.",
@@ -3961,10 +4113,70 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
         UiLanguage.EN: "Could not confirm cancellation of update preparation. Please try again.",
         UiLanguage.JA: "アップデート準備のキャンセルを確認できませんでした。再試行してください。",
     },
-    "업데이트를 완료하지 못했습니다.\n{error}": {
-        UiLanguage.KO: "업데이트를 완료하지 못했습니다.\n{error}",
-        UiLanguage.EN: "Could not complete the update.\n{error}",
-        UiLanguage.JA: "アップデートを完了できませんでした。\n{error}",
+    "업데이트 다운로드를 취소했습니다.": {
+        UiLanguage.KO: "업데이트 다운로드를 취소했습니다.",
+        UiLanguage.EN: "The update download was canceled.",
+        UiLanguage.JA: "更新ファイルのダウンロードをキャンセルしました。",
+    },
+    "업데이트 서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.": {
+        UiLanguage.KO: "업데이트 서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.",
+        UiLanguage.EN: "Could not reach the update server. Check your internet connection and try again.",
+        UiLanguage.JA: "更新サーバーに接続できませんでした。インターネット接続を確認してからもう一度お試しください。",
+    },
+    "업데이트 설치 준비 시간이 초과되었습니다. 앱은 계속 사용할 수 있습니다.": {
+        UiLanguage.KO: "업데이트 설치 준비 시간이 초과되었습니다. 앱은 계속 사용할 수 있습니다.",
+        UiLanguage.EN: "Preparation for the update timed out. You can continue using the app.",
+        UiLanguage.JA: "更新の準備が時間内に終わりませんでした。アプリは引き続き使用できます。",
+    },
+    "업데이트 다운로드 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.": {
+        UiLanguage.KO: "업데이트 다운로드 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.",
+        UiLanguage.EN: "The update download timed out. Try again in a moment.",
+        UiLanguage.JA: "更新ファイルのダウンロードが時間切れになりました。しばらくしてからもう一度お試しください。",
+    },
+    "업데이트 서명이 만료되었거나 아직 유효하지 않습니다. 기기의 날짜와 시간을 확인해 주세요.": {
+        UiLanguage.KO: "업데이트 서명이 만료되었거나 아직 유효하지 않습니다. 기기의 날짜와 시간을 확인해 주세요.",
+        UiLanguage.EN: "The update signature has expired or is not yet valid. Check your device's date and time.",
+        UiLanguage.JA: "更新ファイルの署名が期限切れか、まだ有効ではありません。端末の日付と時刻を確認してください。",
+    },
+    "업데이트에 필요한 구성 요소를 찾을 수 없습니다. 공식 배포 페이지에서 MDLogger를 다시 설치해 주세요.": {
+        UiLanguage.KO: "업데이트에 필요한 구성 요소를 찾을 수 없습니다. 공식 배포 페이지에서 MDLogger를 다시 설치해 주세요.",
+        UiLanguage.EN: "A component required for updates is missing. Reinstall MDLogger from the official release page.",
+        UiLanguage.JA: "更新に必要なファイルが見つかりません。公式配布ページからMDLoggerを再インストールしてください。",
+    },
+    "설치 파일을 검증하지 못해 업데이트하지 않았습니다. 파일을 다시 내려받아 주세요.": {
+        UiLanguage.KO: "설치 파일을 검증하지 못해 업데이트하지 않았습니다. 파일을 다시 내려받아 주세요.",
+        UiLanguage.EN: "The installer could not be verified, so the update was not installed. Download the installer again.",
+        UiLanguage.JA: "インストーラーを検証できなかったため、更新しませんでした。インストーラーを再度ダウンロードしてください。",
+    },
+    "업데이트 파일을 읽거나 쓸 수 없습니다. 저장 공간과 접근 권한을 확인해 주세요.": {
+        UiLanguage.KO: "업데이트 파일을 읽거나 쓸 수 없습니다. 저장 공간과 접근 권한을 확인해 주세요.",
+        UiLanguage.EN: "Could not read or write the update files. Check your available disk space and file permissions.",
+        UiLanguage.JA: "更新ファイルを読み取れないか、書き込めませんでした。空き容量とアクセス権限を確認してください。",
+    },
+    "공식 업데이트 정보를 검증하지 못했습니다. 설치하지 않았으니 잠시 후 다시 확인해 주세요.": {
+        UiLanguage.KO: "공식 업데이트 정보를 검증하지 못했습니다. 설치하지 않았으니 잠시 후 다시 확인해 주세요.",
+        UiLanguage.EN: "Could not verify the official update information. Nothing was installed. Check for updates again in a moment.",
+        UiLanguage.JA: "公式の更新情報を検証できなかったため、インストールしていません。しばらくしてからもう一度、更新を確認してください。",
+    },
+    "업데이트를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.": {
+        UiLanguage.KO: "업데이트를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        UiLanguage.EN: "Could not check for updates. Try again in a moment.",
+        UiLanguage.JA: "更新を確認できませんでした。しばらくしてからもう一度お試しください。",
+    },
+    "설치 파일을 받거나 저장하지 못했습니다. 인터넷 연결과 저장 공간을 확인한 뒤 다시 시도해 주세요.": {
+        UiLanguage.KO: "설치 파일을 받거나 저장하지 못했습니다. 인터넷 연결과 저장 공간을 확인한 뒤 다시 시도해 주세요.",
+        UiLanguage.EN: "Could not download or save the installer. Check your internet connection and available disk space, then try again.",
+        UiLanguage.JA: "インストーラーをダウンロードまたは保存できませんでした。インターネット接続と空き容量を確認してからもう一度お試しください。",
+    },
+    "앱을 안전하게 종료할 준비를 마치지 못했습니다. 진행 중인 작업을 확인한 뒤 다시 시도해 주세요.": {
+        UiLanguage.KO: "앱을 안전하게 종료할 준비를 마치지 못했습니다. 진행 중인 작업을 확인한 뒤 다시 시도해 주세요.",
+        UiLanguage.EN: "MDLogger could not get ready to close safely. Check for any tasks in progress, then try again.",
+        UiLanguage.JA: "アプリを安全に終了する準備ができませんでした。実行中の作業を確認してからもう一度お試しください。",
+    },
+    "업데이트 설치를 준비하지 못했습니다. 앱은 계속 사용할 수 있습니다. 다시 시도해 주세요.": {
+        UiLanguage.KO: "업데이트 설치를 준비하지 못했습니다. 앱은 계속 사용할 수 있습니다. 다시 시도해 주세요.",
+        UiLanguage.EN: "Could not prepare the update for installation. You can keep using MDLogger and try again later.",
+        UiLanguage.JA: "更新をインストールする準備ができませんでした。アプリは引き続き使用できます。時間をおいてもう一度お試しください。",
     },
     "입력이나 프로필 상태가 변경되어 업데이트 준비를 취소했습니다.": {
         UiLanguage.KO: "입력이나 프로필 상태가 변경되어 업데이트 준비를 취소했습니다.",
@@ -3981,10 +4193,10 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
         UiLanguage.EN: "Please download the update installer again.",
         UiLanguage.JA: "アップデートインストーラーを再ダウンロードしてください。",
     },
-    "업데이트 설치를 승인하지 못했습니다.\n{failure}": {
-        UiLanguage.KO: "업데이트 설치를 승인하지 못했습니다.\n{failure}",
-        UiLanguage.EN: "Could not authorize the update installation.\n{failure}",
-        UiLanguage.JA: "アップデートインストールを承認できませんでした。\n{failure}",
+    "업데이트 설치를 승인하지 못했습니다. 앱은 종료되지 않았습니다. 잠시 후 다시 시도해 주세요.": {
+        UiLanguage.KO: "업데이트 설치를 승인하지 못했습니다. 앱은 종료되지 않았습니다. 잠시 후 다시 시도해 주세요.",
+        UiLanguage.EN: "MDLogger could not authorize the update and stayed open. Try again in a moment.",
+        UiLanguage.JA: "更新のインストールを承認できなかったため、アプリは終了していません。しばらくしてからもう一度お試しください。",
     },
     "이전 업데이트 준비를 취소하지 못했습니다. 잠시 후 다시 시도해 주세요.": {
         UiLanguage.KO: "이전 업데이트 준비를 취소하지 못했습니다. 잠시 후 다시 시도해 주세요.",
@@ -4044,8 +4256,8 @@ def install_translators(
 ) -> list[QTranslator]:
     """선택 언어의 ``QTranslator``(Qt 표준 + 앱 번들 ``.qm``)를 설치한다.
 
-    번역 파일이 없거나 한국어(``ko``)인 경우에도 예외 없이 안전하게 동작하며,
-    이전 설치된 번역기는 제거해 중복 설치를 방지한다.
+    번역 파일이 없어도 예외 없이 동작하며, 이전에 설치한 번역기는 제거한다.
+    한국어 앱 문구는 원문이지만 Qt의 표준 버튼에는 한국어 번역이 필요하다.
     """
     global _installed_translators
     resolved = set_ui_language(language)
@@ -4056,9 +4268,6 @@ def install_translators(
     for old in _installed_translators:
         app.removeTranslator(old)
     _installed_translators = []
-
-    if resolved is UiLanguage.KO:
-        return []
 
     locale = QLocale(resolved.value)
     qt_translations_path = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
@@ -4225,6 +4434,45 @@ def rank_tier_label(
     return _lookup_domain_label(
         RANK_TIER_TRANSLATIONS, code, language=language, default=default
     )
+
+
+def mode_display_name(name: str, *, language: UiLanguage | str | None = None) -> str:
+    """기본 모드와 정해진 시즌 이름만 번역하고 다른 이름은 원문을 보존한다."""
+    resolved = (
+        current_ui_language() if language is None else normalize_ui_language(language)
+    )
+    if resolved is UiLanguage.KO:
+        return name
+    if label := _BUILTIN_MODE_LABELS.get(name):
+        return tr_text(label, language=resolved)
+
+    period, _, stem = name.partition(" ")
+    label = _BUILTIN_MODE_LABELS.get(stem)
+    if label is None:
+        return name
+    if label == "월드 챔피언십 예선":
+        if re.fullmatch(r"[0-9]{4}", period):
+            return tr_text("{year} WCQ", language=resolved, year=period)
+        return name
+    if match := _MODE_MONTH.fullmatch(period):
+        year, month = match.groups()
+        year = f"20{year}" if len(year) == 2 else year
+        month_number = int(month)
+        month_label = (
+            QLocale(resolved.value).monthName(
+                month_number, QLocale.FormatType.ShortFormat
+            )
+            if resolved is UiLanguage.EN
+            else str(month_number)
+        )
+        return tr_text(
+            "{label} ({year}년 {month}월)",
+            language=resolved,
+            label=tr_text(label, language=resolved),
+            year=year,
+            month=month_label,
+        )
+    return name
 
 
 # ----- 덱 다국어 표시명 및 검색 별칭 해석 -----

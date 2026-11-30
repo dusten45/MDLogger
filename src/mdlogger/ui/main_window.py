@@ -17,7 +17,7 @@ from ..decks import load_decks
 from ..game_service import GameService
 from ..game_sync.coordinator import SyncCoordinator
 from ..game_sync.models import SyncPhase, SyncStatus
-from ..i18n import deck_display_name, result_label, tr_text
+from ..i18n import deck_display_name, mode_display_name, result_label, tr_text
 from ..models import GameMode, RankStanding, StandingKind
 from ..profiles import ProfileContext, ProfileKind
 from .detail_view import DetailView
@@ -361,7 +361,7 @@ class MainWindow(QMainWindow):
         parts = []
         for mode in self._modes:
             kind = str(mode["standing_kind"])
-            name = tr_text(str(mode["display_name"]))
+            name = mode_display_name(str(mode["display_name"]))
             if kind == StandingKind.RANK.value:
                 standing = self._games.get_last_standing(str(mode["id"]))
                 if standing is not None:

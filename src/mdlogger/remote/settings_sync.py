@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, Literal
 
 from ..app_settings import PREFERENCE_KEYS
 from .client import HttpResponse, JsonHttpClient
@@ -19,6 +19,17 @@ from .errors import NetworkError, RemoteError, ResponseFormatError
 
 class SettingsSyncError(RemoteError):
     """설정 동기화 실패."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        kind: Literal["network", "response", "rejected"] = "rejected",
+        status: int | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.kind = kind
+        self.status = status
 
 
 class SettingsSyncClient:
@@ -44,7 +55,8 @@ class SettingsSyncClient:
         )
         if response.status not in (200, 201, 204):
             raise SettingsSyncError(
-                f"설정 업로드가 거부되었습니다. (HTTP {response.status})"
+                f"설정 업로드가 거부되었습니다. (HTTP {response.status})",
+                status=response.status,
             )
 
     def download(self, access_token: str) -> dict[str, Any] | None:
@@ -58,15 +70,24 @@ class SettingsSyncClient:
         )
         if response.status not in (200, 201, 204):
             raise SettingsSyncError(
-                f"설정 다운로드가 거부되었습니다. (HTTP {response.status})"
+                f"설정 다운로드가 거부되었습니다. (HTTP {response.status})",
+                status=response.status,
             )
+        if response.status == 204:
+            return None
         body = self._json(response)
-        if not isinstance(body, list) or not body:
+        if not isinstance(body, list):
+            raise SettingsSyncError(
+                "설정 서버 응답 형식이 올바르지 않습니다.", kind="response"
+            )
+        if not body:
             return None
         first = body[0]
         preferences = first.get("preferences") if isinstance(first, dict) else None
         if not isinstance(preferences, dict):
-            return None
+            raise SettingsSyncError(
+                "설정 서버 응답 형식이 올바르지 않습니다.", kind="response"
+            )
         return {
             key: value for key, value in preferences.items() if key in PREFERENCE_KEYS
         }
@@ -88,12 +109,15 @@ class SettingsSyncClient:
             return self._client.request_json(method, url, payload, headers)
         except NetworkError as error:
             raise SettingsSyncError(
-                f"네트워크 오류로 설정 {action}을 완료하지 못했습니다."
+                f"네트워크 오류로 설정 {action}을 완료하지 못했습니다.",
+                kind="network",
             ) from error
 
     @staticmethod
     def _json(response: HttpResponse) -> Any:
         try:
             return response.json()
-        except ResponseFormatError as error:
-            raise SettingsSyncError("설정 서버 응답을 해석할 수 없습니다.") from error
+        except (ResponseFormatError, ValueError, RecursionError) as error:
+            raise SettingsSyncError(
+                "설정 서버 응답을 해석할 수 없습니다.", kind="response"
+            ) from error

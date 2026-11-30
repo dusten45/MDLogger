@@ -3,6 +3,7 @@
     margin: 0 auto;
     padding: var(--space-6) var(--space-4) calc(var(--space-6) * 2);
     color: var(--text-primary);
+    overflow-wrap: anywhere;
 }
 
 .legal-header {
@@ -107,6 +108,7 @@
 
 .legal-footer-links {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-4);
     margin-top: var(--space-6);
     padding-top: var(--space-4);

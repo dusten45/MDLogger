@@ -8,6 +8,7 @@
         "dev": "vite",
         "build": "tsc -b && vite build --sourcemap",
         "lint": "eslint .",
+        "test:i18n": "node --test scripts/check-i18n.test.mjs",
         "generate:icons": "node scripts/generate-pwa-icons.mjs",
         "generate:licenses": "node scripts/generate-third-party-notices.mjs",
         "preview": "vite preview",

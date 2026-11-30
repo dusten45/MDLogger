@@ -110,7 +110,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 return { error, needsConfirmation: data.session === null };
             },
             async signOut() {
-                await getSupabaseClient().auth.signOut();
+                const { error } = await getSupabaseClient().auth.signOut();
+                return { error };
             },
             async resetPassword(email) {
                 const { error } =

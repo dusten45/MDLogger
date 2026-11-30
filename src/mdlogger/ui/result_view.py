@@ -22,7 +22,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QEnterEvent, QResizeEvent
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from ..i18n import tr_text
+from ..i18n import mode_display_name, tr_text
 from .icons import load_icon
 from .theme import METRICS, FontRole, font_for_role, scaled, set_style_property
 from .widgets import SingleSelect
@@ -246,7 +246,9 @@ class ResultView(QWidget):
 
     def set_modes(self, modes) -> None:
         """활성 모드 목록을 선택기로 설정한다 (spec §6.1, A3)."""
-        options = [(mode["id"], tr_text(mode["display_name"])) for mode in modes]
+        options = [
+            (mode["id"], mode_display_name(mode["display_name"])) for mode in modes
+        ]
         old = self._mode_select
         self._mode_select = SingleSelect(options)
         self._mode_select.setAccessibleName(tr_text("기록할 경기 모드 선택"))

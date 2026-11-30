@@ -1,8 +1,11 @@
 // 경기 상세 입력 폼 (데스크톱 `detail_form.py`와 동일, spec §7).
 // 공통 필드(선후공·덱·턴·종료·메모) + 모드별 상태 입력(점수/랭크/레이팅).
 
+import { useState } from "react";
 import type { GameFormState, RankValue } from "../../games/formModel";
 import type { EndReason, TurnOrder } from "../../games/types";
+import { matchesDeckSearch } from "../../i18n/deckTranslations";
+import { formatNumber } from "../../i18n/format";
 import { endReasonLabel, turnOrderLabel } from "../../i18n/messages";
 import { useI18n } from "../../i18n/useI18n";
 import { RankPanel } from "./RankPanel";
@@ -87,6 +90,7 @@ export function GameDetailForm({
                 <DeckField
                     id="my-deck"
                     label={t("내 덱")}
+                    searchLabel={t("내 덱 찾기")}
                     value={state.myDeck}
                     decks={decks}
                     onChange={(value) => onChange({ myDeck: value })}
@@ -94,6 +98,7 @@ export function GameDetailForm({
                 <DeckField
                     id="opp-deck"
                     label={t("상대 덱")}
+                    searchLabel={t("상대 덱 찾기")}
                     value={state.oppDeck}
                     decks={decks}
                     onChange={(value) => onChange({ oppDeck: value })}
@@ -178,31 +183,46 @@ export function GameDetailForm({
 function DeckField({
     id,
     label: fieldLabel,
+    searchLabel,
     value,
     decks,
     onChange,
 }: {
     id: string;
     label: string;
+    searchLabel: string;
     value: string;
     decks: string[];
     onChange(value: string): void;
 }) {
     const { formatDeck, t } = useI18n();
+    const [query, setQuery] = useState("");
     // 덱 목록에 없는 기존 값(예: Gist에서 삭제된 덱)도 빈 선택으로 보이지 않게
     // 현재 값을 옵션에 추가한다. 목록이 비어있으면 최소한 '기타'를 기본 제공한다.
     const baseDecks = decks.length > 0 ? decks : ["기타"];
+    const matches = baseDecks.filter((deck) => matchesDeckSearch(deck, query));
     const options =
-        value && !baseDecks.includes(value) ? [value, ...baseDecks] : baseDecks;
+        value && !matches.includes(value) ? [value, ...matches] : matches;
     return (
         <div className="field">
+            <input
+                type="search"
+                aria-label={searchLabel}
+                aria-controls={id}
+                placeholder={t("덱 이름 또는 별칭")}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+            />
             <label className="field__label" htmlFor={id}>
                 {fieldLabel}
             </label>
             <select
                 id={id}
                 value={value}
-                onChange={(event) => onChange(event.target.value)}
+                onChange={(event) => {
+                    onChange(event.target.value);
+                    setQuery("");
+                }}
             >
                 <option value="">{t("선택하세요")}</option>
                 {options.map((deck) => (
@@ -211,6 +231,9 @@ function DeckField({
                     </option>
                 ))}
             </select>
+            {matches.length === 0 ? (
+                <span className="field-hint" role="status">{t("일치하는 덱이 없습니다.")}</span>
+            ) : null}
         </div>
     );
 }
@@ -222,7 +245,7 @@ function ScorePanel({
     state: GameFormState;
     onChange(patch: Partial<GameFormState>): void;
 }) {
-    const { t } = useI18n();
+    const { language, t } = useI18n();
     if (state.editing) {
         return (
             <div className="stack">
@@ -265,7 +288,7 @@ function ScorePanel({
             <div className="field-row">
                 <span className="field__label">{t("경기 전 점수")}</span>
                 <span className="readonly-value">
-                    {state.scoreBase.toLocaleString()}
+                    {formatNumber(state.scoreBase, language)}
                 </span>
             </div>
             {delta ? (
@@ -317,7 +340,7 @@ function RatingPanel({
     state: GameFormState;
     onChange(patch: Partial<GameFormState>): void;
 }) {
-    const { t } = useI18n();
+    const { language, t } = useI18n();
     if (state.editing) {
         return (
             <div className="stack">
@@ -379,7 +402,7 @@ function RatingPanel({
                 <div className="field-row">
                     <span className="field__label">{t("경기 전 레이팅")}</span>
                     <span className="readonly-value">
-                        {state.ratingBase?.toLocaleString() ?? "—"}
+                        {state.ratingBase === null ? "—" : formatNumber(state.ratingBase, language)}
                     </span>
                 </div>
             )}
@@ -434,7 +457,7 @@ function DeltaPreview({
     delta: string;
     result: "win" | "lose" | null;
 }) {
-    const { t } = useI18n();
+    const { language, t } = useI18n();
     const parsed = parseNumber(delta);
     if (parsed === null || result === null || before === null) {
         return null;
@@ -442,7 +465,7 @@ function DeltaPreview({
     const after = result === "win" ? before + parsed : before - parsed;
     return (
         <p className="field-hint" aria-live="polite">
-            {t("경기 후: {after}", { after: after.toLocaleString() })}
+            {t("경기 후: {after}", { after: formatNumber(after, language) })}
         </p>
     );
 }
@@ -455,4 +478,3 @@ function parseNumber(text: string): number | null {
     const value = Number(trimmed);
     return Number.isFinite(value) ? value : null;
 }
-

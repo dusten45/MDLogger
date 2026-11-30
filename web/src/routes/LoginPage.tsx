@@ -1,9 +1,15 @@
 import { useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
 import { AuthUnavailable } from "../components/AuthUnavailable";
 import { GitHubLink } from "../components/GitHubLink";
 import { UnofficialNotice } from "../components/UnofficialNotice";
+import {
+    classifyAuthLinkError,
+    classifyOperationError,
+    formatOperationError,
+    type OperationError,
+} from "../i18n/errors";
 import { useI18n } from "../i18n/useI18n";
 import { UI_LANGUAGE_OPTIONS } from "../settings/webSettings";
 
@@ -26,6 +32,7 @@ export function LoginPage() {
     } = useAuth();
     const { language: activeLang, setLanguage, t } = useI18n();
     const navigate = useNavigate();
+    const { search, hash, state } = useLocation();
 
     const [mode, setMode] = useState<Mode>("login");
     const [email, setEmail] = useState("");
@@ -35,7 +42,15 @@ export function LoginPage() {
     const [privacyConsent, setPrivacyConsent] = useState(false);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState<string | null>(null);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<OperationError | "consent" | null>(() => {
+        const verification = (state as { verificationFailure?: OperationError } | null)?.verificationFailure;
+        if (verification?.operation === "verifyEmail") return verification;
+        const failure = classifyAuthLinkError("openRecoveryLink", search, hash);
+        // If PKCE could not exchange the code (for example, in a different browser),
+        // the SDK can leave the code in the URL without an explicit error_code.
+        return failure ?? (new URLSearchParams(search).has("code")
+            ? classifyOperationError("openRecoveryLink", null) : null);
+    });
 
     if (loading) {
         return (
@@ -51,65 +66,58 @@ export function LoginPage() {
         return <AuthUnavailable onRetry={retrySession} />;
     }
 
+    const visibleError = recovery && error !== "consent" && error?.operation === "openRecoveryLink"
+        ? null : error;
+
     async function handleSubmit(event: FormEvent) {
         event.preventDefault();
-        setBusy(true);
+        if (busy) return;
         setError(null);
         setMessage(null);
 
-        if (recovery) {
-            const { error: updateError } = await updatePassword(password);
-            if (updateError) {
-                setError(updateError.message);
-            } else {
-                clearRecovery();
-                navigate("/", { replace: true });
-            }
-            setBusy(false);
+        const operation = recovery ? "updatePassword"
+            : mode === "reset" ? "requestPasswordReset"
+            : mode === "signup" ? "signUp" : "signIn";
+        if (operation === "signUp" && (!ageConsent || !termsConsent || !privacyConsent)) {
+            setError("consent");
             return;
         }
 
-        if (mode === "reset") {
-            const { error: resetError } = await resetPassword(email);
-            if (resetError) {
-                setError(resetError.message);
-            } else {
-                setMessage(
-                    "비밀번호 재설정 링크를 보냈습니다. 이메일을 확인해 주세요.",
-                );
+        setBusy(true);
+        try {
+            switch (operation) {
+                case "updatePassword": {
+                    const { error } = await updatePassword(password);
+                    if (error) throw error;
+                    clearRecovery();
+                    navigate("/", { replace: true });
+                    break;
+                }
+                case "requestPasswordReset": {
+                    const { error } = await resetPassword(email);
+                    if (error) throw error;
+                    setMessage("비밀번호 재설정 링크를 보냈습니다. 이메일을 확인해 주세요.");
+                    break;
+                }
+                case "signUp": {
+                    const { error, needsConfirmation } = await signUp(email, password);
+                    if (error) throw error;
+                    if (needsConfirmation) {
+                        setMessage("이메일 인증 링크를 보냈습니다. 이메일을 확인해 주세요.");
+                    }
+                    break;
+                }
+                case "signIn": {
+                    const { error } = await signIn(email, password);
+                    if (error) throw error;
+                    break;
+                }
             }
+        } catch (failure) {
+            setError(classifyOperationError(operation, failure));
+        } finally {
             setBusy(false);
-            return;
         }
-
-        if (mode === "signup") {
-            if (!ageConsent || !termsConsent || !privacyConsent) {
-                setError(
-                    "필수 약관 및 만 14세 이상 확인에 모두 동의해 주세요.",
-                );
-                setBusy(false);
-                return;
-            }
-            const { error: signupError, needsConfirmation } = await signUp(
-                email,
-                password,
-            );
-            if (signupError) {
-                setError(signupError.message);
-            } else if (needsConfirmation) {
-                setMessage(
-                    "이메일 인증 링크를 보냈습니다. 이메일을 확인해 주세요.",
-                );
-            }
-            setBusy(false);
-            return;
-        }
-
-        const { error: signInError } = await signIn(email, password);
-        if (signInError) {
-            setError(signInError.message);
-        }
-        setBusy(false);
     }
 
     return (
@@ -121,6 +129,7 @@ export function LoginPage() {
                     <button
                         key={option.value}
                         type="button"
+                        lang={option.value}
                         className={
                             activeLang === option.value
                                 ? "segmented__button segmented__button--active"
@@ -295,10 +304,11 @@ export function LoginPage() {
                                         />
                                         <span>
                                             {t("[필수]")}{" "}
-                                            <Link to="/terms">
-                                                {t("이용약관")}
-                                            </Link>
-                                            {t("에 동의합니다")}
+                                            <ConsentText
+                                                to="/terms"
+                                                policy={t("이용약관")}
+                                                sentence={t("{policy}에 동의합니다", { policy: "{policy}" })}
+                                            />
                                         </span>
                                     </label>
                                     <label className="auth-consent-item">
@@ -313,12 +323,14 @@ export function LoginPage() {
                                         />
                                         <span>
                                             {t("[필수]")}{" "}
-                                            <Link to="/privacy">
-                                                {t("개인정보 처리방침")}
-                                            </Link>{" "}
-                                            {t(
-                                                "(개인정보 수집·이용 및 국외 이전)에 동의합니다",
-                                            )}
+                                            <ConsentText
+                                                to="/privacy"
+                                                policy={t("개인정보 처리방침")}
+                                                sentence={t(
+                                                    "{policy}(개인정보 수집·이용 및 국외 이전)에 동의합니다",
+                                                    { policy: "{policy}" },
+                                                )}
+                                            />
                                         </span>
                                     </label>
                                 </div>
@@ -355,9 +367,11 @@ export function LoginPage() {
                 </form>
             )}
 
-            {error ? (
+            {visibleError ? (
                 <p className="auth-error" role="alert">
-                    {t(error)}
+                    {visibleError === "consent"
+                        ? t("필수 약관 및 만 14세 이상 확인에 모두 동의해 주세요.")
+                        : formatOperationError(visibleError, activeLang)}
                 </p>
             ) : null}
             {message ? (
@@ -384,3 +398,17 @@ export function LoginPage() {
     );
 }
 
+function ConsentText({ to, policy, sentence }: {
+    to: string;
+    policy: string;
+    sentence: string;
+}) {
+    const [before, after] = sentence.split("{policy}");
+    return (
+        <>
+            {before}
+            <Link to={to}>{policy}</Link>
+            {after}
+        </>
+    );
+}

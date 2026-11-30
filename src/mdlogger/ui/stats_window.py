@@ -50,6 +50,7 @@ from ..game_service import GameService
 from ..i18n import (
     deck_display_name,
     end_reason_label,
+    mode_display_name,
     rank_tier_label,
     result_label,
     tr_text,
@@ -57,6 +58,7 @@ from ..i18n import (
 )
 from ..models import StandingKind
 from ..paths import DB_PATH
+from ..portable import PortableArchiveError, PortableArchiveErrorKind
 from ..profiles import ProfileContext, ProfileKind
 from .edit_dialog import EditDialog
 from .portable_import_dialog import PortableImportDialog
@@ -473,7 +475,8 @@ class StatsWindow(QWidget):
 
     def _mode_options(self) -> list[tuple[str, str]]:
         return [("all", tr_text("전체"))] + [
-            (str(m["id"]), tr_text(str(m["display_name"]))) for m in self._modes
+            (str(m["id"]), mode_display_name(str(m["display_name"])))
+            for m in self._modes
         ]
 
     def _on_mode_filter(self, value: str) -> None:
@@ -631,13 +634,15 @@ class StatsWindow(QWidget):
 
     def _mode_badge(self, row) -> str:
         """기록 행의 모드 배지 (spec §6.5)."""
+        name = self._mode_name_by_ctx.get(row["play_context_id"])
+        if name is not None:
+            return mode_display_name(name)
         kind = row["standing_kind"]
         if kind == StandingKind.RANK.value:
             return tr_text("랭크")
         if kind == StandingKind.RATING.value:
             return tr_text("레이팅")
-        ctx = row["play_context_id"]
-        return tr_text(self._mode_name_by_ctx.get(ctx, "점수"))
+        return tr_text("점수")
 
     def _record_state(self, row) -> str:
         """기록 행의 상태 변화 표시 (spec §6.5)."""
@@ -811,11 +816,26 @@ class StatsWindow(QWidget):
                 target,
                 profile_kind=self._profile.kind if self._profile else ProfileKind.GUEST,
             )
-        except Exception as exc:  # noqa: BLE001 - 내보내기 실패를 사용자에게 안내
+        except Exception as error:  # noqa: BLE001 - 내보내기 실패를 사용자에게 안내
+            kind = error.kind if isinstance(error, PortableArchiveError) else None
+            if kind is PortableArchiveErrorKind.ALREADY_EXISTS:
+                message = (
+                    "같은 이름의 폴더가 이미 있습니다. 다른 이름으로 저장해 주세요."
+                )
+            elif kind is PortableArchiveErrorKind.TOO_LARGE:
+                message = (
+                    "기록 수 또는 데이터 크기가 아카이브 내보내기 한도를 넘었습니다."
+                )
+            elif kind is PortableArchiveErrorKind.INVALID_CONTENT:
+                message = (
+                    "일부 기록의 형식이 올바르지 않아 아카이브를 만들지 못했습니다."
+                )
+            else:
+                message = "아카이브를 저장하지 못했습니다. 저장 공간과 대상 폴더의 쓰기 권한을 확인해 주세요."
             QMessageBox.critical(
                 self,
                 tr_text("휴대용 아카이브 내보내기 실패"),
-                tr_text("아카이브를 만들지 못했습니다.\n\n{exc}", exc=exc),
+                tr_text(message),
                 QMessageBox.StandardButton.Ok,
             )
             return
