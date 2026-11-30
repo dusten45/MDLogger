@@ -3,7 +3,6 @@
 
 import { useEffect } from "react";
 import { GameDetailForm } from "../components/record/GameDetailForm";
-import "../components/record/record.css";
 import { useRecord } from "../games/recordContext";
 import { formatNumber } from "../i18n/format";
 import { resultLabel } from "../i18n/messages";

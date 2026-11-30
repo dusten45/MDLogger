@@ -1,7 +1,7 @@
 // 경기 상세 입력 폼 (데스크톱 `detail_form.py`와 동일, spec §7).
 // 공통 필드(선후공·덱·턴·종료·메모) + 모드별 상태 입력(점수/랭크/레이팅).
 
-import { useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import type { GameFormState, RankValue } from "../../games/formModel";
 import type { EndReason, TurnOrder } from "../../games/types";
 import { matchesDeckSearch } from "../../i18n/deckTranslations";
@@ -9,6 +9,7 @@ import { formatNumber } from "../../i18n/format";
 import { endReasonLabel, turnOrderLabel } from "../../i18n/messages";
 import { useI18n } from "../../i18n/useI18n";
 import { RankPanel } from "./RankPanel";
+import "./record.css";
 
 export interface GameDetailFormProps {
     state: GameFormState;
@@ -90,7 +91,6 @@ export function GameDetailForm({
                 <DeckField
                     id="my-deck"
                     label={t("내 덱")}
-                    searchLabel={t("내 덱 찾기")}
                     value={state.myDeck}
                     decks={decks}
                     onChange={(value) => onChange({ myDeck: value })}
@@ -98,7 +98,6 @@ export function GameDetailForm({
                 <DeckField
                     id="opp-deck"
                     label={t("상대 덱")}
-                    searchLabel={t("상대 덱 찾기")}
                     value={state.oppDeck}
                     decks={decks}
                     onChange={(value) => onChange({ oppDeck: value })}
@@ -182,58 +181,126 @@ export function GameDetailForm({
 
 function DeckField({
     id,
-    label: fieldLabel,
-    searchLabel,
+    label,
     value,
     decks,
     onChange,
 }: {
     id: string;
     label: string;
-    searchLabel: string;
     value: string;
     decks: string[];
     onChange(value: string): void;
 }) {
     const { formatDeck, t } = useI18n();
-    const [query, setQuery] = useState("");
-    // 덱 목록에 없는 기존 값(예: Gist에서 삭제된 덱)도 빈 선택으로 보이지 않게
-    // 현재 값을 옵션에 추가한다. 목록이 비어있으면 최소한 '기타'를 기본 제공한다.
+    const [expanded, setExpanded] = useState(false);
+    const [query, setQuery] = useState<string | null>(null);
+    const [activeDeck, setActiveDeck] = useState<string | null>(null);
+    const listId = `${id}-options`;
     const baseDecks = decks.length > 0 ? decks : ["기타"];
-    const matches = baseDecks.filter((deck) => matchesDeckSearch(deck, query));
-    const options =
-        value && !matches.includes(value) ? [value, ...matches] : matches;
+    // 목록에서 사라진 덱도 기존 기록에서는 표시하고 다시 선택할 수 있다.
+    const candidates = value && !baseDecks.includes(value) ? [value, ...baseDecks] : baseDecks;
+    const options = query?.trim()
+        ? candidates.filter((deck) => matchesDeckSearch(deck, query))
+        : value ? [...candidates, ""] : candidates;
+    const activeIndex = activeDeck === null ? -1 : options.indexOf(activeDeck);
+    const activeId = activeIndex < 0 ? undefined : `${listId}-${activeIndex}`;
+
+    useEffect(() => {
+        if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: "nearest" });
+    }, [activeId]);
+
+    function close() {
+        setExpanded(false);
+        setQuery(null);
+        setActiveDeck(null);
+    }
+
+    function choose(deck: string) {
+        onChange(deck);
+        close();
+    }
+
+    function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+        // IME로 글자를 확정하는 Enter는 덱 선택에 사용하지 않는다.
+        if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            const down = event.key === "ArrowDown";
+            const index = activeIndex < 0
+                ? (down ? 0 : options.length - 1)
+                : Math.max(0, Math.min(options.length - 1, activeIndex + (down ? 1 : -1)));
+            setExpanded(true);
+            setActiveDeck(options[index] ?? null);
+        } else if (expanded && event.key === "Enter") {
+            event.preventDefault();
+            if (activeIndex >= 0) choose(options[activeIndex]);
+        } else if (expanded && event.key === "Escape") {
+            event.preventDefault();
+            close();
+        }
+    }
+
     return (
         <div className="field">
-            <input
-                type="search"
-                aria-label={searchLabel}
-                aria-controls={id}
-                placeholder={t("덱 이름 또는 별칭")}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-            />
             <label className="field__label" htmlFor={id}>
-                {fieldLabel}
+                {label}
             </label>
-            <select
-                id={id}
-                value={value}
-                onChange={(event) => {
-                    onChange(event.target.value);
-                    setQuery("");
-                }}
-            >
-                <option value="">{t("선택하세요")}</option>
-                {options.map((deck) => (
-                    <option key={deck} value={deck}>
-                        {formatDeck(deck)}
-                    </option>
-                ))}
-            </select>
-            {matches.length === 0 ? (
-                <span className="field-hint" role="status">{t("일치하는 덱이 없습니다.")}</span>
-            ) : null}
+            <div className="deck-combo">
+                <input
+                    className="deck-combo__input"
+                    id={id}
+                    type="text"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded={expanded}
+                    aria-controls={listId}
+                    aria-activedescendant={activeId}
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder={t("덱 이름 또는 별칭")}
+                    value={query ?? (value ? formatDeck(value) : "")}
+                    onFocus={(event) => event.currentTarget.select()}
+                    onClick={(event) => {
+                        if (!expanded) event.currentTarget.select();
+                        setExpanded(true);
+                    }}
+                    onBlur={close}
+                    onChange={(event) => {
+                        setQuery(event.target.value);
+                        setExpanded(true);
+                        setActiveDeck(null);
+                    }}
+                    onKeyDown={handleKeyDown}
+                />
+                <svg className="deck-combo__chevron" aria-hidden="true" viewBox="0 0 16 16">
+                    <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                </svg>
+                <div className="deck-combo__popup" hidden={!expanded}>
+                    <div id={listId} role="listbox" aria-label={label}>
+                        {expanded && options.map((deck, index) => (
+                            <button
+                                className="deck-combo__option"
+                                key={deck}
+                                id={`${listId}-${index}`}
+                                type="button"
+                                role="option"
+                                tabIndex={-1}
+                                aria-selected={deck === value}
+                                data-active={index === activeIndex}
+                                onMouseDown={(event) => event.preventDefault()}
+                                onClick={() => choose(deck)}
+                            >
+                                {deck ? formatDeck(deck) : t("선택 안 함")}
+                            </button>
+                        ))}
+                    </div>
+                    {expanded && options.length === 0 ? (
+                        <p className="deck-combo__empty field-hint" role="status">{t("일치하는 덱이 없습니다.")}</p>
+                    ) : null}
+                </div>
+            </div>
         </div>
     );
 }
