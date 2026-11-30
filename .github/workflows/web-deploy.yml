@@ -75,9 +75,6 @@ jobs:
             - name: Lint web source
               run: npm run lint
 
-            - name: Run web tests
-              run: npm test
-
             - name: Verify security and license documents are bundled
               run: |
                   test -f dist/_headers

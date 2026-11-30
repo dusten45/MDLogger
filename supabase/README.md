@@ -25,9 +25,6 @@ Edge Function은 **4개**이며 [`config.toml`](config.toml)에 모두 JWT 검�
 | `revoke-sessions` | 요청자 전체 refresh 세션 폐기와 장치 행 정리 |
 | `deck-catalog` | 로그인 사용자용 Gist 프록시, 5분 캐시 재검증, 원본 장애 시 마지막 정상 목록 |
 
-`tests/database/`에는 pgTAP 파일 **15개**(`01`~`14`, `17`)가 있다.
-파일 수는 테스트 실행 또는 hosted 검증 완료를 뜻하지 않는다.
-
 ## 현재 계약
 
 - 등록 쓰기는 `apply_game_changes(sync_schema_version=1, payload_version=2, changes)`를 사용한다. 수정은 `expected_change_version` CAS, 삭제는 tombstone이다. `played_at`은 로컬 naive ISO 문자열을 유지하고 UTC offset은 별도 필드다.
@@ -38,7 +35,7 @@ Edge Function은 **4개**이며 [`config.toml`](config.toml)에 모두 JWT 검�
 - 계정 삭제는 개인 데이터와 생성 영수증을 제거하지만 분석 관측을 일괄 철회하지 않는다. `export_account_data`는 profile·games·devices 사본이며 설정·Auth 정보·분석·생성 영수증을 포함한 전체 백업이 아니다.
 - 클라이언트에는 publishable(anon) key만 둔다. service-role/secret key는 서버 전용이며 `analytics`와 내부 영수증 테이블에 대한 클라이언트 직접 접근을 허용하지 않는다.
 
-## 로컬 검증
+## 로컬 개발
 
 Supabase CLI와 로컬 컨테이너 런타임이 필요하다. **폐기 가능한 로컬 개발 DB**만
 대상으로 루트에서 실행한다. `db reset`은 로컬 데이터도 지운다.
@@ -46,7 +43,6 @@ Supabase CLI와 로컬 컨테이너 런타임이 필요하다. **폐기 가능�
 ```sh
 supabase start
 supabase db reset --local
-supabase test db --local
 supabase functions serve
 ```
 

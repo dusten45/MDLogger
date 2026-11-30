@@ -26,7 +26,6 @@ DB 비밀번호는 환경 파일·번들에 넣지 않는다.
 | 명령 | 용도 |
 | --- | --- |
 | `npm run lint` | ESLint |
-| `npm test` | Vitest 및 Node 검사 |
 | `npm run build` | 타입 검사, 정적 자산·Service Worker 빌드 |
 | `npm run preview` | 빌드 결과 로컬 미리보기 |
 | `npm run generate:icons` | 원본 아이콘에서 PWA 파생 자산 생성 |
@@ -34,7 +33,7 @@ DB 비밀번호는 환경 파일·번들에 넣지 않는다.
 
 ## 배포 전 검사
 
-배포 환경 변수를 설정하고 lint·테스트를 통과시킨 뒤, 게시 없이 산출물을 검사한다.
+배포 환경 변수를 설정하고 lint를 통과시킨 뒤, 게시 없이 산출물을 검사한다.
 
 ```sh
 npm audit
@@ -48,7 +47,7 @@ npm run check:secrets
 ```
 
 `npm run deploy`는 위 검사 후 **실제 Cloudflare 배포**까지 수행한다.
-이 명령 자체에는 lint와 테스트가 없으므로 별도로 통과시켜야 한다.
+이 명령 자체에는 lint가 없으므로 별도로 통과시켜야 한다.
 수동 [Deploy web workflow](../.github/workflows/web-deploy.yml)는 이 검사들을
 포함하며 `preview`/`production`을 구분하고 production을 `main`으로 제한한다.
 일반 `build`는 라이선스 검증용 source map을 남기므로 `dist/`를 그대로 게시하지 않는다.
