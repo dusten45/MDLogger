@@ -120,9 +120,8 @@ def _now_iso() -> str:
 
 def _record_dict(row) -> dict:
     """sqlite3.Row 또는 dict 에서 휴대용 필드만 추출한 정규화 dict."""
-    return {
-        field: row[field] for field in PORTABLE_RECORD_FIELDS if field in row.keys()
-    }
+    keys = set(row.keys())
+    return {field: row[field] for field in PORTABLE_RECORD_FIELDS if field in keys}
 
 
 # ---------------------------------------------------------------------------
@@ -353,7 +352,7 @@ def _read_archive(archive_dir: Path) -> tuple[dict, ProfileKind, list[dict], str
             if len(data) > limit:
                 raise PortableArchiveError(f"{name}의 크기가 한도를 초과합니다.")
             contents[name] = data
-        _verify_checksums(contents)
+        records_digest = _verify_checksums(contents)
         manifest = _json_object(contents[MANIFEST_FILENAME].decode("utf-8"))
         source_kind = _validate_manifest(manifest)
         records = _read_records(
@@ -361,12 +360,7 @@ def _read_archive(archive_dir: Path) -> tuple[dict, ProfileKind, list[dict], str
             manifest["record_count"],
             manifest["payload_version"],
         )
-        return (
-            manifest,
-            source_kind,
-            records,
-            hashlib.sha256(contents[RECORDS_FILENAME]).hexdigest(),
-        )
+        return manifest, source_kind, records, records_digest
     except (OSError, ValueError, RecursionError) as error:
         raise PortableArchiveError(
             "아카이브를 읽을 수 없거나 JSON 형식이 올바르지 않습니다."
@@ -449,7 +443,7 @@ def _validate_manifest(manifest) -> ProfileKind:
     return source_kind
 
 
-def _verify_checksums(contents: dict[str, bytes]) -> None:
+def _verify_checksums(contents: dict[str, bytes]) -> str:
     digest_by_name: dict[str, str] = {}
     for line in contents[CHECKSUMS_FILENAME].decode("ascii").splitlines():
         parts = line.split("  ", 1)
@@ -469,6 +463,7 @@ def _verify_checksums(contents: dict[str, bytes]) -> None:
         actual = hashlib.sha256(contents[name]).hexdigest()
         if actual != digest_by_name[name]:
             raise PortableArchiveError(f"{name} checksum mismatch (tampered archive)")
+    return digest_by_name[RECORDS_FILENAME]
 
 
 def _read_records(data: bytes, expected_count: int, payload_version: int) -> list[dict]:

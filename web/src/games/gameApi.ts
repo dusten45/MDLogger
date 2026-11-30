@@ -4,7 +4,6 @@
 import { CLIENT_VERSION } from "../lib/build";
 import { getSupabaseClient } from "../lib/supabase";
 import type { Game, GamePayload } from "./types";
-import type { DeckMatchup, Summary } from "./stats";
 
 const SYNC_SCHEMA_VERSION = 1;
 const PAYLOAD_VERSION = 2;
@@ -39,6 +38,28 @@ export interface RecordState {
   last_game: Game | null;
   last_my_deck: string | null;
   latest_by_mode: Game[];
+}
+
+interface Summary {
+  total: number;
+  wins: number;
+  losses: number;
+  winrate: number;
+  first_games: number;
+  first_wins: number;
+  first_winrate: number;
+  second_games: number;
+  second_wins: number;
+  second_winrate: number;
+  avg_turns: number;
+}
+
+interface DeckMatchup {
+  deck: string;
+  games: number;
+  wins: number;
+  losses: number;
+  winrate: number;
 }
 
 export interface GameStatistics {
@@ -147,25 +168,6 @@ export async function deleteGame(
   if (result.status === "conflict") {
     throw new GameConflictError(result);
   }
-}
-
-export async function listGames(options: {
-  limit?: number;
-  offset?: number;
-} = {}): Promise<Game[]> {
-  const limit = options.limit ?? 100;
-  const offset = options.offset ?? 0;
-  const { data, error } = await getSupabaseClient()
-    .from("games")
-    .select("*")
-    .is("deleted_at", null)
-    .order("played_at", { ascending: false })
-    .order("id", { ascending: false })
-    .range(offset, offset + limit - 1);
-  if (error) {
-    throw error;
-  }
-  return (data ?? []) as Game[];
 }
 
 export async function getRecordState(localDate: string): Promise<RecordState> {

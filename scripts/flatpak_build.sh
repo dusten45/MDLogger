@@ -72,7 +72,12 @@ fi
 # 커밋 여부와 무관하게 워킹 트리(추적 + 비추적)를 모으되 .gitignore 무시 항목은
 # 제외한다. .venv·build·dist 등이 빌드 소스에 섞이지 않는다.
 (
-  cd "$REPO_ROOT" && git ls-files -c -o --exclude-standard | tar -cf - -T -
+  cd "$REPO_ROOT"
+  git ls-files -z -c -o --exclude-standard | while IFS= read -r -d '' path; do
+    if [[ -e "$path" || -L "$path" ]]; then
+      printf '%s\0' "$path"
+    fi
+  done | tar -cf - --null -T -
 ) | tar -xf - -C "$STAGE_ROOT"
 
 # 생성 설정 모듈은 .gitignore 이므로 git ls-files 에서 빠졌다. 명시적으로 복사.
