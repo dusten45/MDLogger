@@ -43,15 +43,18 @@ from PySide6.QtWidgets import (
 )
 
 from ..enums import (
-    END_REASON_LABELS,
     RANK_TIER_INDEX,
-    RANK_TIER_LABELS,
-    RANK_TIERS,
-    RESULT_LABELS,
-    TURN_ORDER_LABELS,
-    label,
+    rank_tiers_for_language,
 )
 from ..game_service import GameService
+from ..i18n import (
+    deck_display_name,
+    end_reason_label,
+    rank_tier_label,
+    result_label,
+    tr_text,
+    turn_order_label,
+)
 from ..models import StandingKind
 from ..paths import DB_PATH
 from ..profiles import ProfileContext, ProfileKind
@@ -161,7 +164,7 @@ class StatsWindow(QWidget):
         app = QApplication.instance()
         self._app: QApplication | None = app if isinstance(app, QApplication) else None
 
-        self.setWindowTitle("통계 / 기록")
+        self.setWindowTitle(tr_text("통계 / 기록"))
         self.resize(scaled(760), scaled(600))
         self.setMinimumWidth(scaled(360))
 
@@ -178,7 +181,7 @@ class StatsWindow(QWidget):
 
         # 상단 모드 필터: 전체 / 각 활성 모드 (spec §6.5, A1)
         filter_row = QHBoxLayout()
-        filter_caption = QLabel("모드")
+        filter_caption = QLabel(tr_text("모드"))
         set_style_property(filter_caption, "tone", "muted")
         filter_caption.setFont(font_for_role(filter_caption.font(), FontRole.LABEL))
         filter_row.addWidget(filter_caption)
@@ -191,8 +194,8 @@ class StatsWindow(QWidget):
         self._tabs = QTabWidget()
         self._stats_tab = self._build_stats_tab()
         self._records_tab = self._build_records_tab()
-        self._tabs.addTab(self._stats_tab, "통계")
-        self._tabs.addTab(self._records_tab, "기록 관리")
+        self._tabs.addTab(self._stats_tab, tr_text("통계"))
+        self._tabs.addTab(self._records_tab, tr_text("기록 관리"))
         outer.addWidget(self._tabs)
 
         # 시스템 테마가 바뀌면 pyqtgraph도 함께 갱신한다.
@@ -215,11 +218,11 @@ class StatsWindow(QWidget):
         # 요약 카드 (폭에 따라 3+2 / 2+2+1 / 1열 grid)
         self._cards_grid = QGridLayout()
         self._cards_grid.setSpacing(METRICS.space_2)
-        self._card_total = Card("총 전적")
-        self._card_overall = Card("전체 승률")
-        self._card_first = Card("선공 승률")
-        self._card_second = Card("후공 승률")
-        self._card_turns = Card("평균 소요 턴")
+        self._card_total = Card(tr_text("총 전적"))
+        self._card_overall = Card(tr_text("전체 승률"))
+        self._card_first = Card(tr_text("선공 승률"))
+        self._card_second = Card(tr_text("후공 승률"))
+        self._card_turns = Card(tr_text("평균 소요 턴"))
         self._cards = [
             self._card_total,
             self._card_overall,
@@ -234,13 +237,17 @@ class StatsWindow(QWidget):
 
         # 매치업 헤더 + 선/후공 필터 (segment 역할)
         mh = QHBoxLayout()
-        title = QLabel("상대 덱별 매치업")
+        title = QLabel(tr_text("상대 덱별 매치업"))
         set_style_property(title, "role", "section")
         title.setFont(font_for_role(title.font(), FontRole.SECTION))
         mh.addWidget(title)
         mh.addStretch(1)
         self._filter = SingleSelect(
-            [("all", "전체"), ("first", "선공"), ("second", "후공")]
+            [
+                ("all", tr_text("전체")),
+                ("first", turn_order_label("first")),
+                ("second", turn_order_label("second")),
+            ]
         )
         self._filter.setValue("all")
         self._filter.changed.connect(self._refresh_matchups)
@@ -248,7 +255,15 @@ class StatsWindow(QWidget):
         v.addLayout(mh)
 
         # 매치업 테이블
-        self._mtable = _make_table(["덱", "판수", "승", "패", "승률"])
+        self._mtable = _make_table(
+            [
+                tr_text("덱"),
+                tr_text("판수"),
+                tr_text("승"),
+                tr_text("패"),
+                tr_text("승률"),
+            ]
+        )
         self._mtable.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         mhead = self._mtable.horizontalHeader()
         mhead.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
@@ -256,7 +271,7 @@ class StatsWindow(QWidget):
             mhead.setSectionResizeMode(col, QHeaderView.ResizeMode.ResizeToContents)
         _install_elide(self._mtable)
 
-        self._matchup_empty = QLabel("이 조건에 해당하는 기록이 없습니다.")
+        self._matchup_empty = QLabel(tr_text("이 조건에 해당하는 기록이 없습니다."))
         self._matchup_empty.setWordWrap(True)
         self._matchup_empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         set_style_property(self._matchup_empty, "tone", "muted")
@@ -270,10 +285,10 @@ class StatsWindow(QWidget):
         # 버튼 4개를 FlowLayout에 두어 좁은 폭(380px)이나 글자 확대 시에도
         # 줄바꿈되어 가로 넘침이 생기지 않게 한다(spec §7.3).
         ex = FlowLayout(spacing=METRICS.space_2)
-        csv_btn = QPushButton("CSV 내보내기")
-        xlsx_btn = QPushButton("XLSX 내보내기")
-        portable_export_btn = QPushButton("휴대용 아카이브 내보내기")
-        portable_import_btn = QPushButton("휴대용 아카이브 가져오기")
+        csv_btn = QPushButton(tr_text("CSV 내보내기"))
+        xlsx_btn = QPushButton(tr_text("XLSX 내보내기"))
+        portable_export_btn = QPushButton(tr_text("휴대용 아카이브 내보내기"))
+        portable_import_btn = QPushButton(tr_text("휴대용 아카이브 가져오기"))
         for btn in (csv_btn, xlsx_btn, portable_export_btn, portable_import_btn):
             set_style_property(btn, "role", "secondary")
         csv_btn.clicked.connect(self._export_csv)
@@ -296,7 +311,7 @@ class StatsWindow(QWidget):
         )
         layout.setSpacing(METRICS.space_2)
 
-        self._chart_title = QLabel("점수 시계열")
+        self._chart_title = QLabel(tr_text("점수 시계열"))
         set_style_property(self._chart_title, "role", "section")
         self._chart_title.setFont(
             font_for_role(self._chart_title.font(), FontRole.SECTION)
@@ -316,7 +331,9 @@ class StatsWindow(QWidget):
         self._plot_stack.addWidget(self._sparse_label)
 
         self._empty_label = QLabel(
-            "아직 기록이 없습니다.\n메인 화면에서 첫 듀얼 결과를 저장하면 추세가 표시됩니다."
+            tr_text(
+                "아직 기록이 없습니다.\n메인 화면에서 첫 듀얼 결과를 저장하면 추세가 표시됩니다."
+            )
         )
         self._empty_label.setWordWrap(True)
         self._empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -334,16 +351,16 @@ class StatsWindow(QWidget):
 
         headers = [
             "ID",
-            "시각",
-            "결과",
-            "모드",
-            "선/후공",
-            "내 덱",
-            "상대 덱",
-            "턴",
-            "종료",
-            "상태",
-            "메모",
+            tr_text("시각"),
+            tr_text("결과"),
+            tr_text("모드"),
+            tr_text("선/후공"),
+            tr_text("내 덱"),
+            tr_text("상대 덱"),
+            tr_text("턴"),
+            tr_text("종료"),
+            tr_text("상태"),
+            tr_text("메모"),
         ]
         self._rtable = _make_table(headers)
         # 기록 테이블은 선택된 행의 current-cell 경계를 뚜렷하게 보여준다(§9.4).
@@ -362,7 +379,9 @@ class StatsWindow(QWidget):
         _install_elide(self._rtable)
 
         self._records_empty = QLabel(
-            "기록이 없습니다.\n메인 화면에서 첫 듀얼 결과를 저장하면 여기에 표시됩니다."
+            tr_text(
+                "기록이 없습니다.\n메인 화면에서 첫 듀얼 결과를 저장하면 여기에 표시됩니다."
+            )
         )
         self._records_empty.setWordWrap(True)
         self._records_empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -374,9 +393,9 @@ class StatsWindow(QWidget):
         v.addWidget(self._records_stack, 1)
 
         b = QHBoxLayout()
-        self._edit_btn = QPushButton("편집")
-        self._del_btn = QPushButton("삭제")
-        self._refresh_btn = QPushButton("새로고침")
+        self._edit_btn = QPushButton(tr_text("편집"))
+        self._del_btn = QPushButton(tr_text("삭제"))
+        self._refresh_btn = QPushButton(tr_text("새로고침"))
         set_style_property(self._edit_btn, "role", "secondary")
         set_style_property(self._del_btn, "role", "danger")
         set_style_property(self._refresh_btn, "role", "ghost")
@@ -385,8 +404,8 @@ class StatsWindow(QWidget):
         self._refresh_btn.clicked.connect(self.refresh)
         self._edit_btn.setEnabled(False)
         self._del_btn.setEnabled(False)
-        self._edit_btn.setToolTip("편집할 기록을 먼저 선택하세요")
-        self._del_btn.setToolTip("삭제할 기록을 먼저 선택하세요")
+        self._edit_btn.setToolTip(tr_text("편집할 기록을 먼저 선택하세요"))
+        self._del_btn.setToolTip(tr_text("삭제할 기록을 먼저 선택하세요"))
         b.addWidget(self._edit_btn)
         b.addWidget(self._del_btn)
         b.addStretch(1)
@@ -409,7 +428,7 @@ class StatsWindow(QWidget):
             axis = plot_item.getAxis(name)
             axis.setPen(pg.mkPen(self._colors.chart_grid))
             axis.setTextPen(pg.mkPen(self._colors.chart_axis))
-        self._plot.setLabel("left", "누적 점수", color=self._colors.chart_axis)
+        self._plot.setLabel("left", tr_text("누적 점수"), color=self._colors.chart_axis)
         self._plot.showGrid(x=True, y=True, alpha=0.5)
         self._refresh_plot()
 
@@ -453,8 +472,8 @@ class StatsWindow(QWidget):
         self._rtable.setColumnHidden(10, not enabled)
 
     def _mode_options(self) -> list[tuple[str, str]]:
-        return [("all", "전체")] + [
-            (str(m["id"]), str(m["display_name"])) for m in self._modes
+        return [("all", tr_text("전체"))] + [
+            (str(m["id"]), tr_text(str(m["display_name"]))) for m in self._modes
         ]
 
     def _on_mode_filter(self, value: str) -> None:
@@ -471,7 +490,14 @@ class StatsWindow(QWidget):
 
     def _refresh_cards(self) -> None:
         s = self._games.get_summary(self._mode_id)
-        self._card_total.set_value(f"{s['total']}판 {s['wins']}승 {s['losses']}패")
+        self._card_total.set_value(
+            tr_text(
+                "{total}판 {wins}승 {losses}패",
+                total=s["total"],
+                wins=s["wins"],
+                losses=s["losses"],
+            )
+        )
         self._card_overall.set_value(f"{s['winrate']:.1f}%")
         self._card_first.set_value(
             f"{s['first_winrate']:.1f}%  ({s['first_wins']}/{s['first_games']})"
@@ -487,31 +513,36 @@ class StatsWindow(QWidget):
         mode = self._selected_mode()
         if mode is None:
             # A1: 전체에서는 그래프를 그리지 않는다 (숫자 통계만)
-            self._chart_title.setText("추세")
+            self._chart_title.setText(tr_text("추세"))
             self._sparse_label.setText(
-                "전체에서는 그래프를 표시하지 않습니다.\n모드를 선택하면 추세가 표시됩니다."
+                tr_text(
+                    "전체에서는 그래프를 표시하지 않습니다.\n모드를 선택하면 추세가 표시됩니다."
+                )
             )
             self._plot_stack.setCurrentWidget(self._sparse_label)
             return
         kind = mode["standing_kind"]
         if kind == "rank":
-            self._chart_title.setText("랭크 진행")
-            self._plot.setLabel("left", "랭크", color=colors.chart_axis)
+            self._chart_title.setText(tr_text("랭크 진행"))
+            self._plot.setLabel("left", tr_text("랭크"), color=colors.chart_axis)
             self._set_rank_axis_ticks()
             self._render_series(self._games.get_rank_series(self._mode_id), "rank")
         elif kind == "rating":
-            self._chart_title.setText("레이팅 추이")
-            self._plot.setLabel("left", "레이팅", color=colors.chart_axis)
+            self._chart_title.setText(tr_text("레이팅 추이"))
+            self._plot.setLabel("left", tr_text("레이팅"), color=colors.chart_axis)
             self._render_series(self._games.get_rating_series(self._mode_id), "rating")
         else:
-            self._chart_title.setText("누적 점수")
-            self._plot.setLabel("left", "누적 점수", color=colors.chart_axis)
+            self._chart_title.setText(tr_text("누적 점수"))
+            self._plot.setLabel("left", tr_text("누적 점수"), color=colors.chart_axis)
             self._render_series(self._games.get_score_series(self._mode_id), "score")
 
     def _set_rank_axis_ticks(self) -> None:
         """랭크 그래프 Y축 tick을 사람이 읽는 티어 이름으로 설정한다(spec §5.5)."""
         axis = self._plot.getAxis("left")
-        ticks = [(index * 10, label) for index, (_, label) in enumerate(RANK_TIERS)]
+        ticks = [
+            (index * 10, label)
+            for index, (_, label) in enumerate(rank_tiers_for_language())
+        ]
         axis.setTicks([ticks])
 
     def _render_series(self, rows, kind: str) -> None:
@@ -533,13 +564,13 @@ class StatsWindow(QWidget):
                 if tier is None or division is None:
                     continue
                 y = RANK_TIER_INDEX[tier] * 10 - int(division)
-                value_text = f"{RANK_TIER_LABELS.get(tier, tier)} {division}"
+                value_text = f"{rank_tier_label(tier)} {division}"
             elif kind == "rating":
                 y = row["rating_after"] or 0
-                value_text = f"레이팅 {y:,}"
+                value_text = tr_text("레이팅 {rating}", rating=f"{y:,}")
             else:
                 y = row["event_points_after"] or 0
-                value_text = f"점수 {y:,}"
+                value_text = tr_text("점수 {score}", score=f"{y:,}")
             xs.append(ts)
             ys.append(float(y))
             is_win = row["result"] == "win"
@@ -553,7 +584,11 @@ class StatsWindow(QWidget):
 
         if len(xs) < _PLOT_MIN_POINTS:
             self._sparse_label.setText(
-                f"기록이 {len(xs)}개뿐이라 추세를 표시하지 않습니다.\n최근 {tips[-1][1]}"
+                tr_text(
+                    "기록이 {count}개뿐이라 추세를 표시하지 않습니다.\n최근 {latest}",
+                    count=len(xs),
+                    latest=tips[-1][1],
+                )
             )
             self._plot_stack.setCurrentWidget(self._sparse_label)
             return
@@ -587,7 +622,7 @@ class StatsWindow(QWidget):
         data = self._games.get_deck_matchups(tf, self._mode_id)
         self._mtable.setRowCount(len(data))
         for i, row in enumerate(data):
-            self._mtable.setItem(i, 0, _cell(row["deck"]))
+            self._mtable.setItem(i, 0, _cell(deck_display_name(row["deck"])))
             self._mtable.setItem(i, 1, _cell(str(row["games"]), center=True))
             self._mtable.setItem(i, 2, _cell(str(row["wins"]), center=True))
             self._mtable.setItem(i, 3, _cell(str(row["losses"]), center=True))
@@ -598,11 +633,11 @@ class StatsWindow(QWidget):
         """기록 행의 모드 배지 (spec §6.5)."""
         kind = row["standing_kind"]
         if kind == StandingKind.RANK.value:
-            return "랭크"
+            return tr_text("랭크")
         if kind == StandingKind.RATING.value:
-            return "레이팅"
+            return tr_text("레이팅")
         ctx = row["play_context_id"]
-        return self._mode_name_by_ctx.get(ctx, "점수")
+        return tr_text(self._mode_name_by_ctx.get(ctx, "점수"))
 
     def _record_state(self, row) -> str:
         """기록 행의 상태 변화 표시 (spec §6.5)."""
@@ -618,17 +653,21 @@ class StatsWindow(QWidget):
                 and after_tier
                 and after_div is not None
             ):
-                b = f"{RANK_TIER_LABELS.get(before_tier, before_tier)} {before_div}"
-                a = f"{RANK_TIER_LABELS.get(after_tier, after_tier)} {after_div}"
-                return f"{b} → {a}" if b != a else f"{a} 유지"
-            return "랭크"
+                b = f"{rank_tier_label(before_tier)} {before_div}"
+                a = f"{rank_tier_label(after_tier)} {after_div}"
+                return f"{b} → {a}" if b != a else tr_text("{after} 유지", after=a)
+            return tr_text("랭크")
         if kind == StandingKind.RATING.value:
             after = row["rating_after"]
-            return f"레이팅 {after}" if after is not None else "레이팅"
+            return (
+                tr_text("레이팅 {rating}", rating=after)
+                if after is not None
+                else tr_text("레이팅")
+            )
         after = row["event_points_after"]
         before = row["event_points_before"]
         if after is None:
-            return "점수"
+            return tr_text("점수")
         if before is not None:
             return f"{after} ({after - before:+,})"
         return str(after)
@@ -645,18 +684,16 @@ class StatsWindow(QWidget):
             id_item.setData(Qt.ItemDataRole.UserRole, int(g["id"]))
             self._rtable.setItem(i, 0, id_item)
             self._rtable.setItem(i, 1, _cell(g["played_at"] or ""))
-            self._rtable.setItem(
-                i, 2, _cell(label(RESULT_LABELS, g["result"]), center=True)
-            )
+            self._rtable.setItem(i, 2, _cell(result_label(g["result"]), center=True))
             self._rtable.setItem(i, 3, _cell(self._mode_badge(g), center=True))
             self._rtable.setItem(
-                i, 4, _cell(label(TURN_ORDER_LABELS, g["turn_order"]), center=True)
+                i, 4, _cell(turn_order_label(g["turn_order"]), center=True)
             )
-            self._rtable.setItem(i, 5, _cell(g["my_deck"] or ""))
-            self._rtable.setItem(i, 6, _cell(g["opp_deck"] or ""))
+            self._rtable.setItem(i, 5, _cell(deck_display_name(g["my_deck"] or "")))
+            self._rtable.setItem(i, 6, _cell(deck_display_name(g["opp_deck"] or "")))
             self._rtable.setItem(i, 7, _cell(str(g["turns"]), center=True))
             self._rtable.setItem(
-                i, 8, _cell(label(END_REASON_LABELS, g["end_reason"]), center=True)
+                i, 8, _cell(end_reason_label(g["end_reason"]), center=True)
             )
             self._rtable.setItem(i, 9, _cell(self._record_state(g), center=True))
             self._rtable.setItem(i, 10, _cell(g["note"] or ""))
@@ -680,7 +717,9 @@ class StatsWindow(QWidget):
     def _edit_selected(self, *_args) -> None:
         gid = self._selected_id()
         if gid is None:
-            QMessageBox.information(self, "편집", "편집할 행을 먼저 선택하세요.")
+            QMessageBox.information(
+                self, tr_text("편집"), tr_text("편집할 행을 먼저 선택하세요.")
+            )
             return
         row = self._games.get_game(gid)
         if row is None:
@@ -693,19 +732,21 @@ class StatsWindow(QWidget):
     def _delete_selected(self) -> None:
         gid = self._selected_id()
         if gid is None:
-            QMessageBox.information(self, "삭제", "삭제할 행을 먼저 선택하세요.")
+            QMessageBox.information(
+                self, tr_text("삭제"), tr_text("삭제할 행을 먼저 선택하세요.")
+            )
             return
         row = self._games.get_game(gid)
         if row is None:
             return
         summary = (
-            f"{RESULT_LABELS.get(row['result'], row['result'])} · "
-            f"{row['opp_deck']} · {row['played_at']}"
+            f"{result_label(row['result'], default=str(row['result'] or ''))} · "
+            f"{deck_display_name(row['opp_deck'])} · {row['played_at']}"
         )
         reply = QMessageBox.question(
             self,
-            "기록 삭제",
-            f"다음 기록을 삭제할까요?\n\n{summary}",
+            tr_text("기록 삭제"),
+            tr_text("다음 기록을 삭제할까요?\n\n{summary}", summary=summary),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,  # 기본 포커스가 삭제(Yes)에 놓이지 않게
         )
@@ -717,7 +758,7 @@ class StatsWindow(QWidget):
     # ===== 내보내기 =====
     def _export(self, label: str, filename: str, filter_: str, export_fn) -> None:
         path, _ = QFileDialog.getSaveFileName(
-            self, f"{label}로 내보내기", filename, filter_
+            self, tr_text("{label}로 내보내기", label=label), filename, filter_
         )
         if not path:
             return
@@ -726,12 +767,16 @@ class StatsWindow(QWidget):
         except Exception as exc:  # noqa: BLE001 - 내보내기 실패를 사용자에게 안내
             QMessageBox.critical(
                 self,
-                f"{label} 내보내기 실패",
-                f"파일을 저장하지 못했습니다.\n\n{exc}",
+                tr_text("{label} 내보내기 실패", label=label),
+                tr_text("파일을 저장하지 못했습니다.\n\n{exc}", exc=exc),
                 QMessageBox.StandardButton.Ok,
             )
             return
-        QMessageBox.information(self, "내보내기", f"{label} 저장 완료:\n{path}")
+        QMessageBox.information(
+            self,
+            tr_text("내보내기"),
+            tr_text("{label} 저장 완료:\n{path}", label=label, path=path),
+        )
 
     def _export_csv(self) -> None:
         self._export("CSV", "games.csv", "CSV (*.csv)", self._games.export_csv)
@@ -747,15 +792,15 @@ class StatsWindow(QWidget):
         던지므로, 그 오류를 포함한 실패는 안내로 처리하고 예외를 전파하지 않는다.
         """
         parent_dir = QFileDialog.getExistingDirectory(
-            self, "휴대용 아카이브를 저장할 폴더 선택"
+            self, tr_text("휴대용 아카이브를 저장할 폴더 선택")
         )
         if not parent_dir:
             return
         default_name = f"MDLogger-export-{datetime.now():%Y%m%d-%H%M%S}"
         name, ok = QInputDialog.getText(
             self,
-            "휴대용 아카이브 내보내기",
-            "아카이브 폴더 이름",
+            tr_text("휴대용 아카이브 내보내기"),
+            tr_text("아카이브 폴더 이름"),
             text=default_name,
         )
         if not ok or not name.strip():
@@ -769,15 +814,15 @@ class StatsWindow(QWidget):
         except Exception as exc:  # noqa: BLE001 - 내보내기 실패를 사용자에게 안내
             QMessageBox.critical(
                 self,
-                "휴대용 아카이브 내보내기 실패",
-                f"아카이브를 만들지 못했습니다.\n\n{exc}",
+                tr_text("휴대용 아카이브 내보내기 실패"),
+                tr_text("아카이브를 만들지 못했습니다.\n\n{exc}", exc=exc),
                 QMessageBox.StandardButton.Ok,
             )
             return
         QMessageBox.information(
             self,
-            "내보내기",
-            f"휴대용 아카이브 저장 완료:\n{target}",
+            tr_text("내보내기"),
+            tr_text("휴대용 아카이브 저장 완료:\n{target}", target=target),
             QMessageBox.StandardButton.Ok,
         )
 

@@ -1,6 +1,8 @@
 // 경량 SVG 시계열 차트 (외부 차트 라이브러리 없음, spec §8.2).
 // 색상만으로 의미를 전달하지 않고 첫/마지막 라벨과 접근성 요약을 함께 표시한다.
 
+import { useI18n } from "../../i18n/useI18n";
+
 export interface SeriesPoint {
     label: string;
     value: number;
@@ -16,8 +18,9 @@ const HEIGHT = 160;
 const PADDING = 24;
 
 export function SeriesChart({ points, step = false }: SeriesChartProps) {
+    const { t } = useI18n();
     if (points.length < 2) {
-        return <p className="chart-empty">표시할 데이터가 부족합니다.</p>;
+        return <p className="chart-empty">{t("표시할 데이터가 부족합니다.")}</p>;
     }
 
     const values = points.map((point) => point.value);
@@ -49,7 +52,7 @@ export function SeriesChart({ points, step = false }: SeriesChartProps) {
             <svg
                 viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
                 role="img"
-                aria-label={`시계열 차트: ${summary}`}
+                aria-label={t("시계열 차트: {summary}", { summary })}
                 preserveAspectRatio="none"
             >
                 <line
@@ -77,3 +80,4 @@ export function SeriesChart({ points, step = false }: SeriesChartProps) {
         </figure>
     );
 }
+

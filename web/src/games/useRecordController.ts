@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/useAuth";
 import { fetchDecks } from "../decks/deckCatalog";
+import { translateMessage } from "../i18n/messages";
 import { useSettings } from "../settings/useSettings";
 import {
     createGame, deleteGame, getRecordState, prepareCreate, GameConflictError,
@@ -115,7 +116,7 @@ export function useRecordController() {
 
     function selectMode(modeId: string) {
         if (!record || pending.current || submitting.current || !ready || modeId === form.mode?.id) return;
-        if (hasTypedStanding(form) && !window.confirm("모드를 바꾸면 입력한 점수/레이팅 값이 초기화됩니다. 계속할까요?")) return;
+        if (hasTypedStanding(form) && !window.confirm(translateMessage("모드를 바꾸면 입력한 점수/레이팅 값이 초기화됩니다. 계속할까요?", settingsRef.current.ui_language))) return;
         const mode = modes.find((candidate) => candidate.id === modeId) ?? null;
         const next = applyMode(form, mode, record, settings, false);
         setForm(next);
@@ -228,7 +229,7 @@ export function useRecordController() {
 
     async function handleRefresh() {
         if (!isActive() || submitting.current || pending.current) return;
-        if (dirty && !window.confirm("최신 기준값을 불러오면 상태 입력이 초기화됩니다. 계속할까요?")) return;
+        if (dirty && !window.confirm(translateMessage("최신 기준값을 불러오면 상태 입력이 초기화됩니다. 계속할까요?", settingsRef.current.ui_language))) return;
         if (modes.length === 0) { open(); return; }
         setReady(false);
         try {

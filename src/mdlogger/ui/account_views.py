@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..game_sync.models import SyncConflict
+from ..i18n import tr_text
 from ..paths import PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL
 from ..remote.games import PRIVATE_GAME_FIELDS
 from .focus import allow_tab_focus
@@ -82,7 +83,7 @@ class AuthWindow(QWidget):
         self._mode = AuthMode.LOGIN
         self._verification_email = ""
         self._startup_height_finalized = False
-        self.setWindowTitle("MDLogger · 계정")
+        self.setWindowTitle(tr_text("MDLogger · 계정"))
         self.setMinimumWidth(scaled(380))
 
         root = QVBoxLayout(self)
@@ -106,7 +107,7 @@ class AuthWindow(QWidget):
         self._stack.addWidget(self._form_scroll)
         self._stack.addWidget(self._verification_page)
         root.addWidget(self._stack)
-        update_button = QPushButton("업데이트 확인")
+        update_button = QPushButton(tr_text("업데이트 확인"))
         update_button.setProperty("role", "ghost")
         update_button.clicked.connect(self.update_requested)
         root.addWidget(update_button)
@@ -154,47 +155,47 @@ class AuthWindow(QWidget):
         self._title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self._title)
 
-        intro = QLabel("온라인 계정 또는 지속형 게스트로 시작할 수 있습니다.")
+        intro = QLabel(tr_text("온라인 계정 또는 지속형 게스트로 시작할 수 있습니다."))
         intro.setProperty("tone", "muted")
         intro.setAlignment(Qt.AlignmentFlag.AlignCenter)
         intro.setWordWrap(True)
         layout.addWidget(intro)
         layout.addSpacing(METRICS.space_3)
 
-        email_label = QLabel("이메일")
+        email_label = QLabel(tr_text("이메일"))
         self._email = QLineEdit()
         email_label.setBuddy(self._email)
         self._email.setObjectName("authEmail")
         self._email.setPlaceholderText("name@example.com")
-        self._email.setAccessibleName("이메일")
+        self._email.setAccessibleName(tr_text("이메일"))
         layout.addWidget(email_label)
         layout.addWidget(self._email)
         self._email_error = self._error_label()
         layout.addWidget(self._email_error)
 
-        password_label = QLabel("비밀번호")
+        password_label = QLabel(tr_text("비밀번호"))
         self._password = QLineEdit()
         password_label.setBuddy(self._password)
         self._password.setObjectName("authPassword")
         self._password.setEchoMode(QLineEdit.EchoMode.Password)
-        self._password.setAccessibleName("비밀번호")
+        self._password.setAccessibleName(tr_text("비밀번호"))
         layout.addWidget(password_label)
         layout.addWidget(self._password)
         self._password_error = self._error_label()
         layout.addWidget(self._password_error)
 
-        self._confirm_label = QLabel("비밀번호 확인")
+        self._confirm_label = QLabel(tr_text("비밀번호 확인"))
         self._password_confirm = QLineEdit()
         self._confirm_label.setBuddy(self._password_confirm)
         self._password_confirm.setObjectName("authPasswordConfirm")
         self._password_confirm.setEchoMode(QLineEdit.EchoMode.Password)
-        self._password_confirm.setAccessibleName("비밀번호 확인")
+        self._password_confirm.setAccessibleName(tr_text("비밀번호 확인"))
         layout.addWidget(self._confirm_label)
         layout.addWidget(self._password_confirm)
         self._confirm_error = self._error_label()
         layout.addWidget(self._confirm_error)
 
-        self._show_password = QCheckBox("비밀번호 표시")
+        self._show_password = QCheckBox(tr_text("비밀번호 표시"))
         self._show_password.toggled.connect(self._set_password_visible)
         layout.addWidget(self._show_password)
 
@@ -203,16 +204,16 @@ class AuthWindow(QWidget):
         consents_layout.setContentsMargins(0, METRICS.space_1, 0, 0)
         consents_layout.setSpacing(METRICS.space_1)
 
-        self._age_consent = QCheckBox("[필수] 만 14세 이상입니다")
+        self._age_consent = QCheckBox(tr_text("[필수] 만 14세 이상입니다"))
         self._age_consent.setObjectName("authAgeConsent")
         consents_layout.addWidget(self._age_consent)
 
-        self._terms_consent = QCheckBox("[필수] 서비스 이용약관에 동의합니다")
+        self._terms_consent = QCheckBox(tr_text("[필수] 서비스 이용약관에 동의합니다"))
         self._terms_consent.setObjectName("authTermsConsent")
         consents_layout.addWidget(self._terms_consent)
 
         self._privacy_consent = QCheckBox(
-            "[필수] 개인정보 수집·이용 및 국외 이전에 동의합니다"
+            tr_text("[필수] 개인정보 수집·이용 및 국외 이전에 동의합니다")
         )
         self._privacy_consent.setObjectName("authPrivacyConsent")
         consents_layout.addWidget(self._privacy_consent)
@@ -236,7 +237,7 @@ class AuthWindow(QWidget):
         self._submit.clicked.connect(self._submit_form)
         layout.addWidget(self._submit)
 
-        self._reset = QPushButton("비밀번호를 잊으셨나요?")
+        self._reset = QPushButton(tr_text("비밀번호를 잊으셨나요?"))
         self._reset.setProperty("role", "ghost")
         self._reset.clicked.connect(self._request_password_reset)
         layout.addWidget(self._reset)
@@ -246,18 +247,20 @@ class AuthWindow(QWidget):
         self._toggle_mode.clicked.connect(self._toggle_auth_mode)
         layout.addWidget(self._toggle_mode)
 
-        divider = QLabel("또는")
+        divider = QLabel(tr_text("또는"))
         divider.setProperty("tone", "muted")
         divider.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(divider)
 
-        self._guest = QPushButton("게스트로 계속")
+        self._guest = QPushButton(tr_text("게스트로 계속"))
         self._guest.setObjectName("guestContinue")
         self._guest.clicked.connect(self.guest_requested)
         layout.addWidget(self._guest)
 
         self._legal_notice = QLabel(
-            "본 서비스는 만 14세 이상만 이용 가능하며, 회원가입 시 서비스 이용약관 및 개인정보 처리방침에 동의해야 합니다."
+            tr_text(
+                "본 서비스는 만 14세 이상만 이용 가능하며, 회원가입 시 서비스 이용약관 및 개인정보 처리방침에 동의해야 합니다."
+            )
         )
         self._legal_notice.setProperty("tone", "muted")
         self._legal_notice.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -269,7 +272,7 @@ class AuthWindow(QWidget):
         legal_layout.setSpacing(METRICS.space_2)
         legal_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        self._privacy_btn = QPushButton("개인정보 처리방침")
+        self._privacy_btn = QPushButton(tr_text("개인정보 처리방침"))
         self._privacy_btn.setProperty("role", "ghost")
         self._privacy_btn.setObjectName("authPrivacyLink")
         self._privacy_btn.clicked.connect(
@@ -281,7 +284,7 @@ class AuthWindow(QWidget):
         legal_sep.setProperty("tone", "muted")
         legal_layout.addWidget(legal_sep)
 
-        self._terms_btn = QPushButton("이용약관")
+        self._terms_btn = QPushButton(tr_text("이용약관"))
         self._terms_btn.setProperty("role", "ghost")
         self._terms_btn.setObjectName("authTermsLink")
         self._terms_btn.clicked.connect(
@@ -317,7 +320,7 @@ class AuthWindow(QWidget):
         layout.setSpacing(METRICS.space_3)
         layout.addStretch(1)
 
-        title = QLabel("이메일을 확인해 주세요")
+        title = QLabel(tr_text("이메일을 확인해 주세요"))
         title.setProperty("role", "title")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(title)
@@ -332,14 +335,14 @@ class AuthWindow(QWidget):
         self._verification_status.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self._verification_status)
 
-        self._verification_resend = QPushButton("인증 메일 다시 보내기")
+        self._verification_resend = QPushButton(tr_text("인증 메일 다시 보내기"))
         self._verification_resend.setObjectName("resendVerification")
         self._verification_resend.clicked.connect(
             lambda: self.resend_requested.emit(self._verification_email)
         )
         layout.addWidget(self._verification_resend)
 
-        back = QPushButton("로그인으로 돌아가기")
+        back = QPushButton(tr_text("로그인으로 돌아가기"))
         back.setProperty("role", "primary")
         # clicked(bool)의 checked 인자가 show_login(message)로 전달되지 않게 감싼다.
         back.clicked.connect(lambda: self.show_login())
@@ -358,9 +361,9 @@ class AuthWindow(QWidget):
     def show_login(self, message: str = "") -> None:
         self._mode = AuthMode.LOGIN
         self._stack.setCurrentWidget(self._form_scroll)
-        self._title.setText("로그인")
-        self._submit.setText("로그인")
-        self._toggle_mode.setText("새 계정 만들기")
+        self._title.setText(tr_text("로그인"))
+        self._submit.setText(tr_text("로그인"))
+        self._toggle_mode.setText(tr_text("새 계정 만들기"))
         self._reset.show()
         self._set_confirmation_visible(False)
         self._legal_notice.hide()
@@ -372,9 +375,9 @@ class AuthWindow(QWidget):
     def show_signup(self) -> None:
         self._mode = AuthMode.SIGNUP
         self._stack.setCurrentWidget(self._form_scroll)
-        self._title.setText("회원가입")
-        self._submit.setText("계정 만들기")
-        self._toggle_mode.setText("이미 계정이 있습니다")
+        self._title.setText(tr_text("회원가입"))
+        self._submit.setText(tr_text("계정 만들기"))
+        self._toggle_mode.setText(tr_text("이미 계정이 있습니다"))
         self._reset.hide()
         self._age_consent.setChecked(False)
         self._terms_consent.setChecked(False)
@@ -389,7 +392,10 @@ class AuthWindow(QWidget):
     def show_verification(self, email: str) -> None:
         self._verification_email = email
         self._verification_text.setText(
-            f"{email} 주소로 보낸 인증 링크를 연 뒤 로그인해 주세요."
+            tr_text(
+                "{email} 주소로 보낸 인증 링크를 연 뒤 로그인해 주세요.",
+                email=email,
+            )
         )
         self._verification_status.clear()
         self._stack.setCurrentWidget(self._verification_page)
@@ -397,10 +403,10 @@ class AuthWindow(QWidget):
     def set_verification_busy(self, busy: bool) -> None:
         self._verification_resend.setEnabled(not busy)
         if busy:
-            self.set_verification_status("인증 메일을 보내고 있습니다.")
+            self.set_verification_status(tr_text("인증 메일을 보내고 있습니다."))
 
     def set_verification_status(self, message: str, *, error: bool = False) -> None:
-        self._verification_status.setText(message)
+        self._verification_status.setText(tr_text(message))
         set_style_property(
             self._verification_status, "tone", "danger" if error else "success"
         )
@@ -420,7 +426,9 @@ class AuthWindow(QWidget):
         self._toggle_mode.setEnabled(available)
         if not available:
             self.set_status(
-                "온라인 계정 설정이 없습니다. 게스트로는 계속 사용할 수 있습니다.",
+                tr_text(
+                    "온라인 계정 설정이 없습니다. 게스트로는 계속 사용할 수 있습니다."
+                ),
                 error=True,
             )
 
@@ -440,10 +448,10 @@ class AuthWindow(QWidget):
         ):
             widget.setEnabled(not busy)
         if busy:
-            self.set_status("요청을 처리하고 있습니다…")
+            self.set_status(tr_text("요청을 처리하고 있습니다…"))
 
     def set_status(self, message: str, *, error: bool = False) -> None:
-        self._status.setText(message)
+        self._status.setText(tr_text(message))
         set_style_property(self._status, "tone", "danger" if error else "muted")
 
     def clear_errors(self) -> None:
@@ -460,9 +468,11 @@ class AuthWindow(QWidget):
 
     def show_auth_error(self, message: str, *, field: str | None = None) -> None:
         if field == "email":
-            self._show_field_error(self._email, self._email_error, message)
+            self._show_field_error(self._email, self._email_error, tr_text(message))
         elif field == "password":
-            self._show_field_error(self._password, self._password_error, message)
+            self._show_field_error(
+                self._password, self._password_error, tr_text(message)
+            )
         else:
             self.set_status(message, error=True)
 
@@ -497,21 +507,23 @@ class AuthWindow(QWidget):
         valid = True
         if "@" not in email or email.startswith("@") or email.endswith("@"):
             self._show_field_error(
-                self._email, self._email_error, "올바른 이메일 주소를 입력해 주세요."
+                self._email,
+                self._email_error,
+                tr_text("올바른 이메일 주소를 입력해 주세요."),
             )
             valid = False
         if len(password) < 6:
             self._show_field_error(
                 self._password,
                 self._password_error,
-                "비밀번호는 6자 이상 입력해 주세요.",
+                tr_text("비밀번호는 6자 이상 입력해 주세요."),
             )
             valid = False
         if self._mode is AuthMode.SIGNUP and password != self._password_confirm.text():
             self._show_field_error(
                 self._password_confirm,
                 self._confirm_error,
-                "비밀번호가 서로 다릅니다.",
+                tr_text("비밀번호가 서로 다릅니다."),
             )
             valid = False
         if self._mode is AuthMode.SIGNUP and not (
@@ -520,7 +532,7 @@ class AuthWindow(QWidget):
             and self._privacy_consent.isChecked()
         ):
             self._consent_error.setText(
-                "필수 약관 및 만 14세 이상 확인에 모두 동의해 주세요."
+                tr_text("필수 약관 및 만 14세 이상 확인에 모두 동의해 주세요.")
             )
             self._consent_error.show()
             valid = False
@@ -543,7 +555,7 @@ class AuthWindow(QWidget):
             self._show_field_error(
                 self._email,
                 self._email_error,
-                "재설정 메일을 받을 이메일 주소를 입력해 주세요.",
+                tr_text("재설정 메일을 받을 이메일 주소를 입력해 주세요."),
             )
             return
         self.password_reset_requested.emit(email)
@@ -558,7 +570,7 @@ class GuestNoticeDialog(QDialog):
         self, parent: QWidget | None = None, *, registered: bool = False
     ) -> None:
         super().__init__(parent)
-        self.setWindowTitle("듀얼 데이터 사용 안내")
+        self.setWindowTitle(tr_text("듀얼 데이터 사용 안내"))
         self.setModal(True)
         self.setMinimumWidth(scaled(self.CONTENT_WIDTH) + 2 * METRICS.space_6)
 
@@ -572,16 +584,16 @@ class GuestNoticeDialog(QDialog):
 
         layout.addWidget(
             _wrapped_label(
-                "계정으로 계속하기 전에 확인해 주세요"
+                tr_text("계정으로 계속하기 전에 확인해 주세요")
                 if registered
-                else "게스트로 계속하기 전에 확인해 주세요",
+                else tr_text("게스트로 계속하기 전에 확인해 주세요"),
                 scaled(self.CONTENT_WIDTH),
                 role="title",
             )
         )
 
         if registered:
-            body_text = (
+            body_text = tr_text(
                 "계정 기록은 이 PC에 먼저 저장되고 서버의 개인 기록과 동기화됩니다.\n\n"
                 "1. 계정 개인 기록 동기화: 승패, 선·후공, 덱 분류, 턴 수, 종료 방식, "
                 "플레이 문맥과 점수, 기록 시각·시간대, 경기 식별자, 자유 입력 메모(note)를 "
@@ -598,7 +610,7 @@ class GuestNoticeDialog(QDialog):
                 "오프라인에서도 기록할 수 있으며, 연결이 복구되면 전송이 재개됩니다."
             )
         else:
-            body_text = (
+            body_text = tr_text(
                 "게스트 기록은 이 PC에 계속 보관됩니다. 네트워크에 연결되면 "
                 "듀얼 환경 분석을 위해 아래 게임 정보가 자동으로 전송됩니다.\n\n"
                 "전송: 승패, 선·후공, 덱 분류, 턴 수, 종료 방식, 플레이 문맥과 점수, "
@@ -621,13 +633,13 @@ class GuestNoticeDialog(QDialog):
 
         layout.addWidget(
             _wrapped_label(
-                "이 데이터 전송은 서비스 제공의 필수 조건입니다.",
+                tr_text("이 데이터 전송은 서비스 제공의 필수 조건입니다."),
                 scaled(self.CONTENT_WIDTH),
                 tone="muted",
             )
         )
 
-        privacy_link = QPushButton("개인정보 처리방침 전문 보기")
+        privacy_link = QPushButton(tr_text("개인정보 처리방침 전문 보기"))
         privacy_link.setProperty("role", "ghost")
         privacy_link.setObjectName("guestNoticePrivacyLink")
         privacy_link.clicked.connect(
@@ -637,10 +649,12 @@ class GuestNoticeDialog(QDialog):
 
         buttons = QHBoxLayout()
         buttons.setSpacing(METRICS.space_2)
-        cancel = QPushButton("돌아가기")
+        cancel = QPushButton(tr_text("돌아가기"))
         cancel.clicked.connect(self.reject)
         accept = QPushButton(
-            "확인하고 계정으로 계속" if registered else "확인하고 게스트로 계속"
+            tr_text("확인하고 계정으로 계속")
+            if registered
+            else tr_text("확인하고 게스트로 계속")
         )
         accept.setObjectName("acceptGuestConsent")
         accept.setProperty("role", "primary")
@@ -659,7 +673,7 @@ class GuestRecordChoiceDialog(QDialog):
     def __init__(self, record_count: int, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.choice = GuestRecordChoice.LATER
-        self.setWindowTitle("게스트 기록 처리")
+        self.setWindowTitle(tr_text("게스트 기록 처리"))
         self.setModal(True)
         self.setMinimumWidth(scaled(self.CONTENT_WIDTH) + 2 * METRICS.space_6)
 
@@ -676,15 +690,20 @@ class GuestRecordChoiceDialog(QDialog):
         header.setSpacing(METRICS.space_2)
         header.addWidget(
             _wrapped_label(
-                f"게스트 기록 {record_count}건이 있습니다.",
+                tr_text(
+                    "게스트 기록 {record_count}건이 있습니다.",
+                    record_count=record_count,
+                ),
                 scaled(self.CONTENT_WIDTH),
                 role="title",
             )
         )
         header.addWidget(
             _wrapped_label(
-                "이 기록을 현재 계정으로 가져올지 선택해 주세요. "
-                "원본 게스트 기록은 어떤 경우에도 삭제되지 않습니다.",
+                tr_text(
+                    "이 기록을 현재 계정으로 가져올지 선택해 주세요. "
+                    "원본 게스트 기록은 어떤 경우에도 삭제되지 않습니다."
+                ),
                 scaled(self.CONTENT_WIDTH),
             )
         )
@@ -692,21 +711,23 @@ class GuestRecordChoiceDialog(QDialog):
 
         import_button = self._add_choice(
             layout,
-            text="현재 계정으로 가져오기",
-            caption="기록을 계정으로 복사한 뒤 계정으로 전환합니다.",
+            text=tr_text("현재 계정으로 가져오기"),
+            caption=tr_text("기록을 계정으로 복사한 뒤 계정으로 전환합니다."),
             choice=GuestRecordChoice.IMPORT,
             primary=True,
         )
         keep = self._add_choice(
             layout,
-            text="게스트에 보관하고 계정으로 전환",
-            caption="가져오지 않고 계정으로 전환합니다. 기록은 게스트에 남아 있습니다.",
+            text=tr_text("게스트에 보관하고 계정으로 전환"),
+            caption=tr_text(
+                "가져오지 않고 계정으로 전환합니다. 기록은 게스트에 남아 있습니다."
+            ),
             choice=GuestRecordChoice.KEEP,
         )
         later = self._add_choice(
             layout,
-            text="나중에 결정",
-            caption="전환을 취소하고 게스트로 계속 사용합니다.",
+            text=tr_text("나중에 결정"),
+            caption=tr_text("전환을 취소하고 게스트로 계속 사용합니다."),
             choice=GuestRecordChoice.LATER,
         )
 
@@ -765,7 +786,7 @@ class ConflictDialog(QDialog):
 
     def __init__(self, conflict: SyncConflict, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("동기화 충돌 해결")
+        self.setWindowTitle(tr_text("동기화 충돌 해결"))
         self.setModal(True)
         self.resize(scaled(760), scaled(520))
         self.setMinimumSize(scaled(620), scaled(420))
@@ -784,13 +805,15 @@ class ConflictDialog(QDialog):
             METRICS.space_6, METRICS.space_6, METRICS.space_6, METRICS.space_6
         )
         layout.setSpacing(METRICS.space_3)
-        title = QLabel("다른 장치와 이 장치에서 같은 기록을 변경했습니다.")
+        title = QLabel(tr_text("다른 장치와 이 장치에서 같은 기록을 변경했습니다."))
         title.setProperty("role", "title")
         title.setWordWrap(True)
         layout.addWidget(title)
         help_text = QLabel(
-            "어느 값도 자동으로 버리지 않습니다. 전체 버전을 선택하거나, "
-            "필드별 선택 내용을 확인한 뒤 적용하세요."
+            tr_text(
+                "어느 값도 자동으로 버리지 않습니다. 전체 버전을 선택하거나, "
+                "필드별 선택 내용을 확인한 뒤 적용하세요."
+            )
         )
         help_text.setProperty("tone", "muted")
         help_text.setWordWrap(True)
@@ -802,8 +825,15 @@ class ConflictDialog(QDialog):
         layout.addWidget(self._remote_notice)
 
         table = self._table = QTableWidget(0, 4)
-        table.setHorizontalHeaderLabels(["필드", "이 장치", "서버", "적용할 값"])
-        table.setAccessibleName("충돌 필드 비교")
+        table.setHorizontalHeaderLabels(
+            [
+                tr_text("필드"),
+                tr_text("이 장치"),
+                tr_text("서버"),
+                tr_text("적용할 값"),
+            ]
+        )
+        table.setAccessibleName(tr_text("충돌 필드 비교"))
         table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         table.verticalHeader().setVisible(False)
         table.horizontalHeader().setSectionResizeMode(
@@ -817,7 +847,9 @@ class ConflictDialog(QDialog):
         self._populate_comparison()
         layout.addWidget(table, 1)
 
-        self._confirmation = QCheckBox("최신 비교와 적용할 선택 내용을 확인했습니다")
+        self._confirmation = QCheckBox(
+            tr_text("최신 비교와 적용할 선택 내용을 확인했습니다")
+        )
         self._confirmation.toggled.connect(self._update_actions)
         self._confirmation.hide()
         layout.addWidget(self._confirmation)
@@ -829,13 +861,13 @@ class ConflictDialog(QDialog):
         layout.addWidget(self._status)
 
         buttons = QHBoxLayout()
-        remote = QPushButton("서버 버전 사용")
+        remote = QPushButton(tr_text("서버 버전 사용"))
         remote.clicked.connect(lambda: self._finish("remote"))
         buttons.addWidget(remote)
-        local = QPushButton("이 장치 버전 사용")
+        local = QPushButton(tr_text("이 장치 버전 사용"))
         local.clicked.connect(lambda: self._finish("local"))
         buttons.addWidget(local)
-        merged = QPushButton("선택 내용 적용")
+        merged = QPushButton(tr_text("선택 내용 적용"))
         merged.setProperty("role", "primary")
         merged.clicked.connect(lambda: self._finish("merged"))
         buttons.addWidget(merged)
@@ -844,7 +876,7 @@ class ConflictDialog(QDialog):
             button.setAutoDefault(False)
         layout.addLayout(buttons)
 
-        self._cancel = QPushButton("나중에 해결")
+        self._cancel = QPushButton(tr_text("나중에 해결"))
         self._cancel.setAutoDefault(False)
         self._cancel.clicked.connect(self.reject)
         layout.addWidget(self._cancel)
@@ -859,7 +891,9 @@ class ConflictDialog(QDialog):
     ) -> None:
         conflict = self._conflict
         self._remote_notice.setText(
-            "서버에 이 기록이 없습니다. 서버 버전을 사용하면 이 장치의 기록도 삭제됩니다."
+            tr_text(
+                "서버에 이 기록이 없습니다. 서버 버전을 사용하면 이 장치의 기록도 삭제됩니다."
+            )
             if conflict.remote_payload.get("missing")
             else ""
         )
@@ -881,9 +915,10 @@ class ConflictDialog(QDialog):
         for row, field in enumerate(differing):
             local = conflict.local_payload.get(field)
             remote = conflict.remote_payload.get(field)
+            field_label = tr_text(self._FIELD_LABELS.get(field, field))
             for column, text in enumerate(
                 (
-                    self._FIELD_LABELS.get(field, field),
+                    field_label,
                     self._display_value(local),
                     self._display_value(remote),
                 )
@@ -896,11 +931,9 @@ class ConflictDialog(QDialog):
             choice.setSizeAdjustPolicy(
                 QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
             )
-            choice.addItem("이 장치", "local")
-            choice.addItem("서버", "remote")
-            choice.setAccessibleName(
-                f"{self._FIELD_LABELS.get(field, field)}에 적용할 값"
-            )
+            choice.addItem(tr_text("이 장치"), "local")
+            choice.addItem(tr_text("서버"), "remote")
+            choice.setAccessibleName(tr_text("{field}에 적용할 값", field=field_label))
             if draft is not None:
                 value = draft.get(field)
                 source = (sources or {}).get(field, "remote")
@@ -911,14 +944,15 @@ class ConflictDialog(QDialog):
                 elif value == remote:
                     choice.setCurrentIndex(1)
                 else:
-                    choice.addItem(f"이전 선택: {self._display_value(value)}", "draft")
+                    prev_text = tr_text(
+                        "이전 선택: {value}", value=self._display_value(value)
+                    )
+                    choice.addItem(prev_text, "draft")
                     choice.setItemData(
                         2, self._display_value(value), Qt.ItemDataRole.ToolTipRole
                     )
                     choice.setCurrentIndex(2)
-                    choice.setAccessibleDescription(
-                        f"이전 선택: {self._display_value(value)}"
-                    )
+                    choice.setAccessibleDescription(prev_text)
                     self._draft_values[field] = value
             self._table.setCellWidget(row, 3, choice)
             self._choices[field] = choice
@@ -948,16 +982,16 @@ class ConflictDialog(QDialog):
         self._requires_confirmation = True
         self._confirmation.setChecked(False)
         self._confirmation.show()
-        self._cancel.setText("초안 버리고 닫기")
+        self._cancel.setText(tr_text("초안 버리고 닫기"))
         self.set_busy(False)
         self._status.setText(
-            (
-                "저장된 충돌은 정리되었지만 이전 선택은 보존했습니다. "
-                if conflict.resolved
-                else "서버 또는 이 장치의 기록이 변경되었습니다. 이전 선택은 보존했습니다. "
+            tr_text(
+                "저장된 충돌은 정리되었지만 이전 선택은 보존했습니다. 초안을 버리고 닫거나, 최신 비교를 확인한 뒤 다시 적용해 주세요."
             )
-            + "초안을 버리고 닫거나, "
-            "최신 비교를 확인한 뒤 다시 적용해 주세요."
+            if conflict.resolved
+            else tr_text(
+                "서버 또는 이 장치의 기록이 변경되었습니다. 이전 선택은 보존했습니다. 초안을 버리고 닫거나, 최신 비교를 확인한 뒤 다시 적용해 주세요."
+            )
         )
         set_style_property(self._status, "tone", "danger")
         self._confirmation.setFocus(Qt.FocusReason.OtherFocusReason)
@@ -977,20 +1011,24 @@ class ConflictDialog(QDialog):
         self._update_actions()
         if busy:
             self._status.setText(
-                "최신 서버 기록을 확인하고 적용하고 있습니다. "
-                "처리가 끝날 때까지 이 창을 닫을 수 없습니다."
+                tr_text(
+                    "최신 서버 기록을 확인하고 적용하고 있습니다. "
+                    "처리가 끝날 때까지 이 창을 닫을 수 없습니다."
+                )
             )
             set_style_property(self._status, "tone", "muted")
 
     def show_error(self, message: str) -> None:
         self.set_busy(False)
-        self._status.setText(f"{message}\n선택 내용은 유지됩니다.")
+        self._status.setText(
+            tr_text("{message}\n선택 내용은 유지됩니다.", message=tr_text(message))
+        )
         set_style_property(self._status, "tone", "danger")
 
     def show_unavailable(self, message: str) -> None:
         self._available = False
         self.show_error(message)
-        self._cancel.setText("닫기")
+        self._cancel.setText(tr_text("닫기"))
 
     def reject(self) -> None:
         if not self._busy:
@@ -1009,9 +1047,9 @@ class ConflictDialog(QDialog):
     @staticmethod
     def _display_value(value: object) -> str:
         if value is None:
-            return "없음"
+            return tr_text("없음")
         if value == "":
-            return "빈 값"
+            return tr_text("빈 값")
         return str(value)
 
     def _finish(self, resolution: str) -> None:
@@ -1055,7 +1093,7 @@ class AccountDialog(QDialog):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        self.setWindowTitle("계정 및 동기화")
+        self.setWindowTitle(tr_text("계정 및 동기화"))
         self.setModal(True)
         self.setMinimumWidth(scaled(360))
 
@@ -1064,7 +1102,7 @@ class AccountDialog(QDialog):
             METRICS.space_6, METRICS.space_6, METRICS.space_6, METRICS.space_6
         )
         layout.setSpacing(METRICS.space_3)
-        title = QLabel(profile_name)
+        title = QLabel(tr_text(profile_name))
         title.setProperty("role", "title")
         layout.addWidget(title)
 
@@ -1073,55 +1111,63 @@ class AccountDialog(QDialog):
         layout.addWidget(status)
 
         sync_note = QLabel(
-            "게임 기록은 항상 현재 프로필의 로컬 DB에 먼저 저장되며, "
-            "네트워크가 가능할 때 백그라운드에서 자동 업로드됩니다."
+            tr_text(
+                "게임 기록은 항상 현재 프로필의 로컬 DB에 먼저 저장되며, "
+                "네트워크가 가능할 때 백그라운드에서 자동 업로드됩니다."
+            )
         )
         sync_note.setProperty("tone", "muted")
         sync_note.setWordWrap(True)
         layout.addWidget(sync_note)
 
-        sync_now = QPushButton("지금 동기화")
-        sync_now.setAccessibleName("실패한 항목을 포함해 지금 동기화")
+        sync_now = QPushButton(tr_text("지금 동기화"))
+        sync_now.setAccessibleName(tr_text("실패한 항목을 포함해 지금 동기화"))
         sync_now.clicked.connect(self.sync_requested)
         layout.addWidget(sync_now)
 
         if registered and conflict_count:
-            conflicts = QPushButton(f"동기화 충돌 {conflict_count}건 해결")
+            conflicts = QPushButton(
+                tr_text("동기화 충돌 {count}건 해결", count=conflict_count)
+            )
             conflicts.setAccessibleName(
-                f"보존된 동기화 충돌 {conflict_count}건 확인 및 해결"
+                tr_text(
+                    "보존된 동기화 충돌 {count}건 확인 및 해결", count=conflict_count
+                )
             )
             conflicts.clicked.connect(self.conflicts_requested)
             layout.addWidget(conflicts)
 
         login = QPushButton(
-            "다른 계정으로 전환" if registered else "로그인 또는 회원가입"
+            tr_text("다른 계정으로 전환")
+            if registered
+            else tr_text("로그인 또는 회원가입")
         )
         login.setProperty("role", "primary")
         login.clicked.connect(self.login_requested)
         layout.addWidget(login)
 
         if registered:
-            logout = QPushButton("로그아웃")
+            logout = QPushButton(tr_text("로그아웃"))
             logout.clicked.connect(self.logout_requested)
             layout.addWidget(logout)
 
         if registered:
             layout.addSpacing(METRICS.space_2)
-            sign_out_all = QPushButton("모든 기기에서 로그아웃")
+            sign_out_all = QPushButton(tr_text("모든 기기에서 로그아웃"))
             sign_out_all.setProperty("role", "danger")
             sign_out_all.clicked.connect(self.sign_out_all_requested)
             layout.addWidget(sign_out_all)
 
-            export_data = QPushButton("내 데이터 내보내기")
+            export_data = QPushButton(tr_text("내 데이터 내보내기"))
             export_data.clicked.connect(self.export_requested)
             layout.addWidget(export_data)
 
-            delete_account = QPushButton("계정 삭제")
+            delete_account = QPushButton(tr_text("계정 삭제"))
             delete_account.setProperty("role", "danger")
             delete_account.clicked.connect(self.delete_account_requested)
             layout.addWidget(delete_account)
 
-        close = QPushButton("닫기")
+        close = QPushButton(tr_text("닫기"))
         close.clicked.connect(self.reject)
         layout.addWidget(close)
 

@@ -26,6 +26,8 @@ import {
 } from "../games/labels";
 import { listGameModes } from "../games/modes";
 import type { Game, GameMode } from "../games/types";
+import { resultLabel } from "../i18n/messages";
+import { useI18n } from "../i18n/useI18n";
 import { useSettings } from "../settings/useSettings";
 import "./history.css";
 
@@ -37,6 +39,7 @@ interface Message {
 export function HistoryPage() {
     const { isSessionCurrent } = useAuth();
     const { settings } = useSettings();
+    const { language, t } = useI18n();
     const [modes, setModes] = useState<GameMode[]>([]);
     const [decks, setDecks] = useState<string[]>([]);
     const [games, setGames] = useState<Game[]>([]);
@@ -239,7 +242,7 @@ export function HistoryPage() {
 
     async function handleDelete(game: Game) {
         if (!isActive() || busy) return;
-        if (!window.confirm("이 기록을 삭제할까요?")) {
+        if (!window.confirm(t("이 기록을 삭제할까요?"))) {
             return;
         }
         invalidateReads();
@@ -267,19 +270,19 @@ export function HistoryPage() {
     }
 
     if (loading && modes.length === 0) {
-        return <p className="auth-loading">기록 목록을 불러오는 중...</p>;
+        return <p className="auth-loading">{t("기록 목록을 불러오는 중...")}</p>;
     }
 
     return (
         <section aria-labelledby="history-title" className="history-page">
             <h1 id="history-title" className="page-title">
-                기록 목록
+                {t("기록 목록")}
             </h1>
 
             <div
                 className="segmented history-filter"
                 role="group"
-                aria-label="모드 필터"
+                aria-label={t("모드 필터")}
             >
                 <button
                     type="button"
@@ -292,7 +295,7 @@ export function HistoryPage() {
                     disabled={busy || moreLoading}
                     onClick={() => selectFilter("all")}
                 >
-                    전체
+                    {t("전체")}
                 </button>
                 {modes.map((mode) => (
                     <button
@@ -307,7 +310,7 @@ export function HistoryPage() {
                         disabled={busy || moreLoading}
                         onClick={() => selectFilter(mode.id)}
                     >
-                        {mode.display_name}
+                        {t(mode.display_name)}
                     </button>
                 ))}
             </div>
@@ -321,14 +324,14 @@ export function HistoryPage() {
                     }
                     role="status"
                 >
-                    {message.text}
+                    {t(message.text)}
                 </p>
             ) : null}
             <button type="button" disabled={busy || moreLoading || loading} onClick={() => {
                 if (modes.length === 0) { setLoading(true); setReload((value) => value + 1); return; }
                 void refresh();
-            }}>새로고침</button>
-            {loading ? <p role="status">기록 목록을 불러오는 중...</p> : null}
+            }}>{t("새로고침")}</button>
+            {loading ? <p role="status">{t("기록 목록을 불러오는 중...")}</p> : null}
 
             {editingGame && editForm ? (
                 <section
@@ -336,24 +339,27 @@ export function HistoryPage() {
                     aria-labelledby="edit-title"
                 >
                     <h2 id="edit-title" className="section-surface__title">
-                        기록 수정
+                        {t("기록 수정")}
                     </h2>
                     <p className="history-item__meta">
-                        모드:{" "}
-                        {editingGame
-                            ? (modes.find(
-                                (mode) =>
-                                    mode.play_context_id ===
-                                    editingGame.play_context_id,
-                            )?.display_name ?? "기록")
-                            : ""}
+                        {t("모드: {mode}", {
+                            mode: editingGame
+                                ? t(
+                                      modes.find(
+                                          (mode) =>
+                                              mode.play_context_id ===
+                                              editingGame.play_context_id,
+                                      )?.display_name ?? "기록",
+                                  )
+                                : "",
+                        })}
                     </p>
                     <div className="field">
-                        <span className="field__label">결과</span>
+                        <span className="field__label">{t("결과")}</span>
                         <div
                             className="segmented"
                             role="group"
-                            aria-label="결과"
+                            aria-label={t("결과")}
                         >
                             {(["win", "lose"] as const).map((value) => (
                                 <button
@@ -373,7 +379,7 @@ export function HistoryPage() {
                                         )
                                     }
                                 >
-                                    {RESULT_LABELS[value]}
+                                    {resultLabel(value, language)}
                                 </button>
                             ))}
                         </div>
@@ -394,21 +400,21 @@ export function HistoryPage() {
                             onClick={saveEdit}
                             disabled={busy}
                         >
-                            {busy ? "저장 중..." : "수정 저장"}
+                            {busy ? t("저장 중...") : t("수정 저장")}
                         </button>
                         <button
                             type="button"
                             onClick={cancelEdit}
                             disabled={busy}
                         >
-                            취소
+                            {t("취소")}
                         </button>
                     </div>
                 </section>
             ) : null}
 
             {games.length === 0 ? (page ? (
-                <p className="page-description">기록이 없습니다.</p>
+                <p className="page-description">{t("기록이 없습니다.")}</p>
             ) : null) : (
                 <>
                     <ul className="history-list">
@@ -427,13 +433,13 @@ export function HistoryPage() {
                     <table className="history-table">
                         <thead>
                             <tr>
-                                <th scope="col">시각</th>
-                                <th scope="col">결과</th>
-                                <th scope="col">모드</th>
-                                <th scope="col">덱</th>
-                                <th scope="col">진행</th>
-                                <th scope="col">상태 변화</th>
-                                <th scope="col">작업</th>
+                                <th scope="col">{t("시각")}</th>
+                                <th scope="col">{t("결과")}</th>
+                                <th scope="col">{t("모드")}</th>
+                                <th scope="col">{t("덱")}</th>
+                                <th scope="col">{t("진행")}</th>
+                                <th scope="col">{t("상태 변화")}</th>
+                                <th scope="col">{t("작업")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -452,7 +458,7 @@ export function HistoryPage() {
                 </>
             )}
             {page?.has_more ? <button type="button" disabled={busy || moreLoading || loading || stale} onClick={loadMore}>
-                {moreLoading ? "불러오는 중..." : "더 보기"}
+                {moreLoading ? t("불러오는 중...") : t("더 보기")}
             </button> : null}
         </section>
     );
@@ -471,7 +477,10 @@ function GameRow({
     onDelete(): void;
     busy: boolean;
 }) {
-    const modeLabel = modeDisplayName(game, modes);
+    const { formatDeck, language, t } = useI18n();
+    const modeLabel = t(modeDisplayName(game, modes));
+    const myDeck = game.my_deck ? formatDeck(game.my_deck) : "—";
+    const oppDeck = game.opp_deck ? formatDeck(game.opp_deck) : "—";
     return (
         <div className="history-item__body">
             <div className="history-item__head">
@@ -482,7 +491,7 @@ function GameRow({
                             : "result-badge result-badge--lose"
                     }
                 >
-                    {label(RESULT_LABELS, game.result)}
+                    {label(RESULT_LABELS, game.result, "—", language)}
                 </span>
                 <span className="mode-badge">{modeLabel}</span>
                 <span className="history-item__time">
@@ -490,16 +499,18 @@ function GameRow({
                 </span>
             </div>
             <p className="history-item__decks">
-                {game.my_deck || "—"} vs {game.opp_deck || "—"}
+                {myDeck} vs {oppDeck}
             </p>
             <p className="history-item__meta">
-                {label(TURN_ORDER_LABELS, game.turn_order)}
-                {game.turns !== null ? ` · ${game.turns}턴` : ""} ·{" "}
-                {formatStandingChange(game)}
+                {label(TURN_ORDER_LABELS, game.turn_order, "—", language)}
+                {game.turns !== null
+                    ? ` · ${t("{turns}턴", { turns: game.turns })}`
+                    : ""}{" "}
+                · {formatStandingChange(game, language)}
             </p>
             <div className="history-item__actions">
                 <button type="button" onClick={onEdit} disabled={busy}>
-                    수정
+                    {t("수정")}
                 </button>
                 <button
                     type="button"
@@ -507,7 +518,7 @@ function GameRow({
                     onClick={onDelete}
                     disabled={busy}
                 >
-                    삭제
+                    {t("삭제")}
                 </button>
             </div>
         </div>
@@ -527,6 +538,9 @@ function GameTableRow({
     onDelete(): void;
     busy: boolean;
 }) {
+    const { formatDeck, language, t } = useI18n();
+    const myDeck = game.my_deck ? formatDeck(game.my_deck) : "—";
+    const oppDeck = game.opp_deck ? formatDeck(game.opp_deck) : "—";
     return (
         <tr>
             <td className="history-table__time">
@@ -540,21 +554,23 @@ function GameTableRow({
                             : "result-badge result-badge--lose"
                     }
                 >
-                    {label(RESULT_LABELS, game.result)}
+                    {label(RESULT_LABELS, game.result, "—", language)}
                 </span>
             </td>
-            <td>{modeDisplayName(game, modes)}</td>
+            <td>{t(modeDisplayName(game, modes))}</td>
             <td>
-                {game.my_deck || "—"} vs {game.opp_deck || "—"}
+                {myDeck} vs {oppDeck}
             </td>
             <td>
-                {label(TURN_ORDER_LABELS, game.turn_order)}
-                {game.turns !== null ? ` · ${game.turns}턴` : ""}
+                {label(TURN_ORDER_LABELS, game.turn_order, "—", language)}
+                {game.turns !== null
+                    ? ` · ${t("{turns}턴", { turns: game.turns })}`
+                    : ""}
             </td>
-            <td>{formatStandingChange(game)}</td>
+            <td>{formatStandingChange(game, language)}</td>
             <td className="history-table__actions">
                 <button type="button" onClick={onEdit} disabled={busy}>
-                    수정
+                    {t("수정")}
                 </button>
                 <button
                     type="button"
@@ -562,7 +578,7 @@ function GameTableRow({
                     onClick={onDelete}
                     disabled={busy}
                 >
-                    삭제
+                    {t("삭제")}
                 </button>
             </td>
         </tr>
@@ -575,3 +591,4 @@ function modeDisplayName(game: Game, modes: GameMode[]): string {
             ?.display_name ?? "기록"
     );
 }
+

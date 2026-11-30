@@ -4,6 +4,8 @@ import { useAuth } from "../auth/useAuth";
 import { AuthUnavailable } from "../components/AuthUnavailable";
 import { GitHubLink } from "../components/GitHubLink";
 import { UnofficialNotice } from "../components/UnofficialNotice";
+import { useI18n } from "../i18n/useI18n";
+import { UI_LANGUAGE_OPTIONS } from "../settings/webSettings";
 
 type Mode = "login" | "signup" | "reset";
 
@@ -22,6 +24,7 @@ export function LoginPage() {
         authError,
         retrySession,
     } = useAuth();
+    const { language: activeLang, setLanguage, t } = useI18n();
     const navigate = useNavigate();
 
     const [mode, setMode] = useState<Mode>("login");
@@ -37,7 +40,7 @@ export function LoginPage() {
     if (loading) {
         return (
             <p className="auth-loading" role="status">
-                인증 확인 중...
+                {t("인증 확인 중...")}
             </p>
         );
     }
@@ -113,11 +116,29 @@ export function LoginPage() {
         <div className="auth-page">
             <h1 className="page-title">MDLogger</h1>
 
+            <div className="segmented" role="group" aria-label={t("언어")}>
+                {UI_LANGUAGE_OPTIONS.map((option) => (
+                    <button
+                        key={option.value}
+                        type="button"
+                        className={
+                            activeLang === option.value
+                                ? "segmented__button segmented__button--active"
+                                : "segmented__button"
+                        }
+                        aria-pressed={activeLang === option.value}
+                        onClick={() => setLanguage(option.value)}
+                    >
+                        {option.label}
+                    </button>
+                ))}
+            </div>
+
             {recovery ? (
                 <form className="auth-form" onSubmit={handleSubmit}>
-                    <h2 className="section-title">새 비밀번호 설정</h2>
+                    <h2 className="section-title">{t("새 비밀번호 설정")}</h2>
                     <label className="auth-field">
-                        새 비밀번호
+                        {t("새 비밀번호")}
                         <input
                             type="password"
                             value={password}
@@ -130,7 +151,7 @@ export function LoginPage() {
                         />
                     </label>
                     <button type="submit" disabled={busy}>
-                        {busy ? "처리 중..." : "비밀번호 변경"}
+                        {busy ? t("처리 중...") : t("비밀번호 변경")}
                     </button>
                 </form>
             ) : (
@@ -138,7 +159,7 @@ export function LoginPage() {
                     <div
                         className="auth-tabs"
                         role="group"
-                        aria-label="인증 방식"
+                        aria-label={t("인증 방식")}
                     >
                         <button
                             type="button"
@@ -154,7 +175,7 @@ export function LoginPage() {
                                 setMessage(null);
                             }}
                         >
-                            로그인
+                            {t("로그인")}
                         </button>
                         <button
                             type="button"
@@ -173,15 +194,17 @@ export function LoginPage() {
                                 setMessage(null);
                             }}
                         >
-                            회원가입
+                            {t("회원가입")}
                         </button>
                     </div>
 
                     {mode === "reset" ? (
                         <>
-                            <h2 className="section-title">비밀번호 재설정</h2>
+                            <h2 className="section-title">
+                                {t("비밀번호 재설정")}
+                            </h2>
                             <label className="auth-field">
-                                이메일
+                                {t("이메일")}
                                 <input
                                     type="email"
                                     value={email}
@@ -193,7 +216,9 @@ export function LoginPage() {
                                 />
                             </label>
                             <button type="submit" disabled={busy}>
-                                {busy ? "보내는 중..." : "재설정 링크 보내기"}
+                                {busy
+                                    ? t("보내는 중...")
+                                    : t("재설정 링크 보내기")}
                             </button>
                             <button
                                 type="button"
@@ -204,13 +229,13 @@ export function LoginPage() {
                                     setMessage(null);
                                 }}
                             >
-                                로그인으로 돌아가기
+                                {t("로그인으로 돌아가기")}
                             </button>
                         </>
                     ) : (
                         <>
                             <label className="auth-field">
-                                이메일
+                                {t("이메일")}
                                 <input
                                     type="email"
                                     value={email}
@@ -222,7 +247,7 @@ export function LoginPage() {
                                 />
                             </label>
                             <label className="auth-field">
-                                비밀번호
+                                {t("비밀번호")}
                                 <input
                                     type="password"
                                     value={password}
@@ -242,7 +267,7 @@ export function LoginPage() {
                                 <div
                                     className="auth-consents"
                                     role="group"
-                                    aria-label="회원가입 필수 동의"
+                                    aria-label={t("회원가입 필수 동의")}
                                 >
                                     <label className="auth-consent-item">
                                         <input
@@ -254,7 +279,9 @@ export function LoginPage() {
                                                 )
                                             }
                                         />
-                                        <span>[필수] 만 14세 이상입니다</span>
+                                        <span>
+                                            {t("[필수] 만 14세 이상입니다")}
+                                        </span>
                                     </label>
                                     <label className="auth-consent-item">
                                         <input
@@ -267,9 +294,11 @@ export function LoginPage() {
                                             }
                                         />
                                         <span>
-                                            [필수]{" "}
-                                            <Link to="/terms">이용약관</Link>에
-                                            동의합니다
+                                            {t("[필수]")}{" "}
+                                            <Link to="/terms">
+                                                {t("이용약관")}
+                                            </Link>
+                                            {t("에 동의합니다")}
                                         </span>
                                     </label>
                                     <label className="auth-consent-item">
@@ -283,28 +312,29 @@ export function LoginPage() {
                                             }
                                         />
                                         <span>
-                                            [필수]{" "}
+                                            {t("[필수]")}{" "}
                                             <Link to="/privacy">
-                                                개인정보 처리방침
+                                                {t("개인정보 처리방침")}
                                             </Link>{" "}
-                                            (개인정보 수집·이용 및 국외 이전)에
-                                            동의합니다
+                                            {t(
+                                                "(개인정보 수집·이용 및 국외 이전)에 동의합니다",
+                                            )}
                                         </span>
                                     </label>
                                 </div>
                             ) : null}
                             <button type="submit" disabled={busy}>
                                 {busy
-                                    ? "처리 중..."
+                                    ? t("처리 중...")
                                     : mode === "signup"
-                                      ? "회원가입"
-                                      : "로그인"}
+                                      ? t("회원가입")
+                                      : t("로그인")}
                             </button>
                             {mode === "signup" ? (
                                 <p className="auth-legal-notice">
-                                    본 서비스는 만 14세 이상만 이용 가능하며,
-                                    회원가입 시 서비스 이용약관 및 개인정보
-                                    처리방침에 동의해야 합니다.
+                                    {t(
+                                        "본 서비스는 만 14세 이상만 이용 가능하며, 회원가입 시 서비스 이용약관 및 개인정보 처리방침에 동의해야 합니다.",
+                                    )}
                                 </p>
                             ) : null}
                             {mode === "login" ? (
@@ -317,7 +347,7 @@ export function LoginPage() {
                                         setMessage(null);
                                     }}
                                 >
-                                    비밀번호를 잊으셨나요?
+                                    {t("비밀번호를 잊으셨나요?")}
                                 </button>
                             ) : null}
                         </>
@@ -327,12 +357,12 @@ export function LoginPage() {
 
             {error ? (
                 <p className="auth-error" role="alert">
-                    {error}
+                    {t(error)}
                 </p>
             ) : null}
             {message ? (
                 <p className="auth-message" role="status">
-                    {message}
+                    {t(message)}
                 </p>
             ) : null}
 
@@ -340,14 +370,17 @@ export function LoginPage() {
 
             <footer className="auth-footer">
                 <div className="auth-footer-links">
-                    <Link to="/privacy">개인정보 처리방침</Link>
+                    <Link to="/privacy">{t("개인정보 처리방침")}</Link>
                     <span aria-hidden="true">·</span>
-                    <Link to="/terms">이용약관</Link>
+                    <Link to="/terms">{t("이용약관")}</Link>
                     <span aria-hidden="true">·</span>
-                    <a href="/third-party-notices.txt">오픈소스 라이선스</a>
+                    <a href="/third-party-notices.txt">
+                        {t("오픈소스 라이선스")}
+                    </a>
                 </div>
                 <GitHubLink />
             </footer>
         </div>
     );
 }
+

@@ -1,7 +1,8 @@
-// enum 값 ↔ 한글 라벨 (데스크톱 `enums.py`와 동일).
+// enum 값 ↔ 다국어 라벨 (데스크톱 `enums.py`와 동일).
 
+import { rankTierLabel, translateMessage } from "../i18n/messages";
+import type { UiLanguage } from "../settings/webSettings";
 import type { Game } from "./types";
-import { RANK_TIER_LABELS } from "./rank";
 
 export const RESULT_LABELS: Readonly<Record<string, string>> = {
     win: "승",
@@ -30,15 +31,20 @@ export function label(
     mapping: Readonly<Record<string, string>>,
     value: string | null | undefined,
     fallback = "—",
+    language: UiLanguage | string | undefined = "ko",
 ): string {
     if (value === null || value === undefined) {
         return fallback;
     }
-    return mapping[value] ?? value;
+    const base = mapping[value] ?? value;
+    return translateMessage(base, language);
 }
 
 /** 모드별 전후 상태 변화를 사람이 읽는 문자열로 표시한다 (spec §5.3). */
-export function formatStandingChange(game: Game): string {
+export function formatStandingChange(
+    game: Game,
+    language: UiLanguage | string | undefined = "ko",
+): string {
     const kind = game.standing_kind;
     if (kind === "event_points") {
         const before = game.event_points_before;
@@ -69,9 +75,12 @@ export function formatStandingChange(game: Game): string {
         ) {
             return "—";
         }
-        const before = `${RANK_TIER_LABELS[beforeTier] ?? beforeTier} ${beforeDivision}`;
-        const after = `${RANK_TIER_LABELS[afterTier] ?? afterTier} ${afterDivision}`;
-        return before === after ? `${before} 유지` : `${before} → ${after}`;
+        const before = `${rankTierLabel(beforeTier, language)} ${beforeDivision}`;
+        const after = `${rankTierLabel(afterTier, language)} ${afterDivision}`;
+        return before === after
+            ? translateMessage("{before} 유지", language, { before })
+            : `${before} → ${after}`;
     }
     return "—";
 }
+

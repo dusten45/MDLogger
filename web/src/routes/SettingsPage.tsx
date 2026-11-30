@@ -1,26 +1,32 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useAuth } from "../auth/useAuth";
 import {
     deleteAccount,
     downloadAccountExport,
     exportAccountData,
     revokeAllSessions,
 } from "../auth/account";
+import { useAuth } from "../auth/useAuth";
+import { GitHubLink } from "../components/GitHubLink";
+import { UnofficialNotice } from "../components/UnofficialNotice";
 import { listGameModes } from "../games/modes";
-import { CLIENT_VERSION } from "../lib/build";
 import type { GameMode } from "../games/types";
-import { ACCENT_IDS, ACCENT_PRESETS } from "../theme/accentPresets";
-import { resolveThemeMode } from "../theme/applyTheme";
-import { useSettings } from "../settings/useSettings";
+import { useI18n } from "../i18n/useI18n";
+import { CLIENT_VERSION } from "../lib/build";
+import { useInstallPrompt } from "../lib/useInstallPrompt";
 import {
     downloadPreferences,
     uploadPreferences,
 } from "../settings/settingsSync";
-import { DEFAULT_MODE_LAST_USED, parseSettings } from "../settings/webSettings";
-import { useInstallPrompt } from "../lib/useInstallPrompt";
-import { GitHubLink } from "../components/GitHubLink";
-import { UnofficialNotice } from "../components/UnofficialNotice";
+import { useSettings } from "../settings/useSettings";
+import {
+    DEFAULT_MODE_LAST_USED,
+    parseSettings,
+    parseUiLanguage,
+    UI_LANGUAGE_OPTIONS,
+} from "../settings/webSettings";
+import { ACCENT_IDS, ACCENT_PRESETS } from "../theme/accentPresets";
+import { resolveThemeMode } from "../theme/applyTheme";
 import "./settings.css";
 
 const THEME_OPTIONS = [
@@ -52,6 +58,7 @@ interface Message {
 export function SettingsPage() {
     const { user, signOut } = useAuth();
     const { settings, updateSettings, resetSettings } = useSettings();
+    const { t } = useI18n();
     const { canInstall, isStandalone, isIOS, promptInstall } =
         useInstallPrompt();
     const [modes, setModes] = useState<GameMode[]>([]);
@@ -127,7 +134,9 @@ export function SettingsPage() {
     async function handleDelete() {
         if (
             !window.confirm(
-                "계정을 삭제하면 모든 기록이 사라지며 되돌릴 수 없습니다. 계속할까요?",
+                t(
+                    "계정을 삭제하면 모든 기록이 사라지며 되돌릴 수 없습니다. 계속할까요?",
+                ),
             )
         ) {
             return;
@@ -190,7 +199,7 @@ export function SettingsPage() {
     function handleReset() {
         if (
             !window.confirm(
-                "앱 설정을 기본값으로 되돌릴까요? 기록과 계정은 유지됩니다.",
+                t("앱 설정을 기본값으로 되돌릴까요? 기록과 계정은 유지됩니다."),
             )
         ) {
             return;
@@ -202,7 +211,7 @@ export function SettingsPage() {
     return (
         <section aria-labelledby="settings-title" className="settings-page">
             <h1 id="settings-title" className="page-title">
-                설정
+                {t("설정")}
             </h1>
 
             {message ? (
@@ -214,7 +223,7 @@ export function SettingsPage() {
                     }
                     role="status"
                 >
-                    {message.text}
+                    {t(message.text)}
                 </p>
             ) : null}
 
@@ -223,12 +232,16 @@ export function SettingsPage() {
                 aria-labelledby="appearance-title"
             >
                 <h2 id="appearance-title" className="section-surface__title">
-                    화면 및 접근성
+                    {t("화면 및 접근성")}
                 </h2>
 
                 <div className="field">
-                    <span className="field__label">테마</span>
-                    <div className="segmented" role="group" aria-label="테마">
+                    <span className="field__label">{t("테마")}</span>
+                    <div
+                        className="segmented"
+                        role="group"
+                        aria-label={t("테마")}
+                    >
                         {THEME_OPTIONS.map((option) => (
                             <button
                                 key={option.value}
@@ -245,18 +258,18 @@ export function SettingsPage() {
                                     updateSettings({ theme_mode: option.value })
                                 }
                             >
-                                {option.label}
+                                {t(option.label)}
                             </button>
                         ))}
                     </div>
                 </div>
 
                 <div className="field">
-                    <span className="field__label">강조색</span>
+                    <span className="field__label">{t("강조색")}</span>
                     <div
                         className="accent-options"
                         role="group"
-                        aria-label="강조색"
+                        aria-label={t("강조색")}
                     >
                         {ACCENT_IDS.map((id) => {
                             const dark =
@@ -265,6 +278,7 @@ export function SettingsPage() {
                             const swatch = dark
                                 ? ACCENT_PRESETS[id].dark
                                 : ACCENT_PRESETS[id].light;
+                            const accentLabel = t(ACCENT_LABELS[id] ?? id);
                             return (
                                 <button
                                     key={id}
@@ -275,7 +289,7 @@ export function SettingsPage() {
                                             : "accent-swatch"
                                     }
                                     aria-pressed={settings.accent_color === id}
-                                    aria-label={ACCENT_LABELS[id] ?? id}
+                                    aria-label={accentLabel}
                                     onClick={() =>
                                         updateSettings({ accent_color: id })
                                     }
@@ -284,7 +298,7 @@ export function SettingsPage() {
                                         className="accent-swatch__dot"
                                         style={{ background: swatch }}
                                     />
-                                    {ACCENT_LABELS[id] ?? id}
+                                    {accentLabel}
                                 </button>
                             );
                         })}
@@ -293,7 +307,7 @@ export function SettingsPage() {
 
                 <div className="field">
                     <label className="field__label" htmlFor="font-scale">
-                        글자 크기
+                        {t("글자 크기")}
                     </label>
                     <select
                         id="font-scale"
@@ -311,51 +325,90 @@ export function SettingsPage() {
                         ))}
                     </select>
                 </div>
+
+                <div className="field">
+                    <span className="field__label">{t("언어")}</span>
+                    <div
+                        className="segmented"
+                        role="group"
+                        aria-label={t("언어")}
+                    >
+                        {UI_LANGUAGE_OPTIONS.map((option) => {
+                            const activeLang = parseUiLanguage(
+                                settings.ui_language,
+                            );
+                            return (
+                                <button
+                                    key={option.value}
+                                    type="button"
+                                    className={
+                                        activeLang === option.value
+                                            ? "segmented__button segmented__button--active"
+                                            : "segmented__button"
+                                    }
+                                    aria-pressed={activeLang === option.value}
+                                    onClick={() =>
+                                        updateSettings({
+                                            ui_language: option.value,
+                                        })
+                                    }
+                                >
+                                    {option.label}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
             </section>
 
             <section className="section-surface" aria-labelledby="pwa-title">
                 <h2 id="pwa-title" className="section-surface__title">
-                    앱 설치
+                    {t("앱 설치")}
                 </h2>
                 {isStandalone ? (
                     <div className="pwa-status">
                         <p className="pwa-status__badge">
-                            ✓ 앱이 설치되어 독립 실행 모드로 동작 중입니다
+                            {t("✓ 앱이 설치되어 독립 실행 모드로 동작 중입니다")}
                         </p>
                         <p className="page-description">
-                            브라우저 주소창 없이 네이티브 앱 환경으로 실행
-                            중입니다.
+                            {t(
+                                "브라우저 주소창 없이 네이티브 앱 환경으로 실행 중입니다.",
+                            )}
                         </p>
                     </div>
                 ) : canInstall ? (
                     <div className="pwa-install">
                         <p className="page-description">
-                            MDLogger를 홈 화면에 설치하여 브라우저 주소창 없이
-                            빠르고 편리하게 사용할 수 있습니다.
+                            {t(
+                                "MDLogger를 홈 화면에 설치하여 브라우저 주소창 없이 빠르고 편리하게 사용할 수 있습니다.",
+                            )}
                         </p>
                         <button
                             type="button"
                             className="primary-button"
                             onClick={handleInstall}
                         >
-                            홈 화면에 앱 설치하기
+                            {t("홈 화면에 앱 설치하기")}
                         </button>
                     </div>
                 ) : isIOS ? (
                     <div className="pwa-guide">
                         <p className="page-description">
-                            iOS(아이폰/아이패드)에서는 Safari 하단의{" "}
-                            <strong>공유 버튼(□↑)</strong>을 누른 후{" "}
-                            <strong>'홈 화면에 추가'</strong>를 선택하여 앱으로
-                            설치할 수 있습니다.
+                            {t("iOS(아이폰/아이패드)에서는 Safari 하단의 ")}
+                            <strong>{t("공유 버튼(□↑)")}</strong>
+                            {t("을 누른 후 ")}
+                            <strong>{t("'홈 화면에 추가'")}</strong>
+                            {t("를 선택하여 앱으로 설치할 수 있습니다.")}
                         </p>
                     </div>
                 ) : (
                     <div className="pwa-guide">
                         <p className="page-description">
-                            브라우저 메뉴에서 <strong>'앱 설치'</strong> 또는{" "}
-                            <strong>'홈 화면에 추가'</strong>를 선택하여 독립
-                            앱으로 설치할 수 있습니다.
+                            {t("브라우저 메뉴에서 ")}
+                            <strong>{t("'앱 설치'")}</strong>
+                            {t(" 또는 ")}
+                            <strong>{t("'홈 화면에 추가'")}</strong>
+                            {t("를 선택하여 독립 앱으로 설치할 수 있습니다.")}
                         </p>
                     </div>
                 )}
@@ -366,11 +419,13 @@ export function SettingsPage() {
                 aria-labelledby="recording-title"
             >
                 <h2 id="recording-title" className="section-surface__title">
-                    기록
+                    {t("기록")}
                 </h2>
                 <ToggleRow
-                    label="메모 사용"
-                    description="끄면 입력과 기록 열에서 메모를 숨깁니다. 기존 메모는 삭제하지 않습니다."
+                    label={t("메모 사용")}
+                    description={t(
+                        "끄면 입력과 기록 열에서 메모를 숨깁니다. 기존 메모는 삭제하지 않습니다.",
+                    )}
                     checked={settings.memo_enabled}
                     onChange={(value) =>
                         updateSettings({ memo_enabled: value })
@@ -379,7 +434,7 @@ export function SettingsPage() {
 
                 <div className="field">
                     <label className="field__label" htmlFor="default-mode">
-                        기본 모드
+                        {t("기본 모드")}
                     </label>
                     <select
                         id="default-mode"
@@ -389,11 +444,11 @@ export function SettingsPage() {
                         }
                     >
                         <option value={DEFAULT_MODE_LAST_USED}>
-                            이전 모드 기억
+                            {t("이전 모드 기억")}
                         </option>
                         {modes.map((mode) => (
                             <option key={mode.id} value={mode.id}>
-                                {mode.display_name}
+                                {t(mode.display_name)}
                             </option>
                         ))}
                         {settings.default_mode !== DEFAULT_MODE_LAST_USED &&
@@ -401,18 +456,20 @@ export function SettingsPage() {
                             (mode) => mode.id === settings.default_mode,
                         ) ? (
                             <option value={settings.default_mode}>
-                                {settings.default_mode}
+                                {t(settings.default_mode)}
                             </option>
                         ) : null}
                     </select>
                 </div>
 
                 <div className="field">
-                    <span className="field__label">점수/레이팅 입력 방식</span>
+                    <span className="field__label">
+                        {t("점수/레이팅 입력 방식")}
+                    </span>
                     <div
                         className="segmented"
                         role="group"
-                        aria-label="점수/레이팅 입력 방식"
+                        aria-label={t("점수/레이팅 입력 방식")}
                     >
                         {SCORE_INPUT_OPTIONS.map((option) => (
                             <button
@@ -432,7 +489,7 @@ export function SettingsPage() {
                                     })
                                 }
                             >
-                                {option.label}
+                                {t(option.label)}
                             </button>
                         ))}
                     </div>
@@ -441,12 +498,12 @@ export function SettingsPage() {
 
             <section className="section-surface" aria-labelledby="sync-title">
                 <h2 id="sync-title" className="section-surface__title">
-                    설정 동기화
+                    {t("설정 동기화")}
                 </h2>
                 <p className="page-description">
-                    취향 설정(테마·강조색·메모·기본 모드·입력 방식)만 수동으로
-                    업로드/다운로드합니다. 글자 크기는 기기별 설정이라
-                    동기화하지 않습니다.
+                    {t(
+                        "취향 설정(테마·강조색·메모·기본 모드·입력 방식)만 수동으로 업로드/다운로드합니다. 글자 크기는 기기별 설정이라 동기화하지 않습니다.",
+                    )}
                 </p>
                 <div className="settings-actions">
                     <button
@@ -454,7 +511,9 @@ export function SettingsPage() {
                         onClick={handleUpload}
                         disabled={busy !== null}
                     >
-                        {busy === "upload" ? "업로드 중..." : "서버에 업로드"}
+                        {busy === "upload"
+                            ? t("업로드 중...")
+                            : t("서버에 업로드")}
                     </button>
                     <button
                         type="button"
@@ -462,8 +521,8 @@ export function SettingsPage() {
                         disabled={busy !== null}
                     >
                         {busy === "download"
-                            ? "다운로드 중..."
-                            : "서버에서 다운로드"}
+                            ? t("다운로드 중...")
+                            : t("서버에서 다운로드")}
                     </button>
                 </div>
             </section>
@@ -473,14 +532,15 @@ export function SettingsPage() {
                 aria-labelledby="account-title"
             >
                 <h2 id="account-title" className="section-surface__title">
-                    계정 및 데이터
+                    {t("계정 및 데이터")}
                 </h2>
                 {user?.email ? (
                     <p className="account-email">{user.email}</p>
                 ) : null}
                 <p className="page-description">
-                    계정 삭제는 모든 기록을 영구적으로 삭제하며 되돌릴 수
-                    없습니다.
+                    {t(
+                        "계정 삭제는 모든 기록을 영구적으로 삭제하며 되돌릴 수 없습니다.",
+                    )}
                 </p>
                 <div className="settings-actions">
                     <button
@@ -489,8 +549,8 @@ export function SettingsPage() {
                         disabled={busy !== null}
                     >
                         {busy === "export"
-                            ? "내보내는 중..."
-                            : "계정 데이터 내보내기"}
+                            ? t("내보내는 중...")
+                            : t("계정 데이터 내보내기")}
                     </button>
                     <button
                         type="button"
@@ -498,11 +558,11 @@ export function SettingsPage() {
                         disabled={busy !== null}
                     >
                         {busy === "revoke"
-                            ? "처리 중..."
-                            : "모든 기기 로그아웃"}
+                            ? t("처리 중...")
+                            : t("모든 기기 로그아웃")}
                     </button>
                     <button type="button" onClick={() => signOut()}>
-                        로그아웃
+                        {t("로그아웃")}
                     </button>
                     <button
                         type="button"
@@ -510,58 +570,62 @@ export function SettingsPage() {
                         onClick={handleDelete}
                         disabled={busy !== null}
                     >
-                        {busy === "delete" ? "삭제 중..." : "계정 삭제"}
+                        {busy === "delete" ? t("삭제 중...") : t("계정 삭제")}
                     </button>
                 </div>
             </section>
 
             <section className="section-surface" aria-labelledby="reset-title">
                 <h2 id="reset-title" className="section-surface__title">
-                    설정 초기화
+                    {t("설정 초기화")}
                 </h2>
                 <p className="page-description">
-                    앱 설정만 기본값으로 되돌립니다. 경기 기록과 계정은 변경되지
-                    않습니다.
+                    {t(
+                        "앱 설정만 기본값으로 되돌립니다. 경기 기록과 계정은 변경되지 않습니다.",
+                    )}
                 </p>
                 <button
                     type="button"
                     onClick={handleReset}
                     disabled={busy !== null}
                 >
-                    설정 초기화
+                    {t("설정 초기화")}
                 </button>
             </section>
 
             <section className="section-surface" aria-labelledby="legal-title">
                 <h2 id="legal-title" className="section-surface__title">
-                    서비스 정보 및 법률 정책
+                    {t("서비스 정보 및 법률 정책")}
                 </h2>
                 <UnofficialNotice />
                 <p
                     className="page-description"
                     data-testid="settings-gpl-notice"
                 >
-                    MDLogger는 GPL-3.0-or-later 라이선스로 배포되는 오픈소스
-                    소프트웨어입니다.
+                    {t(
+                        "MDLogger는 GPL-3.0-or-later 라이선스로 배포되는 오픈소스 소프트웨어입니다.",
+                    )}
                 </p>
                 <div className="settings-actions">
                     <Link to="/privacy" className="settings-link-button">
-                        개인정보 처리방침
+                        {t("개인정보 처리방침")}
                     </Link>
                     <Link to="/terms" className="settings-link-button">
-                        서비스 이용약관
+                        {t("서비스 이용약관")}
                     </Link>
                     <a
                         href="/third-party-notices.txt"
                         className="settings-link-button"
                     >
-                        오픈소스 라이선스
+                        {t("오픈소스 라이선스")}
                     </a>
                     <GitHubLink />
                 </div>
             </section>
 
-            <p className="build-version">웹 버전: {CLIENT_VERSION}</p>
+            <p className="build-version">
+                {t("웹 버전: {version}", { version: CLIENT_VERSION })}
+            </p>
         </section>
     );
 }
@@ -595,3 +659,4 @@ function ToggleRow({
         </div>
     );
 }
+

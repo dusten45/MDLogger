@@ -13,6 +13,7 @@ import { SettingsContext, type SettingsContextValue } from "./context";
 import {
     DEFAULT_SETTINGS,
     LocalStorageSettingsStore,
+    parseUiLanguage,
     type SettingsStore,
     type WebSettings,
 } from "./webSettings";
@@ -35,6 +36,14 @@ export function SettingsProvider({
             fontScale: settings.font_scale,
         });
     }, [settings.theme_mode, settings.accent_color, settings.font_scale]);
+
+    useEffect(() => {
+        if (typeof document !== "undefined") {
+            document.documentElement.lang = parseUiLanguage(
+                settings.ui_language,
+            );
+        }
+    }, [settings.ui_language]);
 
     // 시스템 테마(OS 다크 모드) 전환을 즉시 반영한다 (로드맵 20장 "시스템 전환").
     useEffect(() => {

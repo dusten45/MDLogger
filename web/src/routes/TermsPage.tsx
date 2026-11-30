@@ -1,12 +1,14 @@
 import { Link } from "react-router-dom";
+import { useI18n } from "../i18n/useI18n";
 import "./legal.css";
 
 export function TermsPage() {
+    const { t } = useI18n();
     return (
         <div className="legal-page">
             <header className="legal-header">
                 <Link to="/" className="legal-nav-back">
-                    ← 서비스로 돌아가기
+                    {t("← 서비스로 돌아가기")}
                 </Link>
                 <h1 className="legal-title">서비스 이용약관</h1>
                 <p className="legal-meta">기존 시행일: 2026년 8월 22일 · 문구 정비일: 2026년 10월 26일</p>
@@ -97,8 +99,8 @@ export function TermsPage() {
                 </section>
 
                 <footer className="legal-footer-links">
-                    <Link to="/privacy">개인정보 처리방침 보기</Link>
-                    <Link to="/">홈으로</Link>
+                    <Link to="/privacy">{t("개인정보 처리방침 보기")}</Link>
+                    <Link to="/">{t("홈으로")}</Link>
                 </footer>
             </main>
         </div>

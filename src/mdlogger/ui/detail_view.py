@@ -5,6 +5,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
 
+from ..i18n import tr_text
 from .detail_form import DetailForm
 from .theme import scaled, set_style_property
 from .widgets import ResultSelect
@@ -22,10 +23,10 @@ class DetailView(QWidget):
         root.setSpacing(scaled(8))
 
         # 상단 배너 (클릭 = 입력 취소, 메인 화면 복귀). secondary 버튼.
-        self._banner = QPushButton("전적 입력 취소")
+        self._banner = QPushButton(tr_text("전적 입력 취소"))
         self._banner.setCursor(Qt.CursorShape.PointingHandCursor)
         self._banner.setMinimumHeight(scaled(36))
-        self._banner.setAccessibleName("전적 입력 취소")
+        self._banner.setAccessibleName(tr_text("전적 입력 취소"))
         self._banner.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         set_style_property(self._banner, "role", "secondary")
         self._banner.clicked.connect(self.back_requested)
@@ -41,7 +42,7 @@ class DetailView(QWidget):
         root.addWidget(self.form)
 
         # 오류 상태줄 (theme의 danger tone)
-        self._status = QLabel("승/패를 선택하세요")
+        self._status = QLabel(tr_text("승/패를 선택하세요"))
         self._status.setWordWrap(True)
         set_style_property(self._status, "tone", "danger")
         root.addWidget(self._status)
@@ -53,7 +54,7 @@ class DetailView(QWidget):
         root.addStretch(1)
 
         # 확인
-        self._confirm = QPushButton("확인")
+        self._confirm = QPushButton(tr_text("확인"))
         self._confirm.setCursor(Qt.CursorShape.PointingHandCursor)
         self._confirm.setDefault(True)
         self._confirm.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -80,11 +81,13 @@ class DetailView(QWidget):
     def _on_confirm(self) -> None:
         result = self._result_select.value()
         if result is None:
-            self._status.setText("승/패를 선택하세요")
+            self._status.setText(tr_text("승/패를 선택하세요"))
             return
         values = self.form.values()
         if values is None:
-            self._status.setText(self.form.validation_error() or "입력값을 확인하세요")
+            self._status.setText(
+                self.form.validation_error() or tr_text("입력값을 확인하세요")
+            )
             return
         values["result"] = result
         self._status.clear()

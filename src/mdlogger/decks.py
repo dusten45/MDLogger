@@ -11,9 +11,17 @@ import json
 import os
 from pathlib import Path
 
+from .i18n import (
+    DeckTranslation,
+    bundled_deck_translations,
+    deck_display_name,
+    deck_search_terms,
+    resolve_deck_input,
+)
 from .paths import DECKS_PATH, secure_data_file
 
 OTHER = "기타"
+PRIVATE = "비공개"
 
 # 최초 시드: "기타" 하나만. 실제 덱은 사용자가 decks.json 을 직접 채운다.
 DEFAULT_DECKS = [OTHER]
@@ -21,6 +29,20 @@ DEFAULT_DECKS = [OTHER]
 # 배포 빌드에 번들된 기본 덱 목록(하드닝 N-4). 사용자 decks.json이 없을 때
 # 첫 실행 시드로 사용해 목록이 ["기타"] 하나로 남지 않게 한다.
 _BUNDLED_CATALOG_RESOURCE = ("mdlogger", "data", "decks.json")
+
+__all__ = [
+    "DEFAULT_DECKS",
+    "DeckTranslation",
+    "OTHER",
+    "PRIVATE",
+    "bundled_catalog",
+    "bundled_deck_translations",
+    "deck_display_name",
+    "deck_search_terms",
+    "load_decks",
+    "resolve_deck_input",
+    "save_decks",
+]
 
 
 def _dedup(items: list[str]) -> list[str]:

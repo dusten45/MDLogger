@@ -25,8 +25,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..enums import STANDING_KINDS
+from ..enums import standing_kinds_for_language
 from ..game_service import GameService
+from ..i18n import tr_text
 from .theme import METRICS, scaled, set_style_property
 
 
@@ -52,7 +53,7 @@ class _ModeEditDialog(QDialog):
         parent: QWidget | None = None,
     ):
         super().__init__(parent)
-        self.setWindowTitle("모드 편집" if mode_id else "모드 추가")
+        self.setWindowTitle(tr_text("모드 편집") if mode_id else tr_text("모드 추가"))
         self.setMinimumWidth(scaled(360))
 
         layout = QVBoxLayout(self)
@@ -62,35 +63,35 @@ class _ModeEditDialog(QDialog):
         form.setSpacing(METRICS.space_2)
 
         self._id = QLineEdit(mode_id or "")
-        self._id.setPlaceholderText("예: dc-cup-2026-08")
+        self._id.setPlaceholderText(tr_text("예: dc-cup-2026-08"))
         self._id.setEnabled(mode_id is None)  # id는 생성 시에만
-        form.addRow("모드 id", self._id)
+        form.addRow(tr_text("모드 id"), self._id)
 
         self._kind = QComboBox()
-        for value, label in STANDING_KINDS:
+        for value, label in standing_kinds_for_language():
             self._kind.addItem(label or value, value)
         index = self._kind.findData(standing_kind)
         if index >= 0:
             self._kind.setCurrentIndex(index)
-        form.addRow("종류", self._kind)
+        form.addRow(tr_text("종류"), self._kind)
 
         self._display = QLineEdit(display_name)
-        self._display.setPlaceholderText("예: 26.08 DC컵")
-        form.addRow("표시명", self._display)
+        self._display.setPlaceholderText(tr_text("예: 26.08 DC컵"))
+        form.addRow(tr_text("표시명"), self._display)
 
         self._context = QLineEdit(play_context_id or "")
-        self._context.setPlaceholderText("예: dc_cup_2026_08")
-        form.addRow("문맥 id", self._context)
+        self._context.setPlaceholderText(tr_text("예: dc_cup_2026_08"))
+        form.addRow(tr_text("문맥 id"), self._context)
 
         self._season = QLineEdit(season_label or "")
-        self._season.setPlaceholderText("예: 26.08")
-        form.addRow("시즌 표기", self._season)
+        self._season.setPlaceholderText(tr_text("예: 26.08"))
+        form.addRow(tr_text("시즌 표기"), self._season)
 
         self._sort = QLineEdit(str(sort_order))
-        self._sort.setPlaceholderText("정렬 순서")
-        form.addRow("정렬 순서", self._sort)
+        self._sort.setPlaceholderText(tr_text("정렬 순서"))
+        form.addRow(tr_text("정렬 순서"), self._sort)
 
-        self._active = QCheckBox("활성 (기록 추가 가능)")
+        self._active = QCheckBox(tr_text("활성 (기록 추가 가능)"))
         self._active.setChecked(is_active)
         form.addRow("", self._active)
 
@@ -105,7 +106,7 @@ class _ModeEditDialog(QDialog):
             | QDialogButtonBox.StandardButton.Cancel
         )
         save_btn = buttons.button(QDialogButtonBox.StandardButton.Save)
-        save_btn.setText("저장")
+        save_btn.setText(tr_text("저장"))
         set_style_property(save_btn, "role", "primary")
         buttons.accepted.connect(self._on_save)
         buttons.rejected.connect(self.reject)
@@ -115,12 +116,12 @@ class _ModeEditDialog(QDialog):
         mode_id = self._id.text().strip()
         display = self._display.text().strip()
         if not mode_id or not display:
-            self._status.setText("모드 id와 표시명은 필수입니다.")
+            self._status.setText(tr_text("모드 id와 표시명은 필수입니다."))
             return
         try:
             sort_order = int(self._sort.text().strip() or "0")
         except ValueError:
-            self._status.setText("정렬 순서는 정수여야 합니다.")
+            self._status.setText(tr_text("정렬 순서는 정수여야 합니다."))
             return
         self._result = {
             "id": mode_id,
@@ -143,7 +144,7 @@ class ModeManagerDialog(QDialog):
     def __init__(self, games: GameService, parent: QWidget | None = None):
         super().__init__(parent)
         self._games = games
-        self.setWindowTitle("모드 관리 (개발자)")
+        self.setWindowTitle(tr_text("모드 관리 (개발자)"))
         self.resize(scaled(640), scaled(420))
 
         layout = QVBoxLayout(self)
@@ -151,7 +152,14 @@ class ModeManagerDialog(QDialog):
 
         self._table = QTableWidget(0, 6)
         self._table.setHorizontalHeaderLabels(
-            ["id", "종류", "표시명", "문맥", "시즌", "활성"]
+            [
+                "id",
+                tr_text("종류"),
+                tr_text("표시명"),
+                tr_text("문맥"),
+                tr_text("시즌"),
+                tr_text("활성"),
+            ]
         )
         self._table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self._table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
@@ -161,11 +169,11 @@ class ModeManagerDialog(QDialog):
         layout.addWidget(self._table)
 
         buttons = QHBoxLayout()
-        add_btn = QPushButton("추가")
-        edit_btn = QPushButton("편집")
-        deactivate_btn = QPushButton("활성/비활성 전환")
-        delete_btn = QPushButton("삭제")
-        close_btn = QPushButton("닫기")
+        add_btn = QPushButton(tr_text("추가"))
+        edit_btn = QPushButton(tr_text("편집"))
+        deactivate_btn = QPushButton(tr_text("활성/비활성 전환"))
+        delete_btn = QPushButton(tr_text("삭제"))
+        close_btn = QPushButton(tr_text("닫기"))
         for btn in (add_btn, edit_btn, deactivate_btn, delete_btn):
             set_style_property(btn, "role", "secondary")
         set_style_property(delete_btn, "role", "danger")
@@ -193,7 +201,9 @@ class ModeManagerDialog(QDialog):
             self._table.setItem(i, 2, _cell(str(m["display_name"])))
             self._table.setItem(i, 3, _cell(str(m["play_context_id"] or "")))
             self._table.setItem(i, 4, _cell(str(m["season_label"] or "")))
-            self._table.setItem(i, 5, _cell("활성" if m["is_active"] else "비활성"))
+            self._table.setItem(
+                i, 5, _cell(tr_text("활성") if m["is_active"] else tr_text("비활성"))
+            )
 
     def _selected_mode_id(self) -> str | None:
         row = self._table.currentRow()
@@ -210,7 +220,9 @@ class ModeManagerDialog(QDialog):
             self._games.insert_play_mode(dlg.result_data())
         except Exception as exc:  # noqa: BLE001
             QMessageBox.critical(
-                self, "모드 추가 실패", f"모드를 추가하지 못했습니다.\n\n{exc}"
+                self,
+                tr_text("모드 추가 실패"),
+                tr_text("모드를 추가하지 못했습니다.\n\n{exc}", exc=exc),
             )
             return
         self._refresh()
@@ -218,7 +230,9 @@ class ModeManagerDialog(QDialog):
     def _edit(self) -> None:
         mode_id = self._selected_mode_id()
         if mode_id is None:
-            QMessageBox.information(self, "편집", "편집할 모드를 먼저 선택하세요.")
+            QMessageBox.information(
+                self, tr_text("편집"), tr_text("편집할 모드를 먼저 선택하세요.")
+            )
             return
         row = self._games.get_play_mode(mode_id)
         if row is None:
@@ -240,7 +254,9 @@ class ModeManagerDialog(QDialog):
             self._games.update_play_mode(mode_id, data)
         except Exception as exc:  # noqa: BLE001
             QMessageBox.critical(
-                self, "모드 편집 실패", f"모드를 편집하지 못했습니다.\n\n{exc}"
+                self,
+                tr_text("모드 편집 실패"),
+                tr_text("모드를 편집하지 못했습니다.\n\n{exc}", exc=exc),
             )
             return
         self._refresh()
@@ -248,7 +264,9 @@ class ModeManagerDialog(QDialog):
     def _toggle_active(self) -> None:
         mode_id = self._selected_mode_id()
         if mode_id is None:
-            QMessageBox.information(self, "전환", "전환할 모드를 먼저 선택하세요.")
+            QMessageBox.information(
+                self, tr_text("전환"), tr_text("전환할 모드를 먼저 선택하세요.")
+            )
             return
         row = self._games.get_play_mode(mode_id)
         if row is None:
@@ -269,12 +287,17 @@ class ModeManagerDialog(QDialog):
     def _delete(self) -> None:
         mode_id = self._selected_mode_id()
         if mode_id is None:
-            QMessageBox.information(self, "삭제", "삭제할 모드를 먼저 선택하세요.")
+            QMessageBox.information(
+                self, tr_text("삭제"), tr_text("삭제할 모드를 먼저 선택하세요.")
+            )
             return
         reply = QMessageBox.question(
             self,
-            "모드 삭제",
-            f"모드 '{mode_id}'를 삭제할까요?\n(기존 기록 보존을 위해 비활성화를 권장합니다.)",
+            tr_text("모드 삭제"),
+            tr_text(
+                "모드 '{mode_id}'를 삭제할까요?\n(기존 기록 보존을 위해 비활성화를 권장합니다.)",
+                mode_id=mode_id,
+            ),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -283,7 +306,9 @@ class ModeManagerDialog(QDialog):
                 self._games.delete_play_mode(mode_id)
             except Exception as exc:  # noqa: BLE001
                 QMessageBox.critical(
-                    self, "모드 삭제 실패", f"모드를 삭제하지 못했습니다.\n\n{exc}"
+                    self,
+                    tr_text("모드 삭제 실패"),
+                    tr_text("모드를 삭제하지 못했습니다.\n\n{exc}", exc=exc),
                 )
                 return
             self._refresh()

@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..i18n import tr_text
 from ..portable import PortableArchiveError, import_portable_archive
 from .theme import scaled
 
@@ -37,7 +38,7 @@ class PortableImportDialog(QDialog):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        self.setWindowTitle("휴대용 아카이브 가져오기")
+        self.setWindowTitle(tr_text("휴대용 아카이브 가져오기"))
         self.setModal(True)
         self.setMinimumWidth(scaled(440))
         self._target_db_path = Path(target_db_path)
@@ -48,21 +49,23 @@ class PortableImportDialog(QDialog):
         layout.setContentsMargins(scaled(24), scaled(24), scaled(24), scaled(24))
         layout.setSpacing(scaled(12))
 
-        title = QLabel("가져올 휴대용 아카이브 선택")
+        title = QLabel(tr_text("가져올 휴대용 아카이브 선택"))
         title.setProperty("role", "title")
         layout.addWidget(title)
 
         hint = QLabel(
-            "휴대용 아카이브(.mdlogger-export) 폴더를 선택하면 "
-            "현재 프로필 DB로 가져옵니다."
+            tr_text(
+                "휴대용 아카이브(.mdlogger-export) 폴더를 선택하면 "
+                "현재 프로필 DB로 가져옵니다."
+            )
         )
         hint.setWordWrap(True)
         hint.setProperty("tone", "muted")
         layout.addWidget(hint)
 
         self._path_edit = QLineEdit()
-        self._path_edit.setPlaceholderText("아카이브 폴더 경로")
-        browse = QPushButton("찾아보기")
+        self._path_edit.setPlaceholderText(tr_text("아카이브 폴더 경로"))
+        browse = QPushButton(tr_text("찾아보기"))
         browse.setProperty("role", "secondary")
         browse.clicked.connect(self._browse)
         row = QHBoxLayout()
@@ -73,9 +76,9 @@ class PortableImportDialog(QDialog):
 
         buttons = QHBoxLayout()
         buttons.setSpacing(scaled(8))
-        cancel = QPushButton("취소")
+        cancel = QPushButton(tr_text("취소"))
         cancel.clicked.connect(self.reject)
-        import_btn = QPushButton("가져오기")
+        import_btn = QPushButton(tr_text("가져오기"))
         import_btn.setProperty("role", "primary")
         import_btn.clicked.connect(self._import)
         buttons.addStretch(1)
@@ -85,7 +88,7 @@ class PortableImportDialog(QDialog):
         import_btn.setFocus()
 
     def _browse(self) -> None:
-        path = QFileDialog.getExistingDirectory(self, "아카이브 폴더 선택")
+        path = QFileDialog.getExistingDirectory(self, tr_text("아카이브 폴더 선택"))
         if path:
             self._path_edit.setText(path)
 
@@ -94,8 +97,8 @@ class PortableImportDialog(QDialog):
         if not raw:
             QMessageBox.warning(
                 self,
-                "경로 필요",
-                "휴대용 아카이브 폴더를 선택하세요.",
+                tr_text("경로 필요"),
+                tr_text("휴대용 아카이브 폴더를 선택하세요."),
                 QMessageBox.StandardButton.Ok,
             )
             return
@@ -105,16 +108,16 @@ class PortableImportDialog(QDialog):
         except PortableArchiveError as exc:
             QMessageBox.critical(
                 self,
-                "가져오기 실패",
-                f"아카이브를 가져올 수 없습니다.\n\n{exc}",
+                tr_text("가져오기 실패"),
+                tr_text("아카이브를 가져올 수 없습니다.\n\n{exc}", exc=exc),
                 QMessageBox.StandardButton.Ok,
             )
             return
         except Exception as exc:  # noqa: BLE001 - 가져오기 실패를 사용자에게 안내
             QMessageBox.critical(
                 self,
-                "가져오기 실패",
-                f"아카이브를 가져올 수 없습니다.\n\n{exc}",
+                tr_text("가져오기 실패"),
+                tr_text("아카이브를 가져올 수 없습니다.\n\n{exc}", exc=exc),
                 QMessageBox.StandardButton.Ok,
             )
             return
@@ -122,14 +125,15 @@ class PortableImportDialog(QDialog):
         self.already_imported = result.already_imported
         self.imported_count = result.imported_count
         if result.already_imported:
-            message = "이미 가져온 아카이브입니다."
+            message = tr_text("이미 가져온 아카이브입니다.")
         else:
-            message = (
-                f"가져온 기록: {result.imported_count}개\n"
-                f"건너뛴 기록: {result.skipped_count}개\n"
-                f"실패한 기록: {result.failed_count}개"
+            message = tr_text(
+                "가져온 기록: {imported}개\n건너뛴 기록: {skipped}개\n실패한 기록: {failed}개",
+                imported=result.imported_count,
+                skipped=result.skipped_count,
+                failed=result.failed_count,
             )
         QMessageBox.information(
-            self, "가져오기 완료", message, QMessageBox.StandardButton.Ok
+            self, tr_text("가져오기 완료"), message, QMessageBox.StandardButton.Ok
         )
         self.accept()

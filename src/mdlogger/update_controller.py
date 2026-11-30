@@ -14,6 +14,7 @@ from PySide6.QtCore import QObject, QTimer, Signal, Slot
 from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 from shiboken6 import isValid
 
+from .i18n import tr_text
 from .ui.update_dialog import UpdateDialog
 
 if TYPE_CHECKING:
@@ -95,9 +96,11 @@ class UpdateController(QObject):
             if manual:
                 QMessageBox.information(
                     self._parent_window(),
-                    "수동 업데이트",
-                    "자동 업데이트는 설치된 Windows 앱에서만 지원합니다. "
-                    "Linux에서는 새 설치 파일을 받아 수동으로 업데이트해 주세요.",
+                    tr_text("수동 업데이트"),
+                    tr_text(
+                        "자동 업데이트는 설치된 Windows 앱에서만 지원합니다. "
+                        "Linux에서는 새 설치 파일을 받아 수동으로 업데이트해 주세요."
+                    ),
                 )
             return
         if self._busy or (self._dialog is not None and self._dialog.isVisible()):
@@ -148,7 +151,9 @@ class UpdateController(QObject):
         try:
             self._cancel_job()
         except Exception:
-            message += "\n업데이트 준비 취소를 확인하지 못했습니다. 다시 시도해 주세요."
+            message += "\n" + tr_text(
+                "업데이트 준비 취소를 확인하지 못했습니다. 다시 시도해 주세요."
+            )
         self._release_handoff()
         if not self._closed and self._dialog is not None:
             self._dialog.set_error(message)
@@ -211,11 +216,13 @@ class UpdateController(QObject):
             if stage == "launch":
                 # 실행기가 한 번 사용한 디렉터리는 새 인계 작업에 재사용하지 않는다.
                 self._downloaded = None
-            message = f"업데이트를 완료하지 못했습니다.\n{error}"
+            message = tr_text("업데이트를 완료하지 못했습니다.\n{error}", error=error)
             if stage == "check":
                 if self._manual:
                     QMessageBox.warning(
-                        self._parent_window(), "업데이트 확인 실패", message
+                        self._parent_window(),
+                        tr_text("업데이트 확인 실패"),
+                        message,
                     )
             else:
                 self._fail_handoff(message)
@@ -224,7 +231,9 @@ class UpdateController(QObject):
             if result is None:
                 if self._manual:
                     QMessageBox.information(
-                        self._parent_window(), "업데이트", "최신 버전을 사용 중입니다."
+                        self._parent_window(),
+                        tr_text("업데이트"),
+                        tr_text("최신 버전을 사용 중입니다."),
                     )
                 return
             self._plan = result
@@ -238,18 +247,24 @@ class UpdateController(QObject):
         elif stage == "pause":
             if not self._handoff_valid():
                 self._fail_handoff(
-                    "입력이나 프로필 상태가 변경되어 업데이트 준비를 취소했습니다."
+                    tr_text(
+                        "입력이나 프로필 상태가 변경되어 업데이트 준비를 취소했습니다."
+                    )
                 )
                 return
             if result is not True:
                 self._fail_handoff(
-                    "진행 중인 작업을 아직 종료하지 못했습니다. "
-                    "잠시 후 다시 시도해 주세요."
+                    tr_text(
+                        "진행 중인 작업을 아직 종료하지 못했습니다. "
+                        "잠시 후 다시 시도해 주세요."
+                    )
                 )
                 return
             downloaded = self._downloaded
             if downloaded is None:
-                self._fail_handoff("업데이트 설치 파일을 다시 내려받아 주세요.")
+                self._fail_handoff(
+                    tr_text("업데이트 설치 파일을 다시 내려받아 주세요.")
+                )
                 return
             self._run(
                 "launch",
@@ -258,7 +273,9 @@ class UpdateController(QObject):
         elif stage == "launch":
             if not self._handoff_valid():
                 self._fail_handoff(
-                    "입력이나 프로필 상태가 변경되어 업데이트 준비를 취소했습니다."
+                    tr_text(
+                        "입력이나 프로필 상태가 변경되어 업데이트 준비를 취소했습니다."
+                    )
                 )
                 return
             try:
@@ -267,7 +284,12 @@ class UpdateController(QObject):
                     self._handoff_committed = True
                     self._job = None
             except Exception as failure:
-                self._fail_handoff(f"업데이트 설치를 승인하지 못했습니다.\n{failure}")
+                self._fail_handoff(
+                    tr_text(
+                        "업데이트 설치를 승인하지 못했습니다.\n{failure}",
+                        failure=failure,
+                    )
+                )
                 return
             assert self._dialog is not None
             self._dialog.finish_handoff()
@@ -324,7 +346,9 @@ class UpdateController(QObject):
             self._cancel_job()
         except Exception:
             self._dialog.set_error(
-                "이전 업데이트 준비를 취소하지 못했습니다. 잠시 후 다시 시도해 주세요."
+                tr_text(
+                    "이전 업데이트 준비를 취소하지 못했습니다. 잠시 후 다시 시도해 주세요."
+                )
             )
             return
         self._generation += 1
@@ -353,8 +377,10 @@ class UpdateController(QObject):
             return
         if not self._ready_to_install() or not self._begin_handoff():
             dialog.set_error(
-                "입력 중인 전적이나 열린 편집 창을 먼저 정리해 주세요. "
-                "다운로드한 설치 파일은 보존됩니다."
+                tr_text(
+                    "입력 중인 전적이나 열린 편집 창을 먼저 정리해 주세요. "
+                    "다운로드한 설치 파일은 보존됩니다."
+                )
             )
             return
         self._handoff_started = True

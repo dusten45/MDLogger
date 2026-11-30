@@ -20,6 +20,7 @@ from .game_service import GameService
 from .game_sync.coordinator import SyncCoordinator
 from .game_sync.engine import SyncEngine
 from .game_sync.modes import GameModesClient
+from .i18n import install_translators, tr_text
 from .paths import DATA_DIR
 from .profile_router import CONSENT_VERSION, ProfileRouter
 from .profiles import ProfileManager
@@ -51,7 +52,9 @@ def main() -> None:
     app.setApplicationName("MDLogger")
     if not acquire_application_mutex():
         QMessageBox.information(
-            None, "MDLogger 실행 중", "이미 실행 중이거나 업데이트가 진행 중입니다."
+            None,
+            tr_text("MDLogger 실행 중"),
+            tr_text("이미 실행 중이거나 업데이트가 진행 중입니다."),
         )
         return
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -60,18 +63,19 @@ def main() -> None:
     if not instance_lock.tryLock(0):
         QMessageBox.information(
             None,
-            "MDLogger 실행 중",
-            "이 데이터 폴더를 사용하는 앱이 이미 실행 중입니다.",
+            tr_text("MDLogger 실행 중"),
+            tr_text("이 데이터 폴더를 사용하는 앱이 이미 실행 중입니다."),
         )
         return
     _app_icon = application_icon()
     if _app_icon is not None:
         app.setWindowIcon(_app_icon)  # 모든 창의 타이틀바·태스크바 아이콘
 
-    # 설정을 창 생성 전에 로드해 테마·강조색·UI 크기를 먼저 적용한다(spec §6.4).
+    # 설정을 창 생성 전에 로드해 언어·테마·강조색·UI 크기를 먼저 적용한다(spec §6.4).
     settings_repo = SettingsRepository()
     settings = settings_repo.load()
     settings_warning = settings_repo.load_warning
+    install_translators(app, settings.ui_language)
     _theme_controller = apply_theme(
         app,
         mode=settings.theme_mode,
@@ -192,7 +196,9 @@ def main() -> None:
             QTimer.singleShot(
                 0,
                 lambda: QMessageBox.warning(
-                    QApplication.activeWindow(), "기본 설정으로 복구", settings_warning
+                    QApplication.activeWindow(),
+                    tr_text("기본 설정으로 복구"),
+                    tr_text(settings_warning),
                 ),
             )
         QTimer.singleShot(1500, updates.check_for_updates)
