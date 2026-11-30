@@ -67,10 +67,35 @@ class LocalizationTests(unittest.TestCase):
                         extract_placeholders(entry[language]),
                         extract_placeholders(source),
                     )
-        self.assertEqual(set(bundled_catalog() or []), set(bundled_deck_translations()))
+
+    def test_bundled_deck_labels_resolve_with_legacy_keys_present(self) -> None:
+        candidates = bundled_catalog() or []
+        translations = bundled_deck_translations()
+        self.assertTrue(candidates)
+        self.assertLessEqual(set(candidates), translations.keys())
+        # 원격·로컬 목록을 병합한 사용자에게는 구형 키도 선택 후보에 남는다.
+        merged = list(dict.fromkeys([*candidates, *translations]))
+        for key in merged:
+            for language in ("en", "ja"):
+                with self.subTest(deck=key, language=language):
+                    label = deck_display_name(key, language)
+                    self.assertTrue(label.strip())
+                    self.assertNotRegex(label, "[가-힣]")
+                    self.assertEqual(resolve_deck_input(label, merged, language), key)
 
     def test_community_deck_names_resolve_to_existing_keys(self) -> None:
-        candidates = ["킬러튠", "엘펜튠", "천년 사안", "스네이크아이", "낙인드테"]
+        candidates = [
+            "킬러튠",
+            "엘펜튠",
+            "천년 사안",
+            "스네이크아이",
+            "낙인드테",
+            "백아",
+            "하얀 숲",
+            "팬혐맬",
+            "팬텀나이츠",
+            "맬리스",
+        ]
         for key, en, ja, alias in (
             ("킬러튠", "Kewl Tune", "キラーチューン", "Killer Tune"),
             (
@@ -86,6 +111,13 @@ class LocalizationTests(unittest.TestCase):
                 "千スネ",
             ),
             ("낙인드테", "Branded Dracotail", "烙印ドラゴンテイル", "烙印ドラテ"),
+            ("백아", "Winter Raven", "白鴉", "White Crow"),
+            (
+                "팬혐맬",
+                "Phantom Knights Radiant Typhoon Maliss",
+                "幻影騎士団＋絢嵐＋M∀LICE",
+                "絢嵐マリス",
+            ),
         ):
             with self.subTest(deck=key):
                 self.assertEqual(deck_display_name(key, "en"), en)

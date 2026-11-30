@@ -73,6 +73,9 @@ test("community deck names and aliases keep the original Korean keys", async () 
         ["엘펜튠", "Elfnote Kewl Tune", "エルフェンノーツキラーチューン", "エルフーン"],
         ["천년 사안", "Millennium Fiendsmith Snake-Eye", "千年スネークアイ", "千スネ"],
         ["낙인드테", "Branded Dracotail", "烙印ドラゴンテイル", "烙印ドラテ"],
+        ["백아", "Winter Raven", "白鴉", "White Crow"],
+        ["크라운클랜", "Clown Crew", "道化の一座", "クラウンクラン"],
+        ["팬혐맬", "Phantom Knights Radiant Typhoon Maliss", "幻影騎士団＋絢嵐＋M∀LICE", "絢嵐マリス"],
     ]) {
         assert.equal(formatDeckName(key, "ko"), key);
         assert.equal(formatDeckName(key, "en"), en);

@@ -251,6 +251,381 @@
       "ja": "HERO",
       "aliases": ["엘리멘틀 히어로", "Elemental HERO", "데스티니 히어로"]
     },
+    "GMX": {
+      "en": "GMX",
+      "ja": "GMX",
+      "aliases": ["Genomix", "ジェノミクス"]
+    },
+    "K9 크리스트론": {
+      "en": "K9 Crystron",
+      "ja": "K９クリストロン",
+      "aliases": ["Crystron K9", "K9クリストロン"]
+    },
+    "K9술사": {
+      "en": "K9 Pendulum Magician",
+      "ja": "K９魔術師",
+      "aliases": ["K9 마술사", "K9魔術師"]
+    },
+    "P.U.N.K": {
+      "en": "P.U.N.K.",
+      "ja": "P.U.N.K.",
+      "aliases": ["PUNK", "パンク"]
+    },
+    "감옥신": {
+      "en": "Power Patron",
+      "ja": "獄神",
+      "aliases": []
+    },
+    "감옥신 아르스마그나": {
+      "en": "Ars Magna Power Patron",
+      "ja": "獄神＋アルス＝マグナ",
+      "aliases": ["Power Patron Ars Magna", "獄神アルスマグナ"]
+    },
+    "감옥신 아르스마그나 아르토메기아": {
+      "en": "Power Patron Ars Magna Artmage",
+      "ja": "アルトメギア＋獄神＋アルス＝マグナ",
+      "aliases": ["Ars Magna Power Patron Artmage"]
+    },
+    "감옥신 아르토메기아": {
+      "en": "Power Patron Artmage",
+      "ja": "獄神＋アルトメギア",
+      "aliases": []
+    },
+    "감옥신 엘펜노츠": {
+      "en": "Power Patron Elfnote",
+      "ja": "獄神エルフェンノーツ",
+      "aliases": []
+    },
+    "고티스": {
+      "en": "Ghoti",
+      "ja": "ゴーティス",
+      "aliases": []
+    },
+    "공아단": {
+      "en": "Fur Hire",
+      "ja": "空牙団",
+      "aliases": []
+    },
+    "낙인 드래곤테일": {
+      "en": "Dracotail Branded",
+      "ja": "烙印＋ドラゴンテイル",
+      "aliases": ["Branded Dracotail", "烙印ドラテ", "烙印ドラゴンテイル"]
+    },
+    "낙인 블리츠크리크": {
+      "en": "Branded Blitzclique",
+      "ja": "烙印＋ブリッツクリーク",
+      "aliases": ["烙印ブリッツクリーク"]
+    },
+    "데먼스미스 삼환마": {
+      "en": "Sacred Beast Fiendsmith",
+      "ja": "デモンスミス三幻魔",
+      "aliases": ["Fiendsmith Sacred Beasts"]
+    },
+    "데먼스미스 스네이크아이": {
+      "en": "Fiendsmith Snake-Eye",
+      "ja": "デモンスミススネークアイ",
+      "aliases": ["Snake-Eye Fiendsmith"]
+    },
+    "데먼스미스 야미": {
+      "en": "Yummy Fiendsmith",
+      "ja": "ヤミー×デモンスミス",
+      "aliases": ["Fiendsmith Yummy", "デモンスミスヤミー", "スミスヤミー"]
+    },
+    "데먼스미스 언체인드": {
+      "en": "Fiendsmith Unchained",
+      "ja": "デモンスミス破械",
+      "aliases": []
+    },
+    "도레미코드": {
+      "en": "Solfachord",
+      "ja": "ドレミコード",
+      "aliases": []
+    },
+    "둠즈": {
+      "en": "DoomZ",
+      "ja": "ドゥームズ",
+      "aliases": ["終刻竜機"]
+    },
+    "드래곤 링크": {
+      "en": "Dragon Link",
+      "ja": "ドラゴンリンク",
+      "aliases": ["D-Link", "ドラリン"]
+    },
+    "레이즈문": {
+      "en": "Raise Moon",
+      "ja": "レイズ・ムーン",
+      "aliases": ["레이즈 문", "レイズムーン"]
+    },
+    "령수": {
+      "en": "Ritual Beast",
+      "ja": "霊獣",
+      "aliases": ["Ritual Beasts"]
+    },
+    "리빙데드": {
+      "en": "Call of the Haunted",
+      "ja": "リビングデッドの呼び声",
+      "aliases": ["Pumpking: Call of the Haunted", "リビングデッド", "リビデ"]
+    },
+    "리인제룸": {
+      "en": "Reindsurm",
+      "ja": "リインゼルム",
+      "aliases": ["Reinzwurm"]
+    },
+    "리인제룸 라이제올": {
+      "en": "Ryzeal Reindsurm",
+      "ja": "リインゼルムライゼオル",
+      "aliases": []
+    },
+    "마그넷 아다마시아": {
+      "en": "Adamancipator Magnet Warrior",
+      "ja": "磁石の戦士＋アダマシア",
+      "aliases": ["Magnet Warrior Adamancipator", "マグネット・ウォリアー＋アダマシア"]
+    },
+    "마기스토스 페어리테일": {
+      "en": "Magistus Fairy Tail",
+      "ja": "妖精伝姫マギストス",
+      "aliases": ["マギストスフェアリーテイル"]
+    },
+    "마탄환": {
+      "en": "Magical Musket",
+      "ja": "魔弾",
+      "aliases": ["Magical Musketeer"]
+    },
+    "미츠루기 백아": {
+      "en": "Mitsurugi Winter Raven",
+      "ja": "巳剣＋白鴉",
+      "aliases": ["巳剣白鴉"]
+    },
+    "미츠루기 야미": {
+      "en": "Mitsurugi Yummy",
+      "ja": "巳剣ヤミー",
+      "aliases": ["Yummy Mitsurugi", "ミツルギヤミー"]
+    },
+    "미츠루기 엘펜노츠": {
+      "en": "Elfnote Mitsurugi",
+      "ja": "巳剣エルフェンノーツ",
+      "aliases": []
+    },
+    "바렛": {
+      "en": "Rokket",
+      "ja": "ヴァレット",
+      "aliases": []
+    },
+    "백아": {
+      "en": "Winter Raven",
+      "ja": "白鴉",
+      "aliases": ["White Crow", "はくあ"]
+    },
+    "백아 사안": {
+      "en": "Winter Raven Snake-Eye",
+      "ja": "白鴉スネークアイ",
+      "aliases": ["Snake-Eye White Crow"]
+    },
+    "백아 흰숲": {
+      "en": "Winter Raven White Forest",
+      "ja": "白鴉白き森",
+      "aliases": ["백아 하얀 숲"]
+    },
+    "백아슈트라": {
+      "en": "Winter Raven Ashtra",
+      "ja": "白鴉アシュトラ",
+      "aliases": ["백아 아슈트라", "アシュトラ白鴉"]
+    },
+    "블랙 매지션": {
+      "en": "Dark Magician",
+      "ja": "ブラック・マジシャン",
+      "aliases": ["블매", "ブラマジ"]
+    },
+    "블리츠제올": {
+      "en": "Ryzeal Blitzclique",
+      "ja": "ブリッツクリークライゼオル",
+      "aliases": ["Blitzclique Ryzeal", "Blitz Ryz", "ブリッツライゼオル"]
+    },
+    "블리츠크리크": {
+      "en": "Blitzclique",
+      "ja": "ブリッツクリーク",
+      "aliases": ["Blitzkrieg"]
+    },
+    "블매 위치크래프트": {
+      "en": "Dark Magician Witchcrafter",
+      "ja": "ブラック・マジシャン＋ウィッチクラフト",
+      "aliases": ["블랙 매지션 위치크래프트", "ブラマジウィッチクラフト"]
+    },
+    "비포스 비틀트루퍼 리인제룸": {
+      "en": "Battlewasp Beetrooper Reindsurm",
+      "ja": "B・F＋ビートルーパー＋リインゼルム",
+      "aliases": ["B・Fリインゼルム"]
+    },
+    "빛과 어둠의 의식": {
+      "en": "Light and Darkness Ritual",
+      "ja": "光と闇の儀式",
+      "aliases": ["빛둠", "빛어의", "ROLAD"]
+    },
+    "빛둠 낙인": {
+      "en": "Branded Light and Darkness Ritual",
+      "ja": "光と闇の儀式＋烙印",
+      "aliases": []
+    },
+    "빛둠 낙인드테": {
+      "en": "Light and Darkness Ritual Dracotail Branded",
+      "ja": "烙印＋ドラゴンテイル＋光と闇の儀式",
+      "aliases": ["ROLAD Branded Dracotail"]
+    },
+    "빛둠 아르스마그나": {
+      "en": "Ars Magna Light and Darkness Ritual",
+      "ja": "光と闇の儀式＋アルス＝マグナ",
+      "aliases": ["光と闇の儀式×アルスマグナ"]
+    },
+    "삼환마": {
+      "en": "Sacred Beast",
+      "ja": "三幻魔",
+      "aliases": ["Sacred Beasts"]
+    },
+    "세네트": {
+      "en": "Zenet",
+      "ja": "セネト",
+      "aliases": ["Senet"]
+    },
+    "소환수": {
+      "en": "Invoked",
+      "ja": "召喚獣",
+      "aliases": []
+    },
+    "소환수 페어리테일": {
+      "en": "Invoked Fairy Tail",
+      "ja": "妖精伝姫召喚獣",
+      "aliases": []
+    },
+    "시간의 흑마술사": {
+      "en": "Dark Time Wizard",
+      "ja": "時の黒魔術師",
+      "aliases": []
+    },
+    "아르스마그나": {
+      "en": "Ars Magna",
+      "ja": "アルス＝マグナ",
+      "aliases": ["Ars = Magna", "アルスマグナ"]
+    },
+    "아르스마그나 둠즈": {
+      "en": "Ars Magna DoomZ",
+      "ja": "アルス＝マグナドゥームズ",
+      "aliases": []
+    },
+    "아르스마그나 엘펜노츠": {
+      "en": "Ars Magna Elfnote",
+      "ja": "アルス＝マグナエルフェンノーツ",
+      "aliases": []
+    },
+    "아르토메기아": {
+      "en": "Artmage",
+      "ja": "アルトメギア",
+      "aliases": []
+    },
+    "아슈트라": {
+      "en": "Ashtra",
+      "ja": "アシュトラ",
+      "aliases": ["剣鬼"]
+    },
+    "야미 도레미": {
+      "en": "Yummy Solfachord",
+      "ja": "ドレミコードヤミー",
+      "aliases": ["Solfachord Yummy", "ドレミヤミー"]
+    },
+    "열차": {
+      "en": "Train",
+      "ja": "列車",
+      "aliases": ["Trains", "Railway"]
+    },
+    "열차 FTK": {
+      "en": "Train FTK",
+      "ja": "列車FTK",
+      "aliases": ["列車先攻ワンキル"]
+    },
+    "오르페골 팬나": {
+      "en": "Phantom Knights Orcust",
+      "ja": "幻影オルフェゴール",
+      "aliases": ["오르페골 팬텀나이츠", "Orcust Phantom Knights"]
+    },
+    "위치크래프트": {
+      "en": "Witchcrafter",
+      "ja": "ウィッチクラフト",
+      "aliases": []
+    },
+    "육화": {
+      "en": "Rikka",
+      "ja": "六花",
+      "aliases": []
+    },
+    "이해△": {
+      "en": "Trirealm Rift",
+      "ja": "異解△",
+      "aliases": ["イカイ"]
+    },
+    "참기": {
+      "en": "Mathmech",
+      "ja": "斬機",
+      "aliases": []
+    },
+    "천년 스네이크아이": {
+      "en": "Millennium Snake-Eye",
+      "ja": "千スネ",
+      "aliases": ["Millennium Snake-Eyes", "千年スネークアイ"]
+    },
+    "초량": {
+      "en": "Super Quant",
+      "ja": "超量",
+      "aliases": []
+    },
+    "커튼 야미": {
+      "en": "Dark Magician Yummy",
+      "ja": "カーテンヤミー",
+      "aliases": ["DM Yummy", "Dark Magical Curtain", "黒魔導のカーテン"]
+    },
+    "크라운클랜": {
+      "en": "Clown Crew",
+      "ja": "道化の一座",
+      "aliases": ["Clown Clan", "クラウンクラン"]
+    },
+    "테라나이트": {
+      "en": "tellarknight",
+      "ja": "テラナイト",
+      "aliases": []
+    },
+    "툰": {
+      "en": "Toon",
+      "ja": "トゥーン",
+      "aliases": []
+    },
+    "트라브 야미": {
+      "en": "Tri-Brigade Yummy",
+      "ja": "ヤミー鉄獣戦線",
+      "aliases": ["Yummy Tri-Brigade", "鉄獣ヤミー"]
+    },
+    "팬텀나이츠": {
+      "en": "The Phantom Knights",
+      "ja": "幻影騎士団",
+      "aliases": ["팬나", "Phantom Knights", "ファントムナイツ"]
+    },
+    "팬혐맬": {
+      "en": "Phantom Knights Radiant Typhoon Maliss",
+      "ja": "幻影騎士団＋絢嵐＋M∀LICE",
+      "aliases": ["팬나 현람 맬리스", "絢嵐マリス"]
+    },
+    "페어리테일": {
+      "en": "Fairy Tail",
+      "ja": "妖精伝姫",
+      "aliases": ["フェアリーテイル"]
+    },
+    "해피 아마조네스": {
+      "en": "Harpie Amazoness",
+      "ja": "ハーピィ＋アマゾネス",
+      "aliases": ["ハーピィアマゾネス"]
+    },
+    "황금궤 페어리테일": {
+      "en": "Shining Sarcophagus Fairy Tail",
+      "ja": "黄金櫃型妖精伝姫",
+      "aliases": ["光の黄金櫃"]
+    },
     "기타": {
       "en": "Other",
       "ja": "その他",
