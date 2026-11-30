@@ -1,12 +1,14 @@
 // 랭크 모드 상태 입력 (데스크톱 `_RankPanel`과 동일, spec §5.2).
 // 경기 전 프리필 + 빠른 변동(변동 없음/승급/강등) + 직접 선택.
 
+import { applyRankQuick, type RankValue } from "../../games/formModel";
 import {
   RANK_DIVISION_MAX,
   RANK_DIVISION_MIN,
   RANK_TIERS,
 } from "../../games/rank";
-import { applyRankQuick, type RankValue } from "../../games/formModel";
+import { rankTierLabel } from "../../i18n/messages";
+import { useI18n } from "../../i18n/useI18n";
 
 export interface RankPanelProps {
   before: RankValue | null;
@@ -24,6 +26,8 @@ export function RankPanel({
   onBeforeChange,
   onAfterChange,
 }: RankPanelProps) {
+  const { language, t } = useI18n();
+
   function applyQuick(action: "same" | "up" | "down") {
     const next = applyRankQuick(before, action);
     if (next !== null) {
@@ -34,9 +38,9 @@ export function RankPanel({
   return (
     <div className="stack">
       <div className="field-row">
-        <span className="field__label">경기 전</span>
+        <span className="field__label">{t("경기 전")}</span>
         <select
-          aria-label="경기 전 티어"
+          aria-label={t("경기 전 티어")}
           value={before?.tier ?? DEFAULT_TIER}
           onChange={(event) =>
             onBeforeChange({
@@ -47,12 +51,12 @@ export function RankPanel({
         >
           {RANK_TIERS.map((tier) => (
             <option key={tier.value} value={tier.value}>
-              {tier.label}
+              {rankTierLabel(tier.value, language)}
             </option>
           ))}
         </select>
         <select
-          aria-label="경기 전 단계"
+          aria-label={t("경기 전 단계")}
           value={before?.division ?? DEFAULT_DIVISION}
           onChange={(event) =>
             onBeforeChange({
@@ -65,34 +69,34 @@ export function RankPanel({
         </select>
       </div>
 
-      <div className="segmented" role="group" aria-label="빠른 변동">
+      <div className="segmented" role="group" aria-label={t("빠른 변동")}>
         <button
           type="button"
           className="segmented__button"
           onClick={() => applyQuick("same")}
         >
-          변동 없음
+          {t("변동 없음")}
         </button>
         <button
           type="button"
           className="segmented__button"
           onClick={() => applyQuick("up")}
         >
-          한 단계 승급
+          {t("한 단계 승급")}
         </button>
         <button
           type="button"
           className="segmented__button"
           onClick={() => applyQuick("down")}
         >
-          한 단계 강등
+          {t("한 단계 강등")}
         </button>
       </div>
 
       <div className="field-row">
-        <span className="field__label">경기 후</span>
+        <span className="field__label">{t("경기 후")}</span>
         <select
-          aria-label="경기 후 티어"
+          aria-label={t("경기 후 티어")}
           value={after?.tier ?? DEFAULT_TIER}
           onChange={(event) =>
             onAfterChange({
@@ -103,12 +107,12 @@ export function RankPanel({
         >
           {RANK_TIERS.map((tier) => (
             <option key={tier.value} value={tier.value}>
-              {tier.label}
+              {rankTierLabel(tier.value, language)}
             </option>
           ))}
         </select>
         <select
-          aria-label="경기 후 단계"
+          aria-label={t("경기 후 단계")}
           value={after?.division ?? DEFAULT_DIVISION}
           onChange={(event) =>
             onAfterChange({
@@ -139,3 +143,4 @@ function divisionOptions() {
   }
   return options;
 }
+

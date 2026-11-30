@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/useAuth";
 import { fetchDecks } from "../decks/deckCatalog";
+import { classifyOperationError, formatOperationError, type OperationError } from "../i18n/errors";
+import { translateMessage } from "../i18n/messages";
 import { useSettings } from "../settings/useSettings";
 import {
     createGame, deleteGame, getRecordState, prepareCreate, GameConflictError,
@@ -12,10 +14,8 @@ import { listGameModes } from "./modes";
 import { RANK_DIVISION_MIN, RANK_TIERS } from "./rank";
 import type { GameMode } from "./types";
 
-interface Message {
-    kind: "error" | "success";
-    text: string;
-}
+type Message = { kind: "error" | "success"; text: string }
+    | { kind: "error"; failure: OperationError };
 
 export function useRecordController() {
     const { isSessionCurrent } = useAuth();
@@ -115,7 +115,7 @@ export function useRecordController() {
 
     function selectMode(modeId: string) {
         if (!record || pending.current || submitting.current || !ready || modeId === form.mode?.id) return;
-        if (hasTypedStanding(form) && !window.confirm("모드를 바꾸면 입력한 점수/레이팅 값이 초기화됩니다. 계속할까요?")) return;
+        if (hasTypedStanding(form) && !window.confirm(translateMessage("모드를 바꾸면 입력한 점수/레이팅 값이 초기화됩니다. 계속할까요?", settingsRef.current.ui_language))) return;
         const mode = modes.find((candidate) => candidate.id === modeId) ?? null;
         const next = applyMode(form, mode, record, settings, false);
         setForm(next);
@@ -155,9 +155,7 @@ export function useRecordController() {
                 }
                 setMessage({
                     kind: "error",
-                    text: pending.current
-                        ? "저장 결과를 확인하지 못했습니다. 같은 요청으로 다시 확인하세요. 확인 전 페이지를 닫지 마세요."
-                        : error instanceof Error ? error.message : "기록 저장에 실패했습니다.",
+                    failure: classifyOperationError(pending.current ? "confirmGameSave" : "createGame", error),
                 });
                 return;
             }
@@ -211,7 +209,7 @@ export function useRecordController() {
             if (!isActive()) return;
             setReady(false);
             setLastGame(null);
-            setMessage({ kind: "error", text: error instanceof Error ? error.message : "마지막 기록 취소에 실패했습니다." });
+            setMessage({ kind: "error", failure: classifyOperationError("undoGame", error) });
         } finally {
             submitting.current = false;
             if (isActive()) setSaving(false);
@@ -228,7 +226,7 @@ export function useRecordController() {
 
     async function handleRefresh() {
         if (!isActive() || submitting.current || pending.current) return;
-        if (dirty && !window.confirm("최신 기준값을 불러오면 상태 입력이 초기화됩니다. 계속할까요?")) return;
+        if (dirty && !window.confirm(translateMessage("최신 기준값을 불러오면 상태 입력이 초기화됩니다. 계속할까요?", settingsRef.current.ui_language))) return;
         if (modes.length === 0) { open(); return; }
         setReady(false);
         try {
@@ -241,9 +239,16 @@ export function useRecordController() {
         }
     }
 
+    const localizedMessage = message ? {
+        kind: message.kind,
+        text: "failure" in message
+            ? formatOperationError(message.failure, settings.ui_language)
+            : translateMessage(message.text, settings.ui_language),
+    } : null;
+
     return {
         modes, decks, record, lastGame, ready, attempt, form, setForm,
-        saving, message, loading, open, selectMode, handleSave, handleUndo, handleRefresh,
+        saving, message: localizedMessage, loading, open, selectMode, handleSave, handleUndo, handleRefresh,
     };
 }
 

@@ -37,7 +37,22 @@ PREFERENCE_KEYS = (
     "score_input_mode",
 )
 # 기기 특성 설정. 어떤 경로로도 직렬화·전송하지 않는다(클라이언트/서버 하드 차단).
-DEVICE_KEYS = ("ui_scale", "low_spec_mode", "reduce_motion")
+DEVICE_KEYS = ("ui_scale", "low_spec_mode", "reduce_motion", "ui_language")
+
+
+class UiLanguage(StrEnum):
+    """지원 표시 언어 코드 (국제화 계획 §1, §4)."""
+
+    KO = "ko"
+    EN = "en"
+    JA = "ja"
+
+
+UI_LANGUAGE_OPTIONS: list[tuple[str, str]] = [
+    (UiLanguage.KO.value, "한국어"),
+    (UiLanguage.EN.value, "English"),
+    (UiLanguage.JA.value, "日本語"),
+]
 
 
 class AccentPreset(StrEnum):
@@ -76,6 +91,7 @@ class AppSettings:
     reduce_motion: ReduceMotion = ReduceMotion.SYSTEM
     memo_enabled: bool = True
     score_input_mode: ScoreInputMode = ScoreInputMode.DELTA
+    ui_language: UiLanguage = UiLanguage.KO
 
     def to_dict(self) -> dict[str, Any]:
         """버전 있는 JSON 직렬화 형식으로 변환한다(spec §3.1)."""
@@ -88,6 +104,7 @@ class AppSettings:
             "reduce_motion": self.reduce_motion.value,
             "memo_enabled": self.memo_enabled,
             "score_input_mode": self.score_input_mode.value,
+            "ui_language": self.ui_language.value,
         }
 
     @classmethod
@@ -101,6 +118,7 @@ class AppSettings:
             reduce_motion=_parse_reduce_motion(data.get("reduce_motion")),
             memo_enabled=_parse_bool(data.get("memo_enabled"), True),
             score_input_mode=_parse_score_input_mode(data.get("score_input_mode")),
+            ui_language=_parse_ui_language(data.get("ui_language")),
         )
 
 
@@ -145,6 +163,15 @@ def _parse_score_input_mode(value: Any) -> ScoreInputMode:
         except ValueError:
             pass
     return ScoreInputMode.DELTA
+
+
+def _parse_ui_language(value: Any) -> UiLanguage:
+    if isinstance(value, str):
+        try:
+            return UiLanguage(value)
+        except ValueError:
+            pass
+    return UiLanguage.KO
 
 
 def _parse_bool(value: Any, default: bool) -> bool:

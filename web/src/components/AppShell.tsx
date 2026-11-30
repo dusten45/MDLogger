@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
+import { useI18n } from "../i18n/useI18n";
 import { OfflineBanner } from "./OfflineBanner";
 import { ReloadPrompt } from "./ReloadPrompt";
 import "./AppShell.css";
@@ -12,6 +13,7 @@ const NAV_ITEMS = [
 ];
 
 export function AppShell() {
+  const { t } = useI18n();
   return (
     <div className="app-shell">
       <OfflineBanner />
@@ -19,7 +21,7 @@ export function AppShell() {
         <Outlet />
       </main>
       <ReloadPrompt />
-      <nav className="app-nav" aria-label="주요 내비게이션">
+      <nav className="app-nav" aria-label={t("주요 내비게이션")}>
         {NAV_ITEMS.map((item) => (
           <NavLink
             key={item.to}
@@ -29,10 +31,11 @@ export function AppShell() {
               isActive ? "nav-item nav-item--active" : "nav-item"
             }
           >
-            {item.label}
+            {t(item.label)}
           </NavLink>
         ))}
       </nav>
     </div>
   );
 }
+

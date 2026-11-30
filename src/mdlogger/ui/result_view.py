@@ -22,6 +22,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QEnterEvent, QResizeEvent
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from ..i18n import mode_display_name, tr_text
 from .icons import load_icon
 from .theme import METRICS, FontRole, font_for_role, scaled, set_style_property
 from .widgets import SingleSelect
@@ -117,7 +118,9 @@ class _RecordButton(QWidget):
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
-        self._button = _ResultButton("전적 입력", "primary", "전적 입력", self)
+        self._button = _ResultButton(
+            tr_text("전적 입력"), "primary", tr_text("전적 입력"), self
+        )
         self._button.clicked.connect(self.record_requested)
 
     def set_enabled(self, enabled: bool) -> None:
@@ -170,17 +173,17 @@ class ResultView(QWidget):
         # 낮은 우선순위의 계정/동기화 상태 (맨 위 텍스트) + 톱니바퀴 설정 버튼
         account_row = QHBoxLayout()
         account_row.setSpacing(scaled(8))
-        self._account_status = QLabel("게스트 · 로컬 저장")
+        self._account_status = QLabel(tr_text("게스트 · 로컬 저장"))
         set_style_property(self._account_status, "tone", "muted")
         self._account_status.setWordWrap(True)
-        settings_button = QPushButton("설정")
+        settings_button = QPushButton(tr_text("설정"))
         settings_icon = load_icon("settings")
         if settings_icon is not None:
             settings_button.setIcon(settings_icon)
             settings_button.setIconSize(QSize(METRICS.icon_small, METRICS.icon_small))
         settings_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        settings_button.setAccessibleName("설정")
-        settings_button.setToolTip("설정")
+        settings_button.setAccessibleName(tr_text("설정"))
+        settings_button.setToolTip(tr_text("설정"))
         settings_button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         set_style_property(settings_button, "role", "ghost")
         settings_button.clicked.connect(self.settings_requested)
@@ -190,7 +193,7 @@ class ResultView(QWidget):
 
         # 오늘 전적: 맨 위 텍스트와 안내문 사이의 정확히 중앙에 배치
         root.addStretch(1)
-        self._today = QLabel("오늘 전적  0승 0패")
+        self._today = QLabel(tr_text("오늘 전적  0승 0패"))
         self._today.setAlignment(Qt.AlignmentFlag.AlignCenter)
         set_style_property(self._today, "role", "title")
         self._today.setFont(font_for_role(self._today.font(), FontRole.TITLE))
@@ -206,7 +209,7 @@ class ResultView(QWidget):
 
         # 모드 선택기 (전적 입력보다 낮은 시각적 우선순위, spec §6.1)
         self._mode_select = SingleSelect([])
-        self._mode_select.setAccessibleName("기록할 경기 모드 선택")
+        self._mode_select.setAccessibleName(tr_text("기록할 경기 모드 선택"))
         self._mode_select.changed.connect(self.mode_changed)
         self._mode_select_index = root.count()
         root.insertWidget(self._mode_select_index, self._mode_select)
@@ -219,7 +222,7 @@ class ResultView(QWidget):
         # 하단: 되돌리기 / 통계
         bottom = QHBoxLayout()
         bottom.setSpacing(scaled(8))
-        self._undo = QPushButton("마지막 기록 취소")
+        self._undo = QPushButton(tr_text("마지막 기록 취소"))
         undo_icon = load_icon("undo")
         if undo_icon is not None:
             self._undo.setIcon(undo_icon)
@@ -229,7 +232,7 @@ class ResultView(QWidget):
         self._undo.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self._undo.setEnabled(False)
         self._undo.clicked.connect(self.undo_requested)
-        stats_btn = QPushButton("통계 / 기록")
+        stats_btn = QPushButton(tr_text("통계 / 기록"))
         stats_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         stats_btn.setMinimumHeight(scaled(36))
         stats_btn.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -243,10 +246,12 @@ class ResultView(QWidget):
 
     def set_modes(self, modes) -> None:
         """활성 모드 목록을 선택기로 설정한다 (spec §6.1, A3)."""
-        options = [(mode["id"], mode["display_name"]) for mode in modes]
+        options = [
+            (mode["id"], mode_display_name(mode["display_name"])) for mode in modes
+        ]
         old = self._mode_select
         self._mode_select = SingleSelect(options)
-        self._mode_select.setAccessibleName("기록할 경기 모드 선택")
+        self._mode_select.setAccessibleName(tr_text("기록할 경기 모드 선택"))
         self._mode_select.changed.connect(self.mode_changed)
         self._root_layout.replaceWidget(old, self._mode_select)
         old.deleteLater()
@@ -260,9 +265,13 @@ class ResultView(QWidget):
 
     def set_today_record(self, wins: int, losses: int) -> None:
         total = wins + losses
-        text = f"오늘  {wins}승 {losses}패"
+        text = tr_text("오늘  {wins}승 {losses}패", wins=wins, losses=losses)
         if total:
-            text += f"  ·  {total}전  승률 {wins / total * 100:.0f}%"
+            text += tr_text(
+                "  ·  {total}전  승률 {winrate:.0f}%",
+                total=total,
+                winrate=wins / total * 100,
+            )
         self._today.setText(text)
 
     def set_mode_status(self, text: str) -> None:

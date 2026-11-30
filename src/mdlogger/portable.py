@@ -35,6 +35,7 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from enum import Enum, auto
 from pathlib import Path
 
 from . import __version__, db
@@ -89,11 +90,31 @@ PORTABLE_RECORD_FIELDS = (
 )
 
 
+class PortableArchiveErrorKind(Enum):
+    INVALID_CONTENT = auto()
+    INVALID_FOLDER = auto()
+    UNSUPPORTED_VERSION = auto()
+    TOO_LARGE = auto()
+    CHECKSUM = auto()
+    READ = auto()
+    WRITE = auto()
+    ALREADY_EXISTS = auto()
+
+
 class PortableArchiveError(RuntimeError):
     """휴대용 아카이브 내보내기/가져오기를 완료하지 못했을 때 발생한다.
 
     손상·변조·과대 혹은 지원하지 않는 아카이브는 이 예외로 거부된다.
     """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        kind: PortableArchiveErrorKind = PortableArchiveErrorKind.INVALID_CONTENT,
+    ) -> None:
+        super().__init__(message)
+        self.kind = kind
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,9 +141,8 @@ def _now_iso() -> str:
 
 def _record_dict(row) -> dict:
     """sqlite3.Row 또는 dict 에서 휴대용 필드만 추출한 정규화 dict."""
-    return {
-        field: row[field] for field in PORTABLE_RECORD_FIELDS if field in row.keys()
-    }
+    keys = set(row.keys())
+    return {field: row[field] for field in PORTABLE_RECORD_FIELDS if field in keys}
 
 
 # ---------------------------------------------------------------------------
@@ -144,9 +164,15 @@ def export_portable_archive(
     """
     archive_dir = Path(path)
     if archive_dir.exists() or archive_dir.is_symlink():
-        raise PortableArchiveError(f"아카이브가 이미 존재합니다: {archive_dir}")
+        raise PortableArchiveError(
+            f"아카이브가 이미 존재합니다: {archive_dir}",
+            kind=PortableArchiveErrorKind.ALREADY_EXISTS,
+        )
     if len(rows) > MAX_RECORD_COUNT:
-        raise PortableArchiveError("기록 수가 아카이브 한도를 초과합니다.")
+        raise PortableArchiveError(
+            "기록 수가 아카이브 한도를 초과합니다.",
+            kind=PortableArchiveErrorKind.TOO_LARGE,
+        )
     records = [_record_dict(row) for row in rows]
     seen: set[str] = set()
     for line_number, record in enumerate(records, 1):
@@ -186,7 +212,8 @@ def export_portable_archive(
                 total_bytes += len(encoded)
                 if total_bytes > MAX_RECORDS_BYTES:
                     raise PortableArchiveError(
-                        "records.ndjson의 크기가 한도를 초과합니다."
+                        "records.ndjson의 크기가 한도를 초과합니다.",
+                        kind=PortableArchiveErrorKind.TOO_LARGE,
                     )
                 file.write(encoded)
         (temporary / MANIFEST_FILENAME).write_text(
@@ -201,10 +228,18 @@ def export_portable_archive(
                 os.fsync(file.fileno())
         sync_directory(temporary)
         if archive_dir.exists() or archive_dir.is_symlink():
-            raise PortableArchiveError(f"아카이브가 이미 존재합니다: {archive_dir}")
+            raise PortableArchiveError(
+                f"아카이브가 이미 존재합니다: {archive_dir}",
+                kind=PortableArchiveErrorKind.ALREADY_EXISTS,
+            )
         temporary.rename(archive_dir)
         sync_directory(archive_dir.parent)
-    except (OSError, UnicodeError, ValueError) as error:
+    except OSError as error:
+        raise PortableArchiveError(
+            "아카이브 내보내기를 완료하지 못했습니다.",
+            kind=PortableArchiveErrorKind.WRITE,
+        ) from error
+    except ValueError as error:
         raise PortableArchiveError(
             "아카이브 내보내기를 완료하지 못했습니다."
         ) from error
@@ -321,20 +356,30 @@ def import_portable_archive(
 def _validate_archive_layout(archive_dir: Path) -> None:
     """아카이브 디렉터리가 예상 파일만 정확히 포함하는지(경로 검증) 확인한다."""
     if not archive_dir.is_dir() or archive_dir.is_symlink():
-        raise PortableArchiveError(f"Not a directory: {archive_dir}")
+        raise PortableArchiveError(
+            f"Not a directory: {archive_dir}",
+            kind=PortableArchiveErrorKind.INVALID_FOLDER,
+        )
     entries = list(archive_dir.iterdir())
     # 심볼릭 링크는 아카이브 밖 파일을 가리킬 수 있어 체크섬 우회/경로 탈출
     # 표면이 된다. 압축 풀기가 아닌 단일 디렉터리 구조이므로 링크는 항상 거부한다.
     if any(entry.is_symlink() for entry in entries):
-        raise PortableArchiveError("Symlink is not allowed in archive")
+        raise PortableArchiveError(
+            "Symlink is not allowed in archive",
+            kind=PortableArchiveErrorKind.INVALID_FOLDER,
+        )
     if any(not entry.is_file() for entry in entries):
-        raise PortableArchiveError("Unexpected subdirectory in archive")
+        raise PortableArchiveError(
+            "Unexpected subdirectory in archive",
+            kind=PortableArchiveErrorKind.INVALID_FOLDER,
+        )
     names = {entry.name for entry in entries}
     expected = {MANIFEST_FILENAME, RECORDS_FILENAME, CHECKSUMS_FILENAME}
     if names != expected:
         unexpected = sorted(names ^ expected)
         raise PortableArchiveError(
-            f"Unexpected files in archive: {', '.join(unexpected)}"
+            f"Unexpected files in archive: {', '.join(unexpected)}",
+            kind=PortableArchiveErrorKind.INVALID_FOLDER,
         )
 
 
@@ -351,9 +396,12 @@ def _read_archive(archive_dir: Path) -> tuple[dict, ProfileKind, list[dict], str
             with (archive_dir / name).open("rb") as file:
                 data = file.read(limit + 1)
             if len(data) > limit:
-                raise PortableArchiveError(f"{name}의 크기가 한도를 초과합니다.")
+                raise PortableArchiveError(
+                    f"{name}의 크기가 한도를 초과합니다.",
+                    kind=PortableArchiveErrorKind.TOO_LARGE,
+                )
             contents[name] = data
-        _verify_checksums(contents)
+        records_digest = _verify_checksums(contents)
         manifest = _json_object(contents[MANIFEST_FILENAME].decode("utf-8"))
         source_kind = _validate_manifest(manifest)
         records = _read_records(
@@ -361,13 +409,12 @@ def _read_archive(archive_dir: Path) -> tuple[dict, ProfileKind, list[dict], str
             manifest["record_count"],
             manifest["payload_version"],
         )
-        return (
-            manifest,
-            source_kind,
-            records,
-            hashlib.sha256(contents[RECORDS_FILENAME]).hexdigest(),
-        )
-    except (OSError, ValueError, RecursionError) as error:
+        return manifest, source_kind, records, records_digest
+    except OSError as error:
+        raise PortableArchiveError(
+            "아카이브를 읽을 수 없습니다.", kind=PortableArchiveErrorKind.READ
+        ) from error
+    except (ValueError, RecursionError) as error:
         raise PortableArchiveError(
             "아카이브를 읽을 수 없거나 JSON 형식이 올바르지 않습니다."
         ) from error
@@ -397,14 +444,16 @@ def _validate_manifest(manifest) -> ProfileKind:
     format_version = manifest.get("format_version")
     if type(format_version) is not int or format_version != PORTABLE_FORMAT_VERSION:
         raise PortableArchiveError(
-            f"Unsupported archive format_version: {format_version!r}"
+            f"Unsupported archive format_version: {format_version!r}",
+            kind=PortableArchiveErrorKind.UNSUPPORTED_VERSION,
         )
     # payload 계약 버전이 다르면(예: v1 score_after 아카이브) 필드가 조용히
     # 유실되지 않도록 거부한다(정책 B-a', 레거시 없음).
     payload_version = manifest.get("payload_version")
     if type(payload_version) is not int or payload_version != PAYLOAD_VERSION:
         raise PortableArchiveError(
-            f"Unsupported archive payload_version: {payload_version!r}"
+            f"Unsupported archive payload_version: {payload_version!r}",
+            kind=PortableArchiveErrorKind.UNSUPPORTED_VERSION,
         )
     archive_id = manifest.get("archive_id")
     if (
@@ -423,13 +472,14 @@ def _validate_manifest(manifest) -> ProfileKind:
         ) from error
 
     record_count = manifest.get("record_count")
-    if (
-        type(record_count) is not int
-        or record_count < 0
-        or record_count > MAX_RECORD_COUNT
-    ):
+    if type(record_count) is not int or record_count < 0:
         raise PortableArchiveError(
             f"manifest.json has invalid record_count: {record_count!r}"
+        )
+    if record_count > MAX_RECORD_COUNT:
+        raise PortableArchiveError(
+            f"manifest.json has invalid record_count: {record_count!r}",
+            kind=PortableArchiveErrorKind.TOO_LARGE,
         )
 
     if manifest.get("included_sections") != [INCLUDED_SECTION_GAMES]:
@@ -449,26 +499,44 @@ def _validate_manifest(manifest) -> ProfileKind:
     return source_kind
 
 
-def _verify_checksums(contents: dict[str, bytes]) -> None:
+def _verify_checksums(contents: dict[str, bytes]) -> str:
     digest_by_name: dict[str, str] = {}
-    for line in contents[CHECKSUMS_FILENAME].decode("ascii").splitlines():
+    try:
+        checksums = contents[CHECKSUMS_FILENAME].decode("ascii")
+    except UnicodeDecodeError as error:
+        raise PortableArchiveError(
+            "checksums.sha256 is malformed", kind=PortableArchiveErrorKind.CHECKSUM
+        ) from error
+    for line in checksums.splitlines():
         parts = line.split("  ", 1)
         if len(parts) != 2:
-            raise PortableArchiveError("checksums.sha256 is malformed")
+            raise PortableArchiveError(
+                "checksums.sha256 is malformed", kind=PortableArchiveErrorKind.CHECKSUM
+            )
         digest, name = parts
         if (
             name not in (MANIFEST_FILENAME, RECORDS_FILENAME)
             or name in digest_by_name
             or re.fullmatch(r"[0-9a-f]{64}", digest) is None
         ):
-            raise PortableArchiveError("체크섬 항목이 올바르지 않거나 중복됩니다.")
+            raise PortableArchiveError(
+                "체크섬 항목이 올바르지 않거나 중복됩니다.",
+                kind=PortableArchiveErrorKind.CHECKSUM,
+            )
         digest_by_name[name] = digest
     if set(digest_by_name) != {MANIFEST_FILENAME, RECORDS_FILENAME}:
-        raise PortableArchiveError("checksums.sha256 is missing entries")
+        raise PortableArchiveError(
+            "checksums.sha256 is missing entries",
+            kind=PortableArchiveErrorKind.CHECKSUM,
+        )
     for name in (MANIFEST_FILENAME, RECORDS_FILENAME):
         actual = hashlib.sha256(contents[name]).hexdigest()
         if actual != digest_by_name[name]:
-            raise PortableArchiveError(f"{name} checksum mismatch (tampered archive)")
+            raise PortableArchiveError(
+                f"{name} checksum mismatch (tampered archive)",
+                kind=PortableArchiveErrorKind.CHECKSUM,
+            )
+    return digest_by_name[RECORDS_FILENAME]
 
 
 def _read_records(data: bytes, expected_count: int, payload_version: int) -> list[dict]:
@@ -708,6 +776,7 @@ __all__ = [
     "PAYLOAD_VERSION",
     "PORTABLE_RECORD_FIELDS",
     "PortableArchiveError",
+    "PortableArchiveErrorKind",
     "PortableImportResult",
     "export_portable_archive",
     "import_portable_archive",

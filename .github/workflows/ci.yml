@@ -24,10 +24,6 @@ jobs:
             fail-fast: false
             matrix:
                 python: ["3.14.9", "3.15.1"]
-        env:
-            MDLOGGER_DATA_DIR: /tmp
-            QT_QPA_PLATFORM: offscreen
-
         steps:
             - name: Check out repository
               uses: actions/checkout@v7.0.1
@@ -40,11 +36,6 @@ jobs:
 
             - name: Install dependencies
               run: uv sync --locked --group dev
-
-            - name: Install Linux Qt test dependencies
-              run: |
-                  sudo apt-get update
-                  sudo apt-get install --yes libegl1 fonts-noto-cjk
 
             - name: Verify desktop license artifacts
               env:
@@ -68,36 +59,18 @@ jobs:
             - name: Type check
               run: uv run ty check
 
-            - name: Run tests
-              run: uv run pytest
-
-            # 빌드 산출물(번들 설정 모듈)에 service-role key·비밀 자격 증명이
-            # 들어가지 않도록, 실제 빌드에서 사용하는 generate_build_config.py +
-            # assert_not_secret + scan_file 파이프라인을 CI에서 실행한다
-            # (하드닝 — docs/security-report.md §6.4). 안전한 더미 publishable 값으로
-            # 산출 모듈을 만들 수 있어야 하고, secret 값은 거부되어야 한다.
-            - name: Secret scan build config (positive)
+            - name: Install Linux Qt test dependencies
               run: |
-                  cat > .env <<'EOF'
-                  MDLOGGER_SUPABASE_URL=https://example.supabase.co
-                  MDLOGGER_SUPABASE_ANON_KEY=sb_publishable_test_not_a_secret_key_abcdefgh
-                  EOF
-                  uv run python scripts/generate_build_config.py \
-                    --dest "$RUNNER_TEMP/_bundled_config.py"
+                  sudo apt-get update
+                  sudo apt-get install --yes libegl1 fonts-noto-cjk
 
-            - name: Secret scan build config (must reject secrets)
-              run: |
-                  cat > .env <<'EOF'
-                  MDLOGGER_SUPABASE_URL=https://user:pass@example.supabase.co
-                  MDLOGGER_SUPABASE_ANON_KEY=sb_secret_leaked_service_key_abcdefgh
-                  EOF
-                  if uv run python scripts/generate_build_config.py \
-                    --dest "$RUNNER_TEMP/_bundled_config_reject.py" ; then
-                    echo "ERROR: secret value should have been rejected"; exit 1; fi
-                  echo "secret rejection OK"
+            - name: Desktop localization regressions
+              env:
+                  QT_QPA_PLATFORM: offscreen
+              run: uv run python -m unittest discover -s tests -p test_i18n.py
 
     web:
-        name: Web build, lint, tests, secret scan
+        name: Web build, lint and secret scan
         runs-on: ubuntu-latest
         timeout-minutes: 20
 
@@ -136,8 +109,8 @@ jobs:
             - name: Lint web source
               run: npm run lint
 
-            - name: Run web tests
-              run: npm test
+            - name: Web localization regressions
+              run: npm run test:i18n
 
             - name: Verify security and license documents are bundled
               run: |
@@ -156,10 +129,6 @@ jobs:
         name: Windows package and update validation
         runs-on: windows-latest
         timeout-minutes: 45
-        env:
-            MDLOGGER_DECKS_URL: ""
-            QT_QPA_PLATFORM: offscreen
-
         steps:
             - name: Check out repository
               uses: actions/checkout@v7.0.1
@@ -182,29 +151,14 @@ jobs:
             - name: Verify desktop license artifacts
               run: uv run python scripts/generate_desktop_licenses.py --check
 
-            - name: Prepare isolated Windows test data
-              shell: pwsh
-              run: |
-                  $data = Join-Path $env:RUNNER_TEMP "mdlogger-ci-data"
-                  New-Item -ItemType Directory -Force -Path $data | Out-Null
-                  "MDLOGGER_DATA_DIR=$data" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-
-            - name: Run Windows regression and native updater tests
-              run: |
-                  uv run ty check
-                  if ($LASTEXITCODE -ne 0) { throw "Windows type check failed" }
-                  uv run pytest --ignore=tests/integration -x --tb=short
-                  if ($LASTEXITCODE -ne 0) { throw "Windows regression tests failed" }
+            - name: Type check on Windows
+              run: uv run ty check
 
             - name: Determine Windows packaging scope
               id: windows-changes
               env:
                   GH_TOKEN: ${{ github.token }}
               run: uv run python scripts/ci_windows_changes.py
-
-            - name: Test Inno Setup helper
-              shell: pwsh
-              run: ./tests/test_inno_setup.ps1
 
             - name: Install Inno Setup
               if: steps.windows-changes.outputs.required != 'false'

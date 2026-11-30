@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
+import { useI18n } from "../i18n/useI18n";
 import "./ReloadPrompt.css";
 
 const RELOAD_FALLBACK_TIMEOUT_MS = 1000;
@@ -15,6 +16,7 @@ export interface ReloadPromptProps {
 export function ReloadPrompt({
     reloadPage = defaultReloadPage,
 }: ReloadPromptProps = {}) {
+    const { t } = useI18n();
     const registrationRef = useRef<ServiceWorkerRegistration | undefined>(
         undefined,
     );
@@ -88,11 +90,11 @@ export function ReloadPrompt({
             className="reload-prompt"
             role="alert"
             aria-live="polite"
-            aria-label="앱 업데이트 알림"
+            aria-label={t("앱 업데이트 알림")}
         >
             <div className="reload-prompt__message">
-                <strong>새 버전이 배포되었습니다</strong>
-                <p>최신 기능과 변경 사항을 적용하려면 새로고침하세요.</p>
+                <strong>{t("새 버전이 배포되었습니다")}</strong>
+                <p>{t("최신 기능과 변경 사항을 적용하려면 새로고침하세요.")}</p>
             </div>
             <div className="reload-prompt__actions">
                 <button
@@ -100,16 +102,17 @@ export function ReloadPrompt({
                     className="reload-prompt__btn reload-prompt__btn--primary"
                     onClick={() => void handleRefresh()}
                 >
-                    새로고침
+                    {t("새로고침")}
                 </button>
                 <button
                     type="button"
                     className="reload-prompt__btn reload-prompt__btn--secondary"
                     onClick={handleClose}
                 >
-                    닫기
+                    {t("닫기")}
                 </button>
             </div>
         </aside>
     );
 }
+

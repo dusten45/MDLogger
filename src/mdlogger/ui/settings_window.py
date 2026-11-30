@@ -1,8 +1,8 @@
 """통합 설정 창 (계획 2, spec §6.1~§6.3).
 
 네 범주(화면 및 접근성/성능/기록/계정 및 데이터)를 왼쪽 목록 + 오른쪽 옵션의
-2열 구조로 제공한다. 설정 변경은 즉시 적용하고, 계정·동기화 작업은 기존
-``ProfileRouter``/``SessionManager``가 처리하도록 시그널로 위임한다. 이 창은
+2열 구조로 제공한다. 표시 언어와 UI 크기를 제외한 설정은 즉시 적용한다. 계정·동기화
+작업은 기존 ``ProfileRouter``/``SessionManager``에 시그널로 위임한다. 이 창은
 인증 토큰이나 raw DB connection을 직접 소유하지 않는다(spec §6.3).
 """
 
@@ -31,14 +31,17 @@ from PySide6.QtWidgets import (
 
 from .._version import __version__
 from ..app_settings import (
+    UI_LANGUAGE_OPTIONS,
     AccentPreset,
     AppSettings,
     ReduceMotion,
     ScoreInputMode,
     SettingsStore,
+    UiLanguage,
     effective_reduce_motion,
 )
 from ..game_service import GameService
+from ..i18n import mode_display_name, tr_text
 from ..paths import (
     PRIVACY_POLICY_URL,
     TERMS_OF_SERVICE_URL,
@@ -84,15 +87,32 @@ SCORE_INPUT_MODE_OPTIONS = [
 DEFAULT_MODE_LAST_USED_LABEL = "이전 모드 기억"
 
 
-def _default_mode_options(modes: list[Any]) -> list[tuple[str, str]]:
-    """예약된 이전 모드 항목과 중복되는 캐시 모드는 선택지에서 제외한다."""
-    options = [(DEFAULT_MODE_LAST_USED, DEFAULT_MODE_LAST_USED_LABEL)]
+def _localize_options(options: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    return [(key, tr_text(label)) for key, label in options]
+
+
+def _default_mode_options(
+    modes: list[Any],
+    *,
+    language: UiLanguage | str | None = None,
+) -> list[tuple[str, str]]:
+    """예약된 이전 모드 항목과 중복되는 캐시 모드는 선택지에서 제외한다.
+
+    한국어 원문(``DEFAULT_MODE_LAST_USED_LABEL``) 비교와 표시 번역을 분리하여
+    언어를 바꾸더라도 레거시 캐시 항목 중복 제거 동작을 그대로 유지한다.
+    """
+    translated_last_used = tr_text(DEFAULT_MODE_LAST_USED_LABEL, language=language)
+    options = [(DEFAULT_MODE_LAST_USED, translated_last_used)]
     for mode in modes:
         mode_id = str(mode["id"])
         label = str(mode["display_name"])
-        if mode_id == DEFAULT_MODE_LAST_USED or label == DEFAULT_MODE_LAST_USED_LABEL:
+        if (
+            mode_id == DEFAULT_MODE_LAST_USED
+            or label == DEFAULT_MODE_LAST_USED_LABEL
+            or label == translated_last_used
+        ):
             continue
-        options.append((mode_id, label))
+        options.append((mode_id, mode_display_name(label, language=language)))
     return options
 
 
@@ -139,7 +159,7 @@ class SettingsWindow(QDialog):
         self._settings = store.load()
         self._mode_settings = ModeSettings(games) if games is not None else None
 
-        self.setWindowTitle("설정")
+        self.setWindowTitle(tr_text("설정"))
         self.setMinimumSize(scaled(620), scaled(520))
         self.resize(scaled(680), scaled(620))
 
@@ -166,10 +186,13 @@ class SettingsWindow(QDialog):
         root.addLayout(body, 1)
 
         self._pages: list[tuple[str, QWidget]] = [
-            ("화면 및 접근성", self._build_appearance_page()),
-            ("성능", self._build_performance_page()),
-            ("기록", self._build_recording_page()),
-            ("계정 및 데이터", self._build_account_page(profile_name, status_text)),
+            (tr_text("화면 및 접근성"), self._build_appearance_page()),
+            (tr_text("성능"), self._build_performance_page()),
+            (tr_text("기록"), self._build_recording_page()),
+            (
+                tr_text("계정 및 데이터"),
+                self._build_account_page(profile_name, status_text),
+            ),
         ]
         for title, page in self._pages:
             item = QListWidgetItem(title)
@@ -177,23 +200,25 @@ class SettingsWindow(QDialog):
             self._stack.addWidget(page)
 
         footer = QHBoxLayout()
-        reset_btn = QPushButton("설정 초기화")
-        reset_btn.setAccessibleName("앱 설정을 기본값으로 되돌리기")
+        reset_btn = QPushButton(tr_text("설정 초기화"))
+        reset_btn.setAccessibleName(tr_text("앱 설정을 기본값으로 되돌리기"))
         reset_btn.clicked.connect(self._reset_settings)
         footer.addWidget(reset_btn)
 
-        app_reset_btn = QPushButton("앱 초기화")
+        app_reset_btn = QPushButton(tr_text("앱 초기화"))
         app_reset_btn.setProperty("role", "danger")
         app_reset_btn.setAccessibleName(
-            "설정과 이 기기에 저장된 모든 앱 데이터 삭제하기"
+            tr_text("설정과 이 기기에 저장된 모든 앱 데이터 삭제하기")
         )
         app_reset_btn.clicked.connect(self._request_application_reset)
         footer.addWidget(app_reset_btn)
-        update_btn = QPushButton(f"업데이트 확인 ({__version__})")
+        update_btn = QPushButton(
+            tr_text("업데이트 확인 ({version})", version=__version__)
+        )
         update_btn.clicked.connect(self.update_requested)
         footer.addWidget(update_btn)
         footer.addStretch(1)
-        close_btn = QPushButton("닫기")
+        close_btn = QPushButton(tr_text("닫기"))
         close_btn.setProperty("role", "primary")
         close_btn.clicked.connect(self.accept)
         footer.addWidget(close_btn)
@@ -208,21 +233,25 @@ class SettingsWindow(QDialog):
         layout = QVBoxLayout(page)
         layout.setSpacing(METRICS.space_3)
 
-        self._theme_select = SingleSelect(THEME_OPTIONS)
+        self._theme_select = SingleSelect(_localize_options(THEME_OPTIONS))
         self._theme_select.setValue(self._settings.theme_mode.value)
         self._theme_select.changed.connect(self._on_theme_changed)
         layout.addLayout(
             self._option(
-                "테마", "밝게/어둡게 또는 시스템 설정을 따릅니다.", self._theme_select
+                tr_text("테마"),
+                tr_text("밝게/어둡게 또는 시스템 설정을 따릅니다."),
+                self._theme_select,
             )
         )
 
-        self._accent_select = SingleSelect(ACCENT_OPTIONS)
+        self._accent_select = SingleSelect(_localize_options(ACCENT_OPTIONS))
         self._accent_select.setValue(self._settings.accent_color)
         self._accent_select.changed.connect(self._on_accent_changed)
         layout.addLayout(
             self._option(
-                "강조색", "버튼·선택 등에 쓰이는 강조 색상입니다.", self._accent_select
+                tr_text("강조색"),
+                tr_text("버튼·선택 등에 쓰이는 강조 색상입니다."),
+                self._accent_select,
             )
         )
 
@@ -231,20 +260,33 @@ class SettingsWindow(QDialog):
         self._ui_scale_select.changed.connect(self._on_ui_scale_changed)
         layout.addLayout(
             self._option(
-                "UI 크기",
-                "버튼·글자·아이콘·간격 등 모든 UI 요소를 같은 비율로 조정합니다. 다음 앱 실행부터 적용됩니다.",
+                tr_text("UI 크기"),
+                tr_text(
+                    "버튼·글자·아이콘·간격 등 모든 UI 요소를 같은 비율로 조정합니다. 다음 앱 실행부터 적용됩니다."
+                ),
                 self._ui_scale_select,
             )
         )
 
-        self._motion_select = SingleSelect(REDUCE_MOTION_OPTIONS)
+        self._motion_select = SingleSelect(_localize_options(REDUCE_MOTION_OPTIONS))
         self._motion_select.setValue(self._settings.reduce_motion.value)
         self._motion_select.changed.connect(self._on_motion_changed)
         layout.addLayout(
             self._option(
-                "애니메이션 감소",
-                "전적 입력 버튼의 확대 애니메이션을 줄입니다.",
+                tr_text("애니메이션 감소"),
+                tr_text("전적 입력 버튼의 확대 애니메이션을 줄입니다."),
                 self._motion_select,
+            )
+        )
+
+        self._language_select = SingleSelect(UI_LANGUAGE_OPTIONS)
+        self._language_select.setValue(self._settings.ui_language.value)
+        self._language_select.changed.connect(self._on_language_changed)
+        layout.addLayout(
+            self._option(
+                tr_text("언어"),
+                tr_text("화면 표시 언어를 선택합니다. 다음 앱 실행부터 적용됩니다."),
+                self._language_select,
             )
         )
 
@@ -256,13 +298,15 @@ class SettingsWindow(QDialog):
         layout = QVBoxLayout(page)
         layout.setSpacing(METRICS.space_3)
 
-        self._low_spec = QCheckBox("저사양 모드")
+        self._low_spec = QCheckBox(tr_text("저사양 모드"))
         self._low_spec.setChecked(self._settings.low_spec_mode)
         self._low_spec.toggled.connect(self._on_low_spec_changed)
         layout.addWidget(self._low_spec)
         hint = QLabel(
-            "애니메이션과 일부 시각 효과를 줄여 CPU·GPU 사용량을 낮춥니다. "
-            "기록과 동기화 기능은 그대로 유지됩니다."
+            tr_text(
+                "애니메이션과 일부 시각 효과를 줄여 CPU·GPU 사용량을 낮춥니다. "
+                "기록과 동기화 기능은 그대로 유지됩니다."
+            )
         )
         set_style_property(hint, "tone", "muted")
         hint.setWordWrap(True)
@@ -276,12 +320,14 @@ class SettingsWindow(QDialog):
         layout = QVBoxLayout(page)
         layout.setSpacing(METRICS.space_3)
 
-        self._memo_check = QCheckBox("메모 사용")
+        self._memo_check = QCheckBox(tr_text("메모 사용"))
         self._memo_check.setChecked(self._settings.memo_enabled)
         self._memo_check.toggled.connect(self._on_memo_changed)
         layout.addWidget(self._memo_check)
         memo_hint = QLabel(
-            "끄면 입력·기록 표의 메모가 숨겨집니다. 기존 메모는 삭제되지 않습니다."
+            tr_text(
+                "끄면 입력·기록 표의 메모가 숨겨집니다. 기존 메모는 삭제되지 않습니다."
+            )
         )
         set_style_property(memo_hint, "tone", "muted")
         memo_hint.setWordWrap(True)
@@ -298,20 +344,24 @@ class SettingsWindow(QDialog):
             self._default_mode.changed.connect(self._on_default_mode_changed)
             layout.addLayout(
                 self._option(
-                    "기본 모드",
-                    "앱 시작 시 기록할 모드를 선택합니다.",
+                    tr_text("기본 모드"),
+                    tr_text("앱 시작 시 기록할 모드를 선택합니다."),
                     self._default_mode,
                 )
             )
 
-        self._score_input_mode_select = SingleSelect(SCORE_INPUT_MODE_OPTIONS)
+        self._score_input_mode_select = SingleSelect(
+            _localize_options(SCORE_INPUT_MODE_OPTIONS)
+        )
         self._score_input_mode_select.setValue(self._settings.score_input_mode.value)
         self._score_input_mode_select.changed.connect(self._on_score_input_mode_changed)
         layout.addLayout(
             self._option(
-                "점수 입력 방식",
-                "변동폭만 입력: 점수 변화의 절댓값만 입력하면 승/패에 따라 자동으로 "
-                "더하거나 뺍니다. 변화한 점수 직접 입력: 경기 후 점수를 직접 입력합니다.",
+                tr_text("점수 입력 방식"),
+                tr_text(
+                    "변동폭만 입력: 점수 변화의 절댓값만 입력하면 승/패에 따라 자동으로 "
+                    "더하거나 뺍니다. 변화한 점수 직접 입력: 경기 후 점수를 직접 입력합니다."
+                ),
                 self._score_input_mode_select,
             )
         )
@@ -324,7 +374,7 @@ class SettingsWindow(QDialog):
         layout = QVBoxLayout(page)
         layout.setSpacing(METRICS.space_3)
 
-        title = QLabel(profile_name)
+        title = QLabel(tr_text(profile_name))
         set_style_property(title, "role", "title")
         layout.addWidget(title)
 
@@ -332,28 +382,30 @@ class SettingsWindow(QDialog):
         status.setWordWrap(True)
         layout.addWidget(status)
 
-        sync_btn = QPushButton("지금 동기화")
+        sync_btn = QPushButton(tr_text("지금 동기화"))
         sync_btn.clicked.connect(self.sync_requested)
         layout.addWidget(sync_btn)
 
         if self._registered and self._conflict_count:
-            conflicts_btn = QPushButton(f"동기화 충돌 {self._conflict_count}건 해결")
+            conflicts_btn = QPushButton(
+                tr_text("동기화 충돌 {count}건 해결", count=self._conflict_count)
+            )
             conflicts_btn.clicked.connect(self.conflicts_requested)
             layout.addWidget(conflicts_btn)
 
         # 설정 동기화 (취향 설정만, 등록 프로필 + 온라인 전용)
-        self._settings_upload_btn = QPushButton("설정 업로드")
+        self._settings_upload_btn = QPushButton(tr_text("설정 업로드"))
         self._settings_upload_btn.clicked.connect(self._upload_settings)
-        self._settings_download_btn = QPushButton("설정 다운로드")
+        self._settings_download_btn = QPushButton(tr_text("설정 다운로드"))
         self._settings_download_btn.clicked.connect(self._download_settings)
         sync_available = self._registered and self._sync_client is not None
         if not sync_available:
             self._settings_upload_btn.setEnabled(False)
             self._settings_download_btn.setEnabled(False)
             note = QLabel(
-                "설정 동기화는 로그인 후 사용할 수 있습니다."
+                tr_text("설정 동기화는 로그인 후 사용할 수 있습니다.")
                 if not self._registered
-                else "온라인 연결이 필요합니다."
+                else tr_text("온라인 연결이 필요합니다.")
             )
             set_style_property(note, "tone", "muted")
             layout.addWidget(note)
@@ -361,14 +413,16 @@ class SettingsWindow(QDialog):
         layout.addWidget(self._settings_download_btn)
 
         login_btn = QPushButton(
-            "다른 계정으로 전환" if self._registered else "로그인 또는 회원가입"
+            tr_text("다른 계정으로 전환")
+            if self._registered
+            else tr_text("로그인 또는 회원가입")
         )
         login_btn.setProperty("role", "primary")
         login_btn.clicked.connect(self.login_requested)
         layout.addWidget(login_btn)
 
         if self._registered:
-            logout_btn = QPushButton("로그아웃")
+            logout_btn = QPushButton(tr_text("로그아웃"))
             logout_btn.clicked.connect(self.logout_requested)
             layout.addWidget(logout_btn)
 
@@ -381,7 +435,7 @@ class SettingsWindow(QDialog):
             set_style_property(left_divider, "role", "danger-divider")
             danger_header.addWidget(left_divider, 1)
 
-            danger_title = QLabel("위험 구역")
+            danger_title = QLabel(tr_text("위험 구역"))
             danger_title.setFont(font_for_role(danger_title.font(), FontRole.TITLE))
             set_style_property(danger_title, "role", "title")
             set_style_property(danger_title, "tone", "danger")
@@ -393,63 +447,67 @@ class SettingsWindow(QDialog):
             danger_header.addWidget(right_divider, 1)
             layout.addLayout(danger_header)
 
-            sign_out_all_btn = QPushButton("모든 기기에서 로그아웃")
+            sign_out_all_btn = QPushButton(tr_text("모든 기기에서 로그아웃"))
             sign_out_all_btn.setProperty("role", "danger")
             sign_out_all_btn.clicked.connect(self.sign_out_all_requested)
             layout.addWidget(sign_out_all_btn)
 
-            export_btn = QPushButton("내 데이터 내보내기")
+            export_btn = QPushButton(tr_text("내 데이터 내보내기"))
             export_btn.clicked.connect(self.export_requested)
             layout.addWidget(export_btn)
 
-            delete_btn = QPushButton("계정 삭제")
+            delete_btn = QPushButton(tr_text("계정 삭제"))
             delete_btn.setProperty("role", "danger")
             delete_btn.clicked.connect(self.delete_account_requested)
             layout.addWidget(delete_btn)
 
         layout.addSpacing(METRICS.space_2)
-        legal_header = QLabel("서비스 및 법률 정책")
+        legal_header = QLabel(tr_text("서비스 및 법률 정책"))
         set_style_property(legal_header, "tone", "muted")
         layout.addWidget(legal_header)
 
         unofficial_notice = QLabel(
-            "MDLogger는 Yu-Gi-Oh! MASTER DUEL을 위한 비공식 전적 기록 및 통계 "
-            "도구이며, KONAMI 또는 관련 권리자와 제휴·후원·승인 관계가 없습니다. "
-            "Yu-Gi-Oh! MASTER DUEL 및 관련 명칭, 표장, 게임 자산에 관한 권리는 "
-            "각 권리자에게 있습니다."
+            tr_text(
+                "MDLogger는 Yu-Gi-Oh! MASTER DUEL을 위한 비공식 전적 기록 및 통계 "
+                "도구이며, KONAMI 또는 관련 권리자와 제휴·후원·승인 관계가 없습니다. "
+                "Yu-Gi-Oh! MASTER DUEL 및 관련 명칭, 표장, 게임 자산에 관한 권리는 "
+                "각 권리자에게 있습니다."
+            )
         )
         unofficial_notice.setObjectName("settingsUnofficialNotice")
-        unofficial_notice.setAccessibleName("비공식 도구 및 권리 관계 안내")
+        unofficial_notice.setAccessibleName(tr_text("비공식 도구 및 권리 관계 안내"))
         unofficial_notice.setWordWrap(True)
         set_style_property(unofficial_notice, "tone", "muted")
         layout.addWidget(unofficial_notice)
 
         gpl_notice = QLabel(
-            "MDLogger는 GPL-3.0-or-later 라이선스로 배포되는 오픈소스 소프트웨어입니다."
+            tr_text(
+                "MDLogger는 GPL-3.0-or-later 라이선스로 배포되는 오픈소스 소프트웨어입니다."
+            )
         )
         gpl_notice.setObjectName("settingsGplNotice")
-        gpl_notice.setAccessibleName("오픈소스 라이선스 안내")
+        gpl_notice.setAccessibleName(tr_text("오픈소스 라이선스 안내"))
         gpl_notice.setWordWrap(True)
         set_style_property(gpl_notice, "tone", "muted")
         layout.addWidget(gpl_notice)
 
         legal_buttons = QHBoxLayout()
         legal_buttons.setSpacing(METRICS.space_2)
-        privacy_btn = QPushButton("개인정보 처리방침")
+        privacy_btn = QPushButton(tr_text("개인정보 처리방침"))
         privacy_btn.setObjectName("settingsPrivacyLink")
         privacy_btn.clicked.connect(
             lambda: QDesktopServices.openUrl(QUrl(PRIVACY_POLICY_URL))
         )
         legal_buttons.addWidget(privacy_btn)
 
-        terms_btn = QPushButton("서비스 이용약관")
+        terms_btn = QPushButton(tr_text("서비스 이용약관"))
         terms_btn.setObjectName("settingsTermsLink")
         terms_btn.clicked.connect(
             lambda: QDesktopServices.openUrl(QUrl(TERMS_OF_SERVICE_URL))
         )
         legal_buttons.addWidget(terms_btn)
 
-        licenses_btn = QPushButton("오픈소스 라이선스")
+        licenses_btn = QPushButton(tr_text("오픈소스 라이선스"))
         licenses_btn.setObjectName("settingsOpenSourceLicenses")
         licenses_btn.clicked.connect(self._open_third_party_notices)
         legal_buttons.addWidget(licenses_btn)
@@ -463,16 +521,20 @@ class SettingsWindow(QDialog):
         if notice_path is None:
             QMessageBox.warning(
                 self,
-                "오픈소스 라이선스",
-                "오픈소스 라이선스 고지 파일을 찾을 수 없습니다. 앱을 다시 설치해 주세요.",
+                tr_text("오픈소스 라이선스"),
+                tr_text(
+                    "오픈소스 라이선스 고지 파일을 찾을 수 없습니다. 앱을 다시 설치해 주세요."
+                ),
             )
             return
 
         if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(notice_path))):
             QMessageBox.warning(
                 self,
-                "오픈소스 라이선스",
-                "오픈소스 라이선스 고지 파일을 기본 문서 뷰어로 열 수 없습니다.",
+                tr_text("오픈소스 라이선스"),
+                tr_text(
+                    "오픈소스 라이선스 고지 파일을 기본 문서 뷰어로 열 수 없습니다."
+                ),
             )
 
     # ----- 내비게이션 -----
@@ -496,6 +558,10 @@ class SettingsWindow(QDialog):
     def _on_motion_changed(self, value: str) -> None:
         self._settings = _replace(self._settings, reduce_motion=ReduceMotion(value))
         self._commit()
+
+    def _on_language_changed(self, value: str) -> None:
+        self._settings = _replace(self._settings, ui_language=UiLanguage(value))
+        self._store.save(self._settings)
 
     def _on_low_spec_changed(self, checked: bool) -> None:
         self._settings = _replace(self._settings, low_spec_mode=checked)
@@ -532,7 +598,7 @@ class SettingsWindow(QDialog):
 
     # ----- 설정 초기화 -----
     def reset_to_defaults(self) -> None:
-        """설정을 기본값으로 저장하고 현재 UI에 즉시 적용한다."""
+        """기본값을 저장하되 재시작이 필요한 설정은 현재 UI에 적용하지 않는다."""
         self._settings = AppSettings()
         self._store.save(self._settings)
         self._sync_widgets()
@@ -544,11 +610,13 @@ class SettingsWindow(QDialog):
     def _request_application_reset(self) -> None:
         confirmed = QMessageBox.warning(
             self,
-            "앱 초기화",
-            "이 앱이 관리하는 설정, 경기 기록, 프로필, 동기화 및 덱 캐시를 모두 삭제합니다.\n\n"
-            "현재 및 앱이 기억하는 로그인 정보도 제거되며 시작 화면으로 돌아갑니다.\n"
-            "서버에 저장된 계정과 데이터, 현재 데이터 폴더 외부 파일은 삭제되지 않습니다.\n\n"
-            "계속하시겠습니까?",
+            tr_text("앱 초기화"),
+            tr_text(
+                "이 앱이 관리하는 설정, 경기 기록, 프로필, 동기화 및 덱 캐시를 모두 삭제합니다.\n\n"
+                "현재 및 앱이 기억하는 로그인 정보도 제거되며 시작 화면으로 돌아갑니다.\n"
+                "서버에 저장된 계정과 데이터, 현재 데이터 폴더 외부 파일은 삭제되지 않습니다.\n\n"
+                "계속하시겠습니까?"
+            ),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -560,6 +628,7 @@ class SettingsWindow(QDialog):
         self._accent_select.setValue(self._settings.accent_color)
         self._ui_scale_select.setValue(_ui_scale_key(self._settings.ui_scale))
         self._motion_select.setValue(self._settings.reduce_motion.value)
+        self._language_select.setValue(self._settings.ui_language.value)
         self._low_spec.setChecked(self._settings.low_spec_mode)
         self._memo_check.setChecked(self._settings.memo_enabled)
         self._score_input_mode_select.setValue(self._settings.score_input_mode.value)
@@ -574,9 +643,11 @@ class SettingsWindow(QDialog):
         try:
             client.upload(preferences, token)
         except SettingsSyncError as error:
-            self._show_sync_error("설정 업로드 실패", error)
+            self._show_sync_error(tr_text("설정 업로드 실패"), error)
             return
-        self._show_sync_info("설정 업로드 완료", "취향 설정을 업로드했습니다.")
+        self._show_sync_info(
+            tr_text("설정 업로드 완료"), tr_text("취향 설정을 업로드했습니다.")
+        )
 
     def _download_settings(self) -> None:
         client = self._sync_client
@@ -586,13 +657,17 @@ class SettingsWindow(QDialog):
         try:
             preferences = client.download(token)
         except SettingsSyncError as error:
-            self._show_sync_error("설정 다운로드 실패", error)
+            self._show_sync_error(tr_text("설정 다운로드 실패"), error)
             return
         if preferences is None:
-            self._show_sync_info("설정 다운로드", "서버에 저장된 설정이 없습니다.")
+            self._show_sync_info(
+                tr_text("설정 다운로드"), tr_text("서버에 저장된 설정이 없습니다.")
+            )
             return
         self._apply_downloaded_preferences(preferences)
-        self._show_sync_info("설정 다운로드 완료", "취향 설정을 적용했습니다.")
+        self._show_sync_info(
+            tr_text("설정 다운로드 완료"), tr_text("취향 설정을 적용했습니다.")
+        )
 
     def _preferences(self) -> dict[str, Any]:
         return {
@@ -643,8 +718,21 @@ class SettingsWindow(QDialog):
             return None
         return self._access_token()
 
-    def _show_sync_error(self, title: str, error: Exception) -> None:
-        QMessageBox.warning(self, title, str(error))
+    def _show_sync_error(self, title: str, error: SettingsSyncError) -> None:
+        status = error.status
+        if error.kind == "network":
+            message = "설정 서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요."
+        elif error.kind == "response":
+            message = "설정 서버가 올바른 응답을 보내지 않았습니다. 앱이 최신 버전인지 확인한 뒤 다시 시도해 주세요."
+        elif status == 401:
+            message = "로그인 상태를 확인할 수 없습니다. 다시 로그인한 뒤 설정을 동기화해 주세요."
+        elif status == 403:
+            message = "이 계정에는 설정을 동기화할 권한이 없습니다. 사용 중인 계정을 확인해 주세요."
+        elif status == 429 or (status is not None and 500 <= status < 600):
+            message = "지금은 설정 서버가 요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요."
+        else:
+            message = "서버가 설정 동기화 요청을 받아들이지 않았습니다. 앱이 최신 버전인지 확인해 주세요."
+        QMessageBox.warning(self, title, tr_text(message))
 
     def _show_sync_info(self, title: str, message: str) -> None:
         QMessageBox.information(self, title, message)
@@ -675,6 +763,7 @@ def _replace(settings: AppSettings, **updates: Any) -> AppSettings:
         "reduce_motion": settings.reduce_motion,
         "memo_enabled": settings.memo_enabled,
         "score_input_mode": settings.score_input_mode,
+        "ui_language": settings.ui_language,
     }
     values.update(updates)
     return AppSettings(**values)

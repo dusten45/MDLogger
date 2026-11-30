@@ -12,3 +12,8 @@
 /manifest.webmanifest
   Cache-Control: no-cache, must-revalidate
 
+/manifest-en.webmanifest
+  Cache-Control: no-cache, must-revalidate
+
+/manifest-ja.webmanifest
+  Cache-Control: no-cache, must-revalidate

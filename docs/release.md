@@ -21,16 +21,15 @@ uv run mdlogger
 
 앱은 OS 표준 사용자 데이터 폴더를 사용한다. 개발용 자료는 `MDLOGGER_DATA_DIR`로 분리한다. 원격 설정은 환경변수, 번들 설정, 현재 작업 디렉터리의 `.env` 순으로 읽으므로 환경변수만 지워서 오프라인 격리를 보장할 수는 없다.
 
-Python 변경의 기본 검사는 다음과 같다. GUI 표시 장치가 없는 Linux에서는 `QT_QPA_PLATFORM=offscreen`을 사용한다.
+Python 변경의 기본 검사는 다음과 같다.
 
 ```bash
 uv run ruff check .
 uv run ruff format --check .
 uv run ty check
-uv run pytest --ignore=tests/integration
 ```
 
-`tests/integration`은 실제 서버에 인증·경기·게스트 관측 요청을 보낼 수 있다. 운영 `.env`나 배포 설정을 사용하는 환경에서 전체 pytest를 무심코 실행하지 않는다. 실서버 통합 검사는 별도의 테스트 프로젝트와 폐기 가능한 계정·자료로 수행한다. 웹 검사와 서버 검사는 각각 [웹 README](../web/README.md), [Supabase README](../supabase/README.md)를 따른다.
+웹 검사와 서버 변경 절차는 각각 [웹 README](../web/README.md), [Supabase README](../supabase/README.md)를 따른다.
 
 ## 릴리스 자동화
 

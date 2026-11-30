@@ -5,6 +5,7 @@
 
 import { getSupabaseClient } from "../lib/supabase";
 import {
+  parseSettings,
   PREFERENCE_KEYS,
   type WebSettings,
 } from "./webSettings";
@@ -24,38 +25,39 @@ function extractPreferences(settings: WebSettings): PreferencePatch {
 export async function uploadPreferences(
   settings: WebSettings,
 ): Promise<void> {
-  const { error } = await getSupabaseClient().rpc("upsert_user_settings", {
+  const { error, status } = await getSupabaseClient().rpc("upsert_user_settings", {
     preferences: extractPreferences(settings),
   });
   if (error) {
-    throw error;
+    throw { ...error, status };
   }
 }
 
 /** 서버 설정에서 `PREFERENCE_KEYS`만 취한다. 행이 없으면 null. */
 export async function downloadPreferences(): Promise<PreferencePatch | null> {
-  const { data, error } = await getSupabaseClient()
+  const { data, error, status } = await getSupabaseClient()
     .from("user_settings")
     .select("preferences");
   if (error) {
-    throw error;
+    throw { ...error, status };
   }
   const rows = data as { preferences: unknown }[] | null;
-  if (!Array.isArray(rows) || rows.length === 0) {
+  if (Array.isArray(rows) && rows.length === 0) {
     return null;
   }
-  const preferences = rows[0].preferences;
+  const preferences = rows?.[0]?.preferences;
   if (
     typeof preferences !== "object" ||
     preferences === null ||
     Array.isArray(preferences)
   ) {
-    return null;
+    throw new Error("Invalid settings response.");
   }
+  const validated = parseSettings(preferences);
   const patch: Record<string, unknown> = {};
   for (const key of PREFERENCE_KEYS) {
-    if (key in preferences) {
-      patch[key] = (preferences as Record<string, unknown>)[key];
+    if (Object.prototype.hasOwnProperty.call(preferences, key)) {
+      patch[key] = validated[key];
     }
   }
   return patch as PreferencePatch;

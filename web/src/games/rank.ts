@@ -3,6 +3,9 @@
 // 티어 순서는 화면 배치·정렬 순서의 단일 출처다. 단계는 모든 티어가 5 → 1로
 // 감소한다(P7).
 
+import { rankTierLabel } from "../i18n/messages";
+import type { UiLanguage } from "../settings/webSettings";
+
 export interface RankTier {
   value: string;
   label: string;
@@ -55,6 +58,11 @@ export class RankStanding {
   get label(): string {
     return `${RANK_TIER_LABELS[this.tier] ?? this.tier} ${this.division}`;
   }
+
+  formatLabel(language: UiLanguage | string | undefined = "ko"): string {
+    return `${rankTierLabel(this.tier, language)} ${this.division}`;
+  }
+
 
   /** 한 단계 승급(+1). 최고(마스터 1)면 그대로 유지 (spec §2.2). */
   promoted(): RankStanding {

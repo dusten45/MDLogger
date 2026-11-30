@@ -78,16 +78,20 @@ class SyncStatus:
 
     @property
     def display_text(self) -> str:
+        from ..i18n import tr_text
+
         if self.phase is SyncPhase.SYNCING:
-            return f"동기화 중 · {self.pending_count}건 대기"
+            return tr_text("동기화 중 · {count}건 대기", count=self.pending_count)
         if self.conflict_count:
-            return f"충돌 {self.conflict_count}건 · 확인 필요"
+            return tr_text("충돌 {count}건 · 확인 필요", count=self.conflict_count)
         if self.phase is SyncPhase.FAILED:
-            return f"동기화 실패 · {self.failed_count}건 확인 필요"
+            return tr_text("동기화 실패 · {count}건 확인 필요", count=self.failed_count)
         if self.phase is SyncPhase.OFFLINE:
-            return f"오프라인 · {self.pending_count}건 업로드 대기"
+            return tr_text("오프라인 · {count}건 업로드 대기", count=self.pending_count)
         if self.phase is SyncPhase.REAUTH_REQUIRED:
-            return f"재로그인 필요 · {self.pending_count}건 업로드 대기"
+            return tr_text(
+                "재로그인 필요 · {count}건 업로드 대기", count=self.pending_count
+            )
         if self.pending_count:
-            return f"{self.pending_count}건 업로드 대기"
-        return "동기화됨"
+            return tr_text("{count}건 업로드 대기", count=self.pending_count)
+        return tr_text("동기화됨")

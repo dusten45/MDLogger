@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """스트레스 부하 생성기: 로컬 프로필 DB에 N건의 pending 게임 기록을 생성한다.
 
-배경: `docs/session-handoff.md` ②-2 — 장시간 offline/online 전환 + 대량(1,000건)
-동기화 스트레스. `tests/test_sync_engine.py::test_large_1000_game_sync_completes`
-매트릭스를 hosted Supabase에 대해 재현하기 위한 준비물이다.
+장시간 오프라인 상태에서 쌓인 대량 기록의 동기화를 확인할 때 사용한다.
 
 동작:
 - 게스트(기본) 또는 등록 계정의 **로컬 프로필 DB**에 주어진 수의 게임 기록을

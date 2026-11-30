@@ -13,9 +13,9 @@ from .enums import (
     RANK_DIVISION_MAX,
     RANK_DIVISION_MIN,
     RANK_TIER_INDEX,
-    RANK_TIER_LABELS,
     RANK_TIERS,
 )
+from .i18n import rank_tier_label
 
 
 class StandingKind(StrEnum):
@@ -57,7 +57,7 @@ class RankStanding:
 
     @property
     def label(self) -> str:
-        return f"{RANK_TIER_LABELS.get(self.tier, self.tier)} {self.division}"
+        return f"{rank_tier_label(self.tier)} {self.division}"
 
     def promoted(self) -> RankStanding:
         """한 단계 승급(+1). 최고(마스터 1)면 그대로 유지 (spec §2.2)."""

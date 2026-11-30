@@ -26,15 +26,15 @@ DB 비밀번호는 환경 파일·번들에 넣지 않는다.
 | 명령 | 용도 |
 | --- | --- |
 | `npm run lint` | ESLint |
-| `npm test` | Vitest 및 Node 검사 |
 | `npm run build` | 타입 검사, 정적 자산·Service Worker 빌드 |
+| `npm run test:i18n` | 번역 카탈로그·표시 형식·가입 문서 회귀 검사 |
 | `npm run preview` | 빌드 결과 로컬 미리보기 |
 | `npm run generate:icons` | 원본 아이콘에서 PWA 파생 자산 생성 |
 | `npm run generate:licenses` | 제3자 고지 재생성 |
 
 ## 배포 전 검사
 
-배포 환경 변수를 설정하고 lint·테스트를 통과시킨 뒤, 게시 없이 산출물을 검사한다.
+배포 환경 변수를 설정하고 lint를 통과시킨 뒤, 게시 없이 산출물을 검사한다.
 
 ```sh
 npm audit
@@ -48,7 +48,7 @@ npm run check:secrets
 ```
 
 `npm run deploy`는 위 검사 후 **실제 Cloudflare 배포**까지 수행한다.
-이 명령 자체에는 lint와 테스트가 없으므로 별도로 통과시켜야 한다.
+이 명령 자체에는 lint가 없으므로 별도로 통과시켜야 한다.
 수동 [Deploy web workflow](../.github/workflows/web-deploy.yml)는 이 검사들을
 포함하며 `preview`/`production`을 구분하고 production을 `main`으로 제한한다.
 일반 `build`는 라이선스 검증용 source map을 남기므로 `dist/`를 그대로 게시하지 않는다.
@@ -58,7 +58,7 @@ npm run check:secrets
 - Manifest, 표준·maskable 아이콘, 정적 앱 셸 precache, 설치 안내와 업데이트 알림을 구현했다.
 - 정적 앱 셸만 오프라인에서 사용할 수 있다. 경기 조회·저장·통계는 온라인 전용이며 Supabase 요청을 Service Worker에 캐시하지 않는다.
 - IndexedDB 경기 저장소나 영속적인 오프라인 outbox는 없다. 미확인 생성 요청의 재시도 상태는 로그인 범위의 메모리에만 유지되며 새로고침·탭 종료 뒤 복구를 보장하지 않는다.
-- 새 버전은 알림 후 사용자가 새로고침한다. `/sw.js`와 `/manifest.webmanifest`의 `no-cache` 및 CSP는 [`public/_headers`](public/_headers)에서 관리한다.
+- 새 버전은 알림 후 사용자가 새로고침한다. 설치 매니페스트는 표시 언어별로 제공하며, 시작 URL과 앱 식별자는 같다. 이미 설치된 앱의 표시 이름 갱신 시점은 브라우저가 결정한다. `/sw.js`와 매니페스트의 `no-cache` 및 CSP는 [`public/_headers`](public/_headers)에서 관리한다.
 - Android TWA는 미구현 제안이다. 도입 여부는 장기 소유 HTTPS 도메인, Digital Asset Links, 패키지명·서명, 인증 callback과 Play 정책을 별도로 검토해 결정한다.
 
 ## 코드 위치

@@ -52,7 +52,7 @@ input:focus-visible {
     outline-offset: 2px;
 }
 
-input {
+input:not(:where([type="checkbox"], [type="radio"])) {
     font: inherit;
     color: var(--text-primary);
     background: var(--surface);
@@ -165,8 +165,11 @@ input {
 }
 
 .auth-consent-item input[type="checkbox"] {
-    margin-top: 2px;
-    min-height: auto;
+    flex: none;
+    width: var(--icon-small);
+    height: var(--icon-small);
+    margin: 2px 0 0;
+    accent-color: var(--accent);
 }
 
 .auth-consent-item a {
@@ -179,7 +182,7 @@ input {
     font-size: var(--font-caption);
     color: var(--text-secondary);
     line-height: 1.4;
-    text-align: center;
+    text-align: left;
 }
 
 .auth-legal-notice a {

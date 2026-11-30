@@ -25,6 +25,7 @@ from .guest_import import (
     GuestImportResult,
     import_guest_records,
 )
+from .i18n import current_ui_language, tr_text
 from .profiles import ProfileContext, ProfileError, ProfileKind, ProfileManager
 from .remote.settings_sync import SettingsSyncClient
 from .ui.account_views import (
@@ -67,16 +68,25 @@ def _default_import_result_prompt(
     if error is not None:
         QMessageBox.critical(
             parent,
-            "게스트 기록 가져오기 실패",
-            f"게스트 기록을 가져오지 못했습니다. 게스트 데이터는 그대로 보존됩니다.\n{error}",
+            tr_text("게스트 기록 가져오기 실패"),
+            tr_text(
+                "게스트 기록을 가져오지 못했습니다. 게스트 데이터는 그대로 보존됩니다.\n{error}",
+                error=error,
+            ),
         )
         return False
     if result is None:
         return False
-    message = f"게스트 기록 {result.imported_count}건을 계정으로 가져왔습니다."
+    message = tr_text(
+        "게스트 기록 {count}건을 계정으로 가져왔습니다.",
+        count=result.imported_count,
+    )
     if result.skipped_count:
-        message += f"\n{result.skipped_count}건은 이미 계정에 있어 건너뛰었습니다."
-    QMessageBox.information(parent, "게스트 기록 가져오기 완료", message)
+        message += "\n" + tr_text(
+            "{skipped_count}건은 이미 계정에 있어 건너뛰었습니다.",
+            skipped_count=result.skipped_count,
+        )
+    QMessageBox.information(parent, tr_text("게스트 기록 가져오기 완료"), message)
     return True
 
 
@@ -166,7 +176,7 @@ class ProfileRouter:
             self.show_auth()
             return
         if not self._profiles.has_data_consent(CONSENT_VERSION):
-            self.show_auth("계속하려면 듀얼 데이터 사용 안내를 확인해 주세요.")
+            self.show_auth(tr_text("계속하려면 듀얼 데이터 사용 안내를 확인해 주세요."))
             return
         if last_profile.kind is ProfileKind.GUEST:
             self._open_profile(last_profile)
@@ -201,7 +211,8 @@ class ProfileRouter:
         sessions = self._sessions
         if sessions is None:
             self._auth.set_status(
-                "온라인 계정 설정이 없습니다. 게스트로 계속해 주세요.", error=True
+                tr_text("온라인 계정 설정이 없습니다. 게스트로 계속해 주세요."),
+                error=True,
             )
             return
         self._auth.set_busy(True)
@@ -211,7 +222,10 @@ class ProfileRouter:
         except CredentialStoreError as error:
             self._auth.set_busy(False)
             self._auth.show_auth_error(
-                f"{error} OS 보안 저장소를 확인한 뒤 다시 시도해 주세요."
+                tr_text(
+                    "{error} OS 보안 저장소를 확인한 뒤 다시 시도해 주세요.",
+                    error=error,
+                )
             )
             return
         except AuthError as error:
@@ -226,7 +240,7 @@ class ProfileRouter:
             return
         sessions = self._sessions
         if sessions is None:
-            self._auth.set_status("온라인 계정 설정이 없습니다.", error=True)
+            self._auth.set_status(tr_text("온라인 계정 설정이 없습니다."), error=True)
             return
         self._auth.set_busy(True)
         QApplication.processEvents()
@@ -235,7 +249,10 @@ class ProfileRouter:
         except CredentialStoreError as error:
             self._auth.set_busy(False)
             self._auth.show_auth_error(
-                f"{error} OS 보안 저장소를 확인한 뒤 다시 시도해 주세요."
+                tr_text(
+                    "{error} OS 보안 저장소를 확인한 뒤 다시 시도해 주세요.",
+                    error=error,
+                )
             )
             return
         except AuthError as error:
@@ -247,7 +264,7 @@ class ProfileRouter:
             self._auth.show_verification(email)
             return
         if result.session is None:
-            self._auth.show_auth_error("회원가입 세션을 확인할 수 없습니다.")
+            self._auth.show_auth_error(tr_text("회원가입 세션을 확인할 수 없습니다."))
             return
         self._finish_registered_sign_in(result.session)
 
@@ -264,7 +281,7 @@ class ProfileRouter:
                 self._auth_error_message(error), error=True
             )
             return
-        self._auth.set_verification_status("인증 메일을 다시 보냈습니다.")
+        self._auth.set_verification_status(tr_text("인증 메일을 다시 보냈습니다."))
 
     def request_password_reset(self, email: str) -> None:
         if self._closing or self._app.update_in_progress:
@@ -282,7 +299,9 @@ class ProfileRouter:
             return
         self._auth.set_busy(False)
         self._auth.set_status(
-            "계정이 존재하면 비밀번호 재설정 메일을 보냈습니다. 메일함을 확인해 주세요."
+            tr_text(
+                "계정이 존재하면 비밀번호 재설정 메일을 보냈습니다. 메일함을 확인해 주세요."
+            )
         )
 
     def open_settings(self) -> None:
@@ -362,8 +381,8 @@ class ProfileRouter:
         except Exception:
             QMessageBox.information(
                 account_dialog,
-                "충돌 조회 실패",
-                "충돌 정보를 불러오지 못했습니다. 잠시 후 다시 열어 주세요.",
+                tr_text("충돌 조회 실패"),
+                tr_text("충돌 정보를 불러오지 못했습니다. 잠시 후 다시 열어 주세요."),
             )
             return
         account_dialog.hide()
@@ -385,8 +404,10 @@ class ProfileRouter:
             except Exception:
                 QMessageBox.information(
                     parent,
-                    "충돌 조회 실패",
-                    "최신 충돌 정보를 불러오지 못했습니다. 잠시 후 다시 열어 주세요.",
+                    tr_text("충돌 조회 실패"),
+                    tr_text(
+                        "최신 충돌 정보를 불러오지 못했습니다. 잠시 후 다시 열어 주세요."
+                    ),
                 )
                 finish_flow()
                 return
@@ -450,7 +471,9 @@ class ProfileRouter:
                     )
                 except Exception:
                     dialog.show_error(
-                        "충돌 해결 요청을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요."
+                        tr_text(
+                            "충돌 해결 요청을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요."
+                        )
                     )
 
             def completed(result: ConflictResolutionResult) -> None:
@@ -481,19 +504,27 @@ class ProfileRouter:
                         )
                     except Exception:
                         dialog.show_unavailable(
-                            "최신 충돌 정보를 불러오지 못했습니다. 창을 닫고 다시 열어 주세요."
+                            tr_text(
+                                "최신 충돌 정보를 불러오지 못했습니다. 창을 닫고 다시 열어 주세요."
+                            )
                         )
                         return
                     if current is None:
                         dialog.show_unavailable(
-                            "이 충돌은 이미 해결되었거나 더 이상 존재하지 않습니다. 창을 닫아 주세요."
+                            tr_text(
+                                "이 충돌은 이미 해결되었거나 더 이상 존재하지 않습니다. 창을 닫아 주세요."
+                            )
                         )
                     else:
                         dialog.reload_conflict(current)
                 else:
-                    message = result.error or "충돌을 해결하지 못했습니다."
+                    message = (
+                        tr_text(result.error)
+                        if result.error
+                        else tr_text("충돌을 해결하지 못했습니다.")
+                    )
                     if result.retryable:
-                        message += " 잠시 후 다시 적용해 주세요."
+                        message += " " + tr_text("잠시 후 다시 적용해 주세요.")
                     dialog.show_error(message)
 
             # 작업이 즉시 끝나도 요청 ID를 받은 뒤 GUI 스레드에서 결과를 처리한다.
@@ -633,18 +664,20 @@ class ProfileRouter:
         if result.needs_email_verification:
             self._auth.show_verification(email)
         elif result.session is None:
-            self._auth.show_auth_error("회원가입 세션을 확인할 수 없습니다.")
+            self._auth.show_auth_error(tr_text("회원가입 세션을 확인할 수 없습니다."))
         else:
             self._finish_registered_sign_in(result.session)
 
     def _complete_async_resend(self) -> None:
         self._auth.set_verification_busy(False)
-        self._auth.set_verification_status("인증 메일을 다시 보냈습니다.")
+        self._auth.set_verification_status(tr_text("인증 메일을 다시 보냈습니다."))
 
     def _complete_async_password_reset(self) -> None:
         self._auth.set_busy(False)
         self._auth.set_status(
-            "계정이 존재하면 비밀번호 재설정 메일을 보냈습니다. 메일함을 확인해 주세요."
+            tr_text(
+                "계정이 존재하면 비밀번호 재설정 메일을 보냈습니다. 메일함을 확인해 주세요."
+            )
         )
 
     def _complete_async_auth_error(self, error: Exception, email: str) -> None:
@@ -653,7 +686,7 @@ class ProfileRouter:
             self._show_auth_error(error, email)
         else:
             self._auth.show_auth_error(
-                "인증 요청을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요."
+                tr_text("인증 요청을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.")
             )
 
     def _complete_async_verification_error(self, error: Exception) -> None:
@@ -661,7 +694,7 @@ class ProfileRouter:
         message = (
             self._auth_error_message(error)
             if isinstance(error, AuthError)
-            else "인증 메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요."
+            else tr_text("인증 메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요.")
         )
         self._auth.set_verification_status(message, error=True)
 
@@ -671,11 +704,11 @@ class ProfileRouter:
             # 깨끗한 로그인 창으로 시작한다. 로그인 창에서 다시 로그인하거나
             # 게스트로 계속할 수 있다. 저장된 refresh token이 잔존해도 항상
             # 로그인을 요구한다(로그아웃 상태가 우선).
-            self.show_auth("로그아웃되었습니다. 다시 로그인해 주세요.")
+            self.show_auth(tr_text("로그아웃되었습니다. 다시 로그인해 주세요."))
             return
         sessions = self._sessions
         if stored_profile.remote_user_id is None:
-            self.show_auth("저장된 등록 프로필 정보가 올바르지 않습니다.")
+            self.show_auth(tr_text("저장된 등록 프로필 정보가 올바르지 않습니다."))
             return
         if sessions is None:
             self._open_profile(
@@ -696,7 +729,9 @@ class ProfileRouter:
             )
             if self._open_profile(profile):
                 self.show_auth(
-                    "OS 보안 저장소를 사용할 수 없습니다. 설정을 확인한 뒤 다시 로그인해 주세요."
+                    tr_text(
+                        "OS 보안 저장소를 사용할 수 없습니다. 설정을 확인한 뒤 다시 로그인해 주세요."
+                    )
                 )
             return
 
@@ -725,7 +760,7 @@ class ProfileRouter:
             SessionState.SIGNED_OUT,
             SessionState.REAUTH_REQUIRED,
         ):
-            self.show_auth("세션이 만료되었습니다. 다시 로그인해 주세요.")
+            self.show_auth(tr_text("세션이 만료되었습니다. 다시 로그인해 주세요."))
 
     def _finish_registered_sign_in(self, session: AuthSession) -> None:
         if self._closing or self._app.update_in_progress:
@@ -759,7 +794,7 @@ class ProfileRouter:
         sessions = self._sessions
         if sessions is None:
             self._restore_after_activation_failure(previous)
-            self.show_auth("온라인 계정 세션을 저장할 수 없습니다.")
+            self.show_auth(tr_text("온라인 계정 세션을 저장할 수 없습니다."))
             return
         try:
             sessions.activate(session)
@@ -770,7 +805,12 @@ class ProfileRouter:
             ):
                 return
             self._restore_after_activation_failure(previous)
-            self.show_auth(f"{error} OS 보안 저장소를 확인한 뒤 다시 시도해 주세요.")
+            self.show_auth(
+                tr_text(
+                    "{error} OS 보안 저장소를 확인한 뒤 다시 시도해 주세요.",
+                    error=error,
+                )
+            )
             return
         except AuthError as error:
             if (
@@ -786,7 +826,9 @@ class ProfileRouter:
             ):
                 self._return_to_login()
                 self.show_auth(
-                    "인증 상태가 변경되어 로그인 요청을 취소했습니다. 다시 로그인해 주세요."
+                    tr_text(
+                        "인증 상태가 변경되어 로그인 요청을 취소했습니다. 다시 로그인해 주세요."
+                    )
                 )
             elif error.code != "activation_superseded":
                 self._auth.show_auth_error(self._auth_error_message(error))
@@ -807,9 +849,11 @@ class ProfileRouter:
         if not state_saved:
             QMessageBox.warning(
                 self._main_window(),
-                "자동 로그인 저장 실패",
-                "로그인은 완료했지만 자동 로그인 상태를 저장하지 못했습니다. "
-                "앱을 다시 시작하면 로그인해 주세요.",
+                tr_text("자동 로그인 저장 실패"),
+                tr_text(
+                    "로그인은 완료했지만 자동 로그인 상태를 저장하지 못했습니다. "
+                    "앱을 다시 시작하면 로그인해 주세요."
+                ),
             )
 
     def _import_guest_records(
@@ -836,7 +880,8 @@ class ProfileRouter:
             self._profiles.accept_data_consent(CONSENT_VERSION)
         except (OSError, ProfileError) as error:
             self._auth.show_auth_error(
-                f"동의 상태를 저장할 수 없습니다. {error}", field=None
+                tr_text("동의 상태를 저장할 수 없습니다. {error}", error=error),
+                field=None,
             )
             return False
         return True
@@ -854,9 +899,9 @@ class ProfileRouter:
             detail = (
                 str(error)
                 if isinstance(error, ProfileError)
-                else "로컬 데이터 파일과 저장 공간을 확인해 주세요."
+                else tr_text("로컬 데이터 파일과 저장 공간을 확인해 주세요.")
             )
-            self.show_auth(f"프로필을 열 수 없습니다. {detail}")
+            self.show_auth(tr_text("프로필을 열 수 없습니다. {detail}", detail=detail))
             return False
         self._connect_current_main_window()
         return True
@@ -901,27 +946,34 @@ class ProfileRouter:
             if not self._app.close_for_data_reset():
                 QMessageBox.warning(
                     self._auth,
-                    "앱 초기화 보류",
-                    "동기화 작업이 아직 종료되지 않았습니다. 잠시 후 다시 시도해 주세요.",
+                    tr_text("앱 초기화 보류"),
+                    tr_text(
+                        "동기화 작업이 아직 종료되지 않았습니다. 잠시 후 다시 시도해 주세요."
+                    ),
                 )
                 return
-        except Exception as error:  # noqa: BLE001 - 닫기 실패 뒤에도 복구 UI를 보장한다.
+        except Exception:  # noqa: BLE001 - 닫기 실패 뒤에도 복구 UI를 보장한다.
             QMessageBox.critical(
                 self._auth,
-                "앱 초기화 실패",
-                f"동기화 또는 창을 안전하게 종료하지 못했습니다.\n{error}\n"
-                "동기화 상태를 확인한 뒤 다시 시도해 주세요.",
+                tr_text("앱 초기화 실패"),
+                tr_text(
+                    "동기화를 중지하거나 열린 창을 안전하게 닫지 못했습니다. "
+                    "동기화 상태를 확인한 뒤 다시 시도해 주세요."
+                ),
             )
             return
 
         try:
             self._auth_generation += 1
             self._clear_known_credentials(profile, credential_account_ids)
-        except CredentialStoreError as error:
+        except CredentialStoreError:
             QMessageBox.warning(
                 self._auth,
-                "앱 초기화 실패",
-                f"{error}\nOS 보안 저장소를 확인한 뒤 다시 시도해 주세요.",
+                tr_text("앱 초기화 실패"),
+                tr_text(
+                    "저장된 로그인 정보를 모두 제거하지 못했습니다. "
+                    "다른 MDLogger 창을 닫고 OS 보안 저장소를 확인한 뒤 다시 시도해 주세요."
+                ),
             )
             self.show_auth()
             return
@@ -934,30 +986,43 @@ class ProfileRouter:
                 settings_window.reset_to_defaults()
             else:
                 self._settings_store.save(AppSettings())
-        except (OSError, ProfileError) as error:
+        except (OSError, ProfileError):
             try:
                 self._profiles.recover_local_data()
-            except (OSError, ProfileError) as recovery_error:
+            except (OSError, ProfileError):
                 QMessageBox.critical(
                     self._auth,
-                    "앱 데이터 복구 필요",
-                    "초기화 복구를 완료하지 못해 데이터 사용을 중지했습니다. "
-                    "복구 자료는 보존되어 있습니다. 저장 공간과 파일 접근 권한을 "
-                    f"확인한 뒤 앱을 다시 실행해 주세요.\n{recovery_error}",
+                    tr_text("앱 데이터 복구 필요"),
+                    tr_text(
+                        "초기화 복구를 완료하지 못해 데이터 사용을 중지했습니다. "
+                        "복구 자료는 보존되어 있습니다. 저장 공간과 파일 접근 권한을 "
+                        "확인한 뒤 앱을 다시 실행해 주세요."
+                    ),
                 )
-                self.show_auth("데이터 복구가 완료되기 전에는 프로필을 열 수 없습니다.")
+                self.show_auth(
+                    tr_text("데이터 복구가 완료되기 전에는 프로필을 열 수 없습니다.")
+                )
                 self._auth.set_busy(True)
                 return
             QMessageBox.critical(
                 self._auth,
-                "앱 초기화 실패",
-                f"초기화 중 오류가 발생했습니다. 복구 절차를 수행했습니다.\n{error}\n"
-                "로그인 정보는 다시 입력해야 할 수 있습니다.",
+                tr_text("앱 초기화 실패"),
+                tr_text(
+                    "초기화 중 오류가 발생했습니다. 복구 절차를 수행했습니다. "
+                    "로그인 정보는 다시 입력해야 할 수 있습니다."
+                ),
             )
             self.show_auth()
             return
 
-        self.show_auth("이 설치의 앱 데이터를 초기화했습니다.")
+        if current_ui_language() is not AppSettings().ui_language:
+            self.show_auth(
+                tr_text(
+                    "이 설치의 앱 데이터를 초기화했습니다. 기본 표시 언어는 앱을 다시 실행하면 적용됩니다."
+                )
+            )
+        else:
+            self.show_auth(tr_text("이 설치의 앱 데이터를 초기화했습니다."))
 
     def _clear_known_credentials(
         self,
@@ -969,14 +1034,18 @@ class ProfileRouter:
         credential_store = self._credential_store
         inactive_account_ids = credential_account_ids - {active_account_id}
         if inactive_account_ids and credential_store is None:
-            raise CredentialStoreError("저장된 로그인 정보를 모두 제거할 수 없습니다.")
+            raise CredentialStoreError(
+                tr_text("저장된 로그인 정보를 모두 제거할 수 없습니다.")
+            )
         if active_account_id is not None:
             if self._sessions is not None:
                 self._sessions.sign_out(active_account_id)
             elif credential_store is not None:
                 credential_store.delete_refresh_token(active_account_id)
             else:
-                raise CredentialStoreError("저장된 로그인 정보를 제거할 수 없습니다.")
+                raise CredentialStoreError(
+                    tr_text("저장된 로그인 정보를 제거할 수 없습니다.")
+                )
             credential_account_ids.discard(active_account_id)
         if credential_store is not None:
             for account_id in credential_account_ids:
@@ -995,8 +1064,11 @@ class ProfileRouter:
             except CredentialStoreError as error:
                 QMessageBox.warning(
                     dialog,
-                    "로그아웃 실패",
-                    f"{error}\nOS 보안 저장소를 확인한 뒤 다시 시도해 주세요.",
+                    tr_text("로그아웃 실패"),
+                    tr_text(
+                        "{error}\nOS 보안 저장소를 확인한 뒤 다시 시도해 주세요.",
+                        error=error,
+                    ),
                 )
                 return
         dialog.accept()
@@ -1033,9 +1105,12 @@ class ProfileRouter:
             if parent is not None:
                 QMessageBox.information(
                     parent,
-                    "재시도",
-                    f"재시도 항목을 다시 처리하지 못했습니다.\n{error}\n"
-                    "자동으로 다시 시도됩니다.",
+                    tr_text("재시도"),
+                    tr_text(
+                        "재시도 항목을 다시 처리하지 못했습니다.\n{error}\n"
+                        "자동으로 다시 시도됩니다.",
+                        error=error,
+                    ),
                 )
 
     def _export_account_data(self, dialog: QDialog) -> None:
@@ -1043,14 +1118,18 @@ class ProfileRouter:
         sessions = self._sessions
         if sessions is None:
             QMessageBox.information(
-                dialog, "데이터 내보내기", "온라인 계정 설정이 없습니다."
+                dialog,
+                tr_text("데이터 내보내기"),
+                tr_text("온라인 계정 설정이 없습니다."),
             )
             return
         try:
             data = sessions.export_account_data()
         except AuthError as error:
             QMessageBox.warning(
-                dialog, "데이터 내보내기 실패", self._auth_error_message(error)
+                dialog,
+                tr_text("데이터 내보내기 실패"),
+                self._auth_error_message(error),
             )
             return
 
@@ -1058,7 +1137,10 @@ class ProfileRouter:
             f"mdlogger-account-data-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
         )
         path, _ = QFileDialog.getSaveFileName(
-            dialog, "내 데이터 저장", default_name, "JSON 문서 (*.json)"
+            dialog,
+            tr_text("내 데이터 저장"),
+            default_name,
+            tr_text("JSON 문서 (*.json)"),
         )
         if not path:
             return
@@ -1087,13 +1169,15 @@ class ProfileRouter:
             )
         except OSError as error:
             QMessageBox.critical(
-                dialog, "데이터 내보내기 실패", f"파일을 저장하지 못했습니다.\n{error}"
+                dialog,
+                tr_text("데이터 내보내기 실패"),
+                tr_text("파일을 저장하지 못했습니다.\n{error}", error=error),
             )
             return
         QMessageBox.information(
             dialog,
-            "데이터 내보내기 완료",
-            f"계정 개인 데이터를 저장했습니다.\n{path}",
+            tr_text("데이터 내보내기 완료"),
+            tr_text("계정 개인 데이터를 저장했습니다.\n{path}", path=path),
         )
 
     def _sign_out_all_devices(self, dialog: QDialog) -> None:
@@ -1103,14 +1187,18 @@ class ProfileRouter:
         sessions = self._sessions
         if sessions is None:
             QMessageBox.information(
-                dialog, "모든 기기에서 로그아웃", "온라인 계정 설정이 없습니다."
+                dialog,
+                tr_text("모든 기기에서 로그아웃"),
+                tr_text("온라인 계정 설정이 없습니다."),
             )
             return
         answer = QMessageBox.question(
             dialog,
-            "모든 기기에서 로그아웃",
-            "모든 기기에서 이 계정을 로그아웃합니다. 이 기기의 로컬 기록은 유지됩니다.\n"
-            "계속할까요?",
+            tr_text("모든 기기에서 로그아웃"),
+            tr_text(
+                "모든 기기에서 이 계정을 로그아웃합니다. 이 기기의 로컬 기록은 유지됩니다.\n"
+                "계속할까요?"
+            ),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -1123,13 +1211,18 @@ class ProfileRouter:
             # 제거에 실패했다. 세션이 서버에서 폐기됐으므로 다음 갱신 시 재로그인된다.
             QMessageBox.warning(
                 dialog,
-                "모든 기기 로그아웃 실패",
-                f"{error}\nOS 보안 저장소를 확인한 뒤 다시 시도해 주세요.",
+                tr_text("모든 기기 로그아웃 실패"),
+                tr_text(
+                    "{error}\nOS 보안 저장소를 확인한 뒤 다시 시도해 주세요.",
+                    error=error,
+                ),
             )
             return
         except AuthError as error:
             QMessageBox.warning(
-                dialog, "모든 기기 로그아웃 실패", self._auth_error_message(error)
+                dialog,
+                tr_text("모든 기기 로그아웃 실패"),
+                self._auth_error_message(error),
             )
             return
         dialog.accept()
@@ -1143,8 +1236,8 @@ class ProfileRouter:
         """
         QMessageBox.information(
             self._auth,
-            "모든 기기 로그아웃",
-            f"{count}대의 기기에서 로그아웃하였습니다.",
+            tr_text("모든 기기 로그아웃"),
+            tr_text("{count}대의 기기에서 로그아웃하였습니다.", count=count),
         )
 
     def _delete_account(self, dialog: QDialog) -> None:
@@ -1153,14 +1246,20 @@ class ProfileRouter:
             return
         sessions = self._sessions
         if sessions is None:
-            QMessageBox.information(dialog, "계정 삭제", "온라인 계정 설정이 없습니다.")
+            QMessageBox.information(
+                dialog,
+                tr_text("계정 삭제"),
+                tr_text("온라인 계정 설정이 없습니다."),
+            )
             return
         answer = QMessageBox.warning(
             dialog,
-            "계정 삭제",
-            "계정을 삭제하면 서버의 개인 기록(게임, 메모, 장치 정보)이 영구 삭제됩니다.\n"
-            "이 기기의 로컬 데이터는 서버와 별개로 남아 있습니다.\n"
-            "분석용 비식별 기록은 유지될 수 있습니다(로드맵 9.3).\n\n정말 삭제할까요?",
+            tr_text("계정 삭제"),
+            tr_text(
+                "계정과 서버에 저장된 개인 기록(경기, 메모, 장치 정보 등)을 삭제합니다.\n"
+                "이 기기의 로컬 데이터는 삭제되지 않습니다. 듀얼 환경 분석용으로 이미 보관된 "
+                "관측 데이터는 삭제되거나 철회되지 않습니다.\n\n계정을 삭제할까요?"
+            ),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -1170,53 +1269,65 @@ class ProfileRouter:
             sessions.delete_account()
         except AuthError as error:
             QMessageBox.critical(
-                dialog, "계정 삭제 실패", self._auth_error_message(error)
+                dialog,
+                tr_text("계정 삭제 실패"),
+                self._auth_error_message(error),
             )
             return
         dialog.accept()
         QMessageBox.information(
             dialog,
-            "계정 삭제 완료",
-            "서버 계정이 삭제되었습니다. 로컬 데이터는 그대로 유지됩니다.",
+            tr_text("계정 삭제 완료"),
+            tr_text("서버 계정이 삭제되었습니다. 로컬 데이터는 그대로 유지됩니다."),
         )
         self._return_to_login()
 
     def _show_auth_error(self, error: AuthError, email: str) -> None:
         if error.code in {"email_exists", "user_already_exists"}:
             self._auth.show_auth_error(
-                "이미 가입된 이메일입니다. 로그인하거나 비밀번호를 재설정해 주세요.",
+                tr_text(
+                    "이미 가입된 이메일입니다. 로그인하거나 비밀번호를 재설정해 주세요."
+                ),
                 field="email",
             )
         elif error.code == "email_address_invalid":
             self._auth.show_auth_error(
-                "사용할 수 있는 올바른 이메일 주소를 입력해 주세요.", field="email"
+                tr_text("사용할 수 있는 올바른 이메일 주소를 입력해 주세요."),
+                field="email",
             )
         elif error.code == "email_address_not_authorized":
             self._auth.show_auth_error(
-                "이 이메일 주소는 현재 가입에 사용할 수 없습니다. 다른 주소를 입력해 주세요.",
+                tr_text(
+                    "이 이메일 주소는 현재 가입에 사용할 수 없습니다. 다른 주소를 입력해 주세요."
+                ),
                 field="email",
             )
         elif error.code == "weak_password":
             self._auth.show_auth_error(
-                "비밀번호가 서버의 보안 기준을 충족하지 않습니다. 더 길고 복잡하게 입력해 주세요.",
+                tr_text(
+                    "비밀번호가 서버의 보안 기준을 충족하지 않습니다. 더 길고 복잡하게 입력해 주세요."
+                ),
                 field="password",
             )
         elif error.code == "signup_disabled":
             self._auth.show_auth_error(
-                "현재 새 계정을 만들 수 없습니다. 잠시 후 다시 시도해 주세요."
+                tr_text("현재 새 계정을 만들 수 없습니다. 잠시 후 다시 시도해 주세요.")
             )
         elif error.code == "validation_failed":
             self._auth.show_auth_error(
-                "입력 내용을 확인해 주세요. 문제가 계속되면 로그인 또는 비밀번호 재설정을 시도해 주세요."
+                tr_text(
+                    "입력 내용을 확인해 주세요. 문제가 계속되면 로그인 또는 비밀번호 재설정을 시도해 주세요."
+                )
             )
         elif error.kind is AuthErrorKind.CREDENTIALS:
             self._auth.show_auth_error(
-                "이메일 또는 비밀번호가 올바르지 않습니다.", field="password"
+                tr_text("이메일 또는 비밀번호가 올바르지 않습니다."),
+                field="password",
             )
         elif error.kind is AuthErrorKind.EMAIL_UNVERIFIED:
             self._auth.show_verification(email)
             self._auth.set_verification_status(
-                "이메일 인증 후 로그인해 주세요.", error=True
+                tr_text("이메일 인증 후 로그인해 주세요."), error=True
             )
         else:
             self._auth.show_auth_error(self._auth_error_message(error))
@@ -1224,28 +1335,39 @@ class ProfileRouter:
     @staticmethod
     def _auth_error_message(error: AuthError) -> str:
         if error.kind is AuthErrorKind.NETWORK:
-            return "네트워크에 연결할 수 없습니다. 연결을 확인하거나 게스트로 계속해 주세요."
+            return tr_text(
+                "네트워크에 연결할 수 없습니다. 연결을 확인하거나 게스트로 계속해 주세요."
+            )
         if error.kind is AuthErrorKind.TOKEN_EXPIRED:
-            return "세션이 만료되었습니다. 다시 로그인해 주세요."
+            return tr_text("세션이 만료되었습니다. 다시 로그인해 주세요.")
         if error.kind is AuthErrorKind.EMAIL_UNVERIFIED:
-            return "이메일 인증이 필요합니다. 메일함을 확인해 주세요."
+            return tr_text("이메일 인증이 필요합니다. 메일함을 확인해 주세요.")
         if error.kind is AuthErrorKind.RATE_LIMITED:
-            return "요청이 너무 잦아 잠시 제한됐습니다. 잠시 후 다시 시도해 주세요."
+            return tr_text(
+                "요청이 너무 잦아 잠시 제한됐습니다. 잠시 후 다시 시도해 주세요."
+            )
         # 분류하지 못한 서버 오류는 원인 코드를 함께 보여줘 진단할 수 있게 한다.
-        hint = f" (코드: {error.code})" if error.code else ""
-        return (
-            f"인증 서버가 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.{hint}"
+        hint = tr_text(" (코드: {code})", code=error.code) if error.code else ""
+        return tr_text(
+            "인증 서버가 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.{hint}",
+            hint=hint,
         )
 
     def _profile_status(self, profile: ProfileContext) -> str:
         sync_status = self._app.sync_status
-        sync_text = sync_status.display_text if sync_status is not None else "로컬 저장"
+        sync_text = (
+            sync_status.display_text
+            if sync_status is not None
+            else tr_text("로컬 저장")
+        )
         if profile.kind is ProfileKind.GUEST:
-            return f"게스트 · {sync_text}"
+            return f"{tr_text('게스트')} · {sync_text}"
         detail = {
-            "authenticated": "로그인됨",
-            "offline": "오프라인 · 저장된 로컬 계정 사용 중",
-            "reauth_required": "재로그인 필요 · 로컬 기록은 유지됨",
-            "credential_unavailable": "OS 보안 저장소 확인 필요 · 로컬 기록은 유지됨",
-        }.get(profile.session_state, "로컬 계정 사용 중")
+            "authenticated": tr_text("로그인됨"),
+            "offline": tr_text("오프라인 · 저장된 로컬 계정 사용 중"),
+            "reauth_required": tr_text("재로그인 필요 · 로컬 기록은 유지됨"),
+            "credential_unavailable": tr_text(
+                "OS 보안 저장소 확인 필요 · 로컬 기록은 유지됨"
+            ),
+        }.get(profile.session_state, tr_text("로컬 계정 사용 중"))
         return f"{profile.display_name} · {detail} · {sync_text}"

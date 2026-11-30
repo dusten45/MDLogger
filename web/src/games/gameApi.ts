@@ -4,7 +4,6 @@
 import { CLIENT_VERSION } from "../lib/build";
 import { getSupabaseClient } from "../lib/supabase";
 import type { Game, GamePayload } from "./types";
-import type { DeckMatchup, Summary } from "./stats";
 
 const SYNC_SCHEMA_VERSION = 1;
 const PAYLOAD_VERSION = 2;
@@ -41,6 +40,28 @@ export interface RecordState {
   latest_by_mode: Game[];
 }
 
+interface Summary {
+  total: number;
+  wins: number;
+  losses: number;
+  winrate: number;
+  first_games: number;
+  first_wins: number;
+  first_winrate: number;
+  second_games: number;
+  second_wins: number;
+  second_winrate: number;
+  avg_turns: number;
+}
+
+interface DeckMatchup {
+  deck: string;
+  games: number;
+  wins: number;
+  losses: number;
+  winrate: number;
+}
+
 export interface GameStatistics {
   snapshot_version: number;
   summary: Summary;
@@ -63,31 +84,48 @@ export interface HistoryPageResult {
   stale: boolean;
 }
 
-export class GameMutationRejectedError extends Error { }
+export class GameMutationRejectedError extends Error {
+  constructor(public readonly code: string, public readonly status?: number) {
+    super("Game mutation rejected.");
+    this.name = "GameMutationRejectedError";
+  }
+}
 
 export class GameConflictError extends Error {
+  readonly code = "game_conflict";
+
   constructor(public readonly result: ChangeResult) {
-    super("다른 기기에서 수정된 기록입니다.");
+    super("Game mutation conflict.");
     this.name = "GameConflictError";
   }
 }
 
+class GameMutationUnconfirmedError extends Error {
+  readonly code = "game_mutation_unconfirmed";
+
+  constructor() {
+    super("Game mutation was not confirmed.");
+    this.name = "GameMutationUnconfirmedError";
+  }
+}
+
 async function applyChanges(changes: unknown[]): Promise<ChangeResult> {
-  const { data, error } = await getSupabaseClient().rpc("apply_game_changes", {
+  const { data, error, status } = await getSupabaseClient().rpc("apply_game_changes", {
     sync_schema_version: SYNC_SCHEMA_VERSION,
     payload_version: PAYLOAD_VERSION,
     changes,
   });
   if (error) {
-    if (/^(22|23|28|42501)/.test(error.code ?? "")) {
-      throw new GameMutationRejectedError(error.message);
+    const code = error.code ?? "";
+    if (/^(22|23|28|42501)/.test(code)) {
+      throw new GameMutationRejectedError(code, status);
     }
-    throw error;
+    throw { ...error, status };
   }
   const result = (data as ApplyResponse | null)?.results?.[0];
   if (!result || !["applied", "conflict"].includes(result.status)
     || result.id !== (changes[0] as { id: string }).id) {
-    throw new Error("저장 결과를 확인할 수 없습니다. 같은 요청으로 다시 확인하세요.");
+    throw new GameMutationUnconfirmedError();
   }
   return result;
 }
@@ -100,7 +138,7 @@ export function prepareCreate(payload: GamePayload): CreateAttempt {
 
 function receipt(result: ChangeResult): CreateResult {
   if (!Number.isSafeInteger(result.change_version) || (result.change_version ?? 0) <= 0) {
-    throw new Error("저장 버전을 확인할 수 없습니다. 같은 요청으로 다시 확인하세요.");
+    throw new GameMutationUnconfirmedError();
   }
   return { id: result.id, change_version: result.change_version! };
 }
@@ -147,25 +185,6 @@ export async function deleteGame(
   if (result.status === "conflict") {
     throw new GameConflictError(result);
   }
-}
-
-export async function listGames(options: {
-  limit?: number;
-  offset?: number;
-} = {}): Promise<Game[]> {
-  const limit = options.limit ?? 100;
-  const offset = options.offset ?? 0;
-  const { data, error } = await getSupabaseClient()
-    .from("games")
-    .select("*")
-    .is("deleted_at", null)
-    .order("played_at", { ascending: false })
-    .order("id", { ascending: false })
-    .range(offset, offset + limit - 1);
-  if (error) {
-    throw error;
-  }
-  return (data ?? []) as Game[];
 }
 
 export async function getRecordState(localDate: string): Promise<RecordState> {

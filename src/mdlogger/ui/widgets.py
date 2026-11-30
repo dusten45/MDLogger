@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..i18n import deck_display_name, resolve_deck_input, result_label, tr_text
 from .icons import load_icon
 from .theme import METRICS, FontRole, font_for_role, scaled, set_style_property
 
@@ -175,7 +176,7 @@ class ResultSelect(QWidget):
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
-        self.setAccessibleName("이번 듀얼의 결과 선택")
+        self.setAccessibleName(tr_text("이번 듀얼의 결과 선택"))
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(METRICS.space_2)
@@ -186,8 +187,8 @@ class ResultSelect(QWidget):
         self._values: dict[QPushButton, str] = {}
         self._labels: dict[str, str] = {}
         for value, text, role in (
-            ("win", "승", "result-win"),
-            ("lose", "패", "result-loss"),
+            ("win", result_label("win"), "result-win"),
+            ("lose", result_label("lose"), "result-loss"),
         ):
             btn = QPushButton(text)
             btn.setCheckable(True)
@@ -301,13 +302,14 @@ class SearchableDeckCombo(QComboBox):
 
     def setEditText(self, text: str) -> None:
         """프로그램이 넣는 기본값에서는 자동완성 팝업을 열지 않는다."""
+        display = deck_display_name(text) if text and text in self._decks else text
         line_edit = self.lineEdit()
         if line_edit is None:
-            super().setEditText(text)
+            super().setEditText(display)
         else:
             signals_blocked = line_edit.blockSignals(True)
             try:
-                super().setEditText(text)
+                super().setEditText(display)
             finally:
                 line_edit.blockSignals(signals_blocked)
         self._hide_completer_popup()
@@ -321,7 +323,8 @@ class SearchableDeckCombo(QComboBox):
         )
         try:
             self.clear()
-            self.addItems(self._decks)
+            for deck in self._decks:
+                self.addItem(deck_display_name(deck), deck)
             self.setEditText("")
         finally:
             self.blockSignals(combo_signals_blocked)
@@ -337,16 +340,7 @@ class SearchableDeckCombo(QComboBox):
 
     def resolve(self) -> str | None:
         """입력 텍스트를 후보 중 하나로 해석. 모호하면 None."""
-        text = self.current_deck()
-        if not text:
-            return None
-        for d in self._decks:  # 정확 일치(대소문자 무시) 우선
-            if d.lower() == text.lower():
-                return d
-        matches = [d for d in self._decks if text.lower() in d.lower()]
-        if len(matches) == 1:  # 부분일치 단일 후보면 확정
-            return matches[0]
-        return None
+        return resolve_deck_input(self.current_deck(), self._decks)
 
     def mark_invalid(self) -> None:
         """theme QSS의 `[invalid="true"]` 상태를 켜 빨간 테두리로 표시한다."""
@@ -373,8 +367,8 @@ class Stepper(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(METRICS.space_2)
 
-        self._minus = self._step_button("−", "minus", "소요 턴 감소")
-        self._plus = self._step_button("＋", "plus", "소요 턴 증가")
+        self._minus = self._step_button("−", "minus", tr_text("소요 턴 감소"))
+        self._plus = self._step_button("＋", "plus", tr_text("소요 턴 증가"))
 
         self._label = QLabel(str(self._value))
         self._label.setAlignment(Qt.AlignmentFlag.AlignCenter)

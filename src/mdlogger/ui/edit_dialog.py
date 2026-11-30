@@ -13,8 +13,9 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from ..enums import RESULT_COLORS, RESULTS
+from ..enums import RESULT_COLORS, results_for_language
 from ..game_service import GameService
+from ..i18n import mode_display_name, tr_text
 from ..models import GameMode, StandingKind
 from .detail_form import DetailForm
 from .theme import METRICS, FontRole, font_for_role, scaled, set_style_property
@@ -35,21 +36,26 @@ class EditDialog(QDialog):
         self._row = row
         self._id = int(row["id"])
 
-        self.setWindowTitle("기록 편집")
+        self.setWindowTitle(tr_text("기록 편집"))
         self.setMinimumWidth(scaled(360))
 
         layout = QVBoxLayout(self)
         layout.setSpacing(METRICS.space_2)
 
         # 결과 토글 (승=세그먼트 역할, color_map은 하위 호환용)
-        self._result = SingleSelect(RESULTS, color_map=RESULT_COLORS)
+        self._result = SingleSelect(results_for_language(), color_map=RESULT_COLORS)
         self._result.setValue(row["result"])
-        layout.addWidget(_caption("결과"))
+        layout.addWidget(_caption(tr_text("결과")))
         layout.addWidget(self._result)
 
         # 현재 모드 표시 (spec §5.4: 저장된 모드를 확인)
         mode = self._row_mode()
-        mode_label = QLabel(f"모드: {mode.display_name if mode else '알 수 없음'}")
+        mode_text = (
+            mode_display_name(mode.display_name)
+            if mode and mode.display_name
+            else tr_text("알 수 없음")
+        )
+        mode_label = QLabel(tr_text("모드: {mode_text}", mode_text=mode_text))
         set_style_property(mode_label, "tone", "muted")
         layout.addWidget(mode_label)
 
@@ -71,8 +77,8 @@ class EditDialog(QDialog):
         )
         save_btn = buttons.button(QDialogButtonBox.StandardButton.Save)
         cancel_btn = buttons.button(QDialogButtonBox.StandardButton.Cancel)
-        save_btn.setText("저장")
-        cancel_btn.setText("취소")
+        save_btn.setText(tr_text("저장"))
+        cancel_btn.setText(tr_text("취소"))
         set_style_property(save_btn, "role", "primary")
         set_style_property(cancel_btn, "role", "ghost")
         buttons.accepted.connect(self._on_save)
@@ -100,7 +106,9 @@ class EditDialog(QDialog):
     def _on_save(self) -> None:
         values = self.form.values()
         if values is None:
-            self._status.setText(self.form.validation_error() or "입력값을 확인하세요")
+            self._status.setText(
+                self.form.validation_error() or tr_text("입력값을 확인하세요")
+            )
             return
         record = {
             **values,

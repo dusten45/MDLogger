@@ -260,9 +260,8 @@ def _insert_imported_game(
     conn: sqlite3.Connection, row: sqlite3.Row, batch_id: str
 ) -> None:
     """기존 기록을 보존한 채 대상 games에 넣고 outbox에 등록한다."""
-    values = {
-        field: row[field] for field in _IMPORTED_VALUE_FIELDS if field in row.keys()
-    }
+    keys = set(row.keys())
+    values = {field: row[field] for field in _IMPORTED_VALUE_FIELDS if field in keys}
     values["sync_status"] = "pending"
     values["import_batch_id"] = batch_id
     values["deleted_at"] = None

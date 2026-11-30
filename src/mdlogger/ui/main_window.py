@@ -14,10 +14,10 @@ from PySide6.QtWidgets import (
 
 from ..app_settings import ScoreInputMode
 from ..decks import load_decks
-from ..enums import RESULT_LABELS
 from ..game_service import GameService
 from ..game_sync.coordinator import SyncCoordinator
 from ..game_sync.models import SyncPhase, SyncStatus
+from ..i18n import deck_display_name, mode_display_name, result_label, tr_text
 from ..models import GameMode, RankStanding, StandingKind
 from ..profiles import ProfileContext, ProfileKind
 from .detail_view import DetailView
@@ -238,8 +238,8 @@ class MainWindow(QMainWindow):
         summary = self._record_summary(last)
         reply = QMessageBox.question(
             self,
-            "마지막 기록 취소",
-            f"가장 최근 기록을 삭제할까요?\n\n{summary}",
+            tr_text("마지막 기록 취소"),
+            tr_text("가장 최근 기록을 삭제할까요?\n\n{summary}", summary=summary),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -253,7 +253,8 @@ class MainWindow(QMainWindow):
     def _record_summary(row) -> str:
         """모드별 확인 요약 (spec §6.3: 점수전=점수, 랭크전=골드 3 → 골드 2, 레이팅=rating)."""
         kind = row["standing_kind"]
-        result = RESULT_LABELS.get(row["result"], row["result"])
+        result = result_label(row["result"], default=str(row["result"] or ""))
+        opp_deck = deck_display_name(row["opp_deck"])
         if kind == StandingKind.RANK.value:
             before = (
                 RankStanding(row["rank_tier_before"], int(row["rank_division_before"]))
@@ -267,19 +268,21 @@ class MainWindow(QMainWindow):
             )
             if before is not None and after is not None:
                 if before == after:
-                    standing = f"{after.label} 유지"
+                    standing = tr_text("{after} 유지", after=after.label)
                 else:
                     standing = f"{before.label} → {after.label}"
             else:
-                standing = "랭크"
-            return f"{result} · {row['opp_deck']} · {standing}"
+                standing = tr_text("랭크")
+            return f"{result} · {opp_deck} · {standing}"
         if kind == StandingKind.RATING.value:
             rating = row["rating_after"] if row["rating_after"] is not None else "—"
-            return f"{result} · {row['opp_deck']} · 레이팅 {rating}"
+            rating_text = tr_text("레이팅 {rating}", rating=rating)
+            return f"{result} · {opp_deck} · {rating_text}"
         score = (
             row["event_points_after"] if row["event_points_after"] is not None else 0
         )
-        return f"{result} · {row['opp_deck']} · {score}점"
+        score_text = tr_text("{score}점", score=score)
+        return f"{result} · {opp_deck} · {score_text}"
 
     def open_stats(self) -> None:
         from .stats_window import StatsWindow
@@ -325,21 +328,26 @@ class MainWindow(QMainWindow):
     # ----- 헤더/통계 갱신 -----
     def refresh_header(self) -> None:
         if self._profile is not None:
+            local_suffix = f" · {tr_text('로컬 저장')}"
             if self._profile.kind is ProfileKind.GUEST:
-                account_status = "게스트 · 로컬 저장"
+                account_status = tr_text("게스트 · 로컬 저장")
             else:
-                state_label = {
-                    "authenticated": "인증됨",
-                    "offline": "오프라인",
-                    "reauth_required": "재로그인 필요",
-                    "credential_unavailable": "보안 저장소 확인 필요",
-                }.get(self._profile.session_state, "로컬 사용")
-                account_status = (
-                    f"{self._profile.display_name} · {state_label} · 로컬 저장"
+                state_label = tr_text(
+                    {
+                        "authenticated": "인증됨",
+                        "offline": "오프라인",
+                        "reauth_required": "재로그인 필요",
+                        "credential_unavailable": "보안 저장소 확인 필요",
+                    }.get(self._profile.session_state, "로컬 사용")
+                )
+                account_status = tr_text(
+                    "{display_name} · {state_label} · 로컬 저장",
+                    display_name=self._profile.display_name,
+                    state_label=state_label,
                 )
             if self._sync_status is not None:
                 account_status = (
-                    f"{account_status.removesuffix(' · 로컬 저장')} · "
+                    f"{account_status.removesuffix(local_suffix)} · "
                     f"{self._sync_status.display_text}"
                 )
             self._result_view.set_account_status(account_status)
@@ -353,7 +361,7 @@ class MainWindow(QMainWindow):
         parts = []
         for mode in self._modes:
             kind = str(mode["standing_kind"])
-            name = str(mode["display_name"])
+            name = mode_display_name(str(mode["display_name"]))
             if kind == StandingKind.RANK.value:
                 standing = self._games.get_last_standing(str(mode["id"]))
                 if standing is not None:

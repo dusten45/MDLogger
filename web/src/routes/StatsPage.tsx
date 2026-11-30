@@ -4,12 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { SeriesChart, type SeriesPoint } from "../components/stats/SeriesChart";
 import { getGameStatistics, type GameStatistics } from "../games/gameApi";
 import { listGameModes } from "../games/modes";
-import {
-    RANK_DIVISION_MAX,
-    RANK_TIER_INDEX,
-    RANK_TIER_LABELS,
-} from "../games/rank";
+import { RANK_DIVISION_MAX, RANK_TIER_INDEX } from "../games/rank";
 import type { GameMode } from "../games/types";
+import { formatNumber, formatPlayedAt } from "../i18n/format";
+import { rankTierLabel } from "../i18n/messages";
+import { formatModeName } from "../i18n/modeNames";
+import { useI18n } from "../i18n/useI18n";
+import type { UiLanguage } from "../settings/webSettings";
 import "./stats.css";
 
 interface Message {
@@ -17,7 +18,11 @@ interface Message {
     text: string;
 }
 
+const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 } as const;
+const PERCENT = { style: "percent", ...ONE_DECIMAL } as const;
+
 export function StatsPage() {
+    const { formatDeck, language, t } = useI18n();
     const [modes, setModes] = useState<GameMode[]>([]);
     const [stats, setStats] = useState<{ context: string | null; data: GameStatistics } | null>(null);
     const [filter, setFilter] = useState<string>("all");
@@ -64,38 +69,32 @@ export function StatsPage() {
         if (selectedMode === null || !data) {
             return null;
         }
-        if (selectedMode.standing_kind === "event_points") {
-            return data.series.filter((point) => point.standing_kind === "event_points").map((point): SeriesPoint => ({
-                label: `${point.played_at.slice(5, 16).replace("T", " ")} · ${point.value!.toLocaleString()}`,
-                value: point.value!,
-            }));
-        }
-        if (selectedMode.standing_kind === "rating") {
-            return data.series.filter((point) => point.standing_kind === "rating").map((point): SeriesPoint => ({
-                label: `${point.played_at.slice(5, 16).replace("T", " ")} · ${point.value!.toLocaleString()}`,
+        if (selectedMode.standing_kind !== "rank") {
+            return data.series.filter((point) => point.standing_kind === selectedMode.standing_kind).map((point): SeriesPoint => ({
+                label: `${formatPlayedAt(point.played_at, language, "short")} · ${formatNumber(point.value!, language)}`,
                 value: point.value!,
             }));
         }
         return data.series.filter((point) => point.standing_kind === "rank").map((point): SeriesPoint => ({
-            label: rankLabel(point.tier!, point.division!),
+            label: rankLabel(point.tier!, point.division!, language),
             value: rankValue(point.tier!, point.division!),
         }));
-    }, [selectedMode, data]);
+    }, [selectedMode, data, language]);
 
     if (loading && modes.length === 0) {
-        return <p className="auth-loading">통계를 불러오는 중...</p>;
+        return <p className="auth-loading">{t("통계를 불러오는 중...")}</p>;
     }
 
     return (
         <section aria-labelledby="stats-title" className="stats-page">
             <h1 id="stats-title" className="page-title">
-                통계
+                {t("통계")}
             </h1>
 
             <div
                 className="segmented stats-filter"
                 role="group"
-                aria-label="모드 필터"
+                aria-label={t("모드 필터")}
             >
                 <button
                     type="button"
@@ -107,7 +106,7 @@ export function StatsPage() {
                     aria-pressed={filter === "all"}
                     onClick={() => { setFilter("all"); setLoading(true); setReload((n) => n + 1); }}
                 >
-                    전체
+                    {t("전체")}
                 </button>
                 {modes.map((mode) => (
                     <button
@@ -121,40 +120,42 @@ export function StatsPage() {
                         aria-pressed={filter === mode.id}
                         onClick={() => { setFilter(mode.id); setLoading(true); setReload((n) => n + 1); }}
                     >
-                        {mode.display_name}
+                        {formatModeName(mode.display_name, language)}
                     </button>
                 ))}
             </div>
 
             {message ? (
                 <p className="form-message form-message--error" role="status">
-                    {message.text}
+                    {t(message.text)}
                 </p>
             ) : null}
 
-            <button type="button" onClick={() => { setLoading(true); setReload((n) => n + 1); }} disabled={loading}>새로고침</button>
-            {loading ? <p role="status">통계를 불러오는 중...</p> : null}
+            <button type="button" onClick={() => { setLoading(true); setReload((n) => n + 1); }} disabled={loading}>
+                {t("새로고침")}
+            </button>
+            {loading ? <p role="status">{t("통계를 불러오는 중...")}</p> : null}
 
             {summary ? <>
                 <div className="stats-grid">
-                    <StatCard label="전체" value={String(summary.total)} />
-                    <StatCard label="승" value={String(summary.wins)} />
-                    <StatCard label="패" value={String(summary.losses)} />
+                    <StatCard label={t("전체")} value={formatNumber(summary.total, language)} />
+                    <StatCard label={t("승")} value={formatNumber(summary.wins, language)} />
+                    <StatCard label={t("패")} value={formatNumber(summary.losses, language)} />
                     <StatCard
-                        label="승률"
-                        value={`${summary.winrate.toFixed(1)}%`}
+                        label={t("승률")}
+                        value={formatNumber(summary.winrate / 100, language, PERCENT)}
                     />
                     <StatCard
-                        label="선공 승률"
-                        value={`${summary.first_winrate.toFixed(1)}%`}
+                        label={t("선공 승률")}
+                        value={formatNumber(summary.first_winrate / 100, language, PERCENT)}
                     />
                     <StatCard
-                        label="후공 승률"
-                        value={`${summary.second_winrate.toFixed(1)}%`}
+                        label={t("후공 승률")}
+                        value={formatNumber(summary.second_winrate / 100, language, PERCENT)}
                     />
                     <StatCard
-                        label="평균 턴"
-                        value={summary.avg_turns.toFixed(1)}
+                        label={t("평균 턴")}
+                        value={formatNumber(summary.avg_turns, language, ONE_DECIMAL)}
                     />
                 </div>
 
@@ -164,7 +165,7 @@ export function StatsPage() {
                         aria-labelledby="series-title"
                     >
                         <h2 id="series-title" className="section-surface__title">
-                            시계열
+                            {t("시계열")}
                         </h2>
                         <SeriesChart
                             points={series}
@@ -178,29 +179,29 @@ export function StatsPage() {
                     aria-labelledby="matchups-title"
                 >
                     <h2 id="matchups-title" className="section-surface__title">
-                        덱 매치업
+                        {t("덱 매치업")}
                     </h2>
                     {matchups.length === 0 ? (
-                        <p className="page-description">기록이 없습니다.</p>
+                        <p className="page-description">{t("기록이 없습니다.")}</p>
                     ) : (
                         <table className="matchup-table">
                             <thead>
                                 <tr>
-                                    <th scope="col">상대 덱</th>
-                                    <th scope="col">경기</th>
-                                    <th scope="col">승</th>
-                                    <th scope="col">패</th>
-                                    <th scope="col">승률</th>
+                                    <th scope="col">{t("상대 덱")}</th>
+                                    <th scope="col">{t("경기")}</th>
+                                    <th scope="col">{t("승")}</th>
+                                    <th scope="col">{t("패")}</th>
+                                    <th scope="col">{t("승률")}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {matchups.map((row) => (
                                     <tr key={row.deck}>
-                                        <th scope="row">{row.deck}</th>
-                                        <td>{row.games}</td>
-                                        <td>{row.wins}</td>
-                                        <td>{row.losses}</td>
-                                        <td>{row.winrate.toFixed(1)}%</td>
+                                        <th scope="row">{formatDeck(row.deck)}</th>
+                                        <td>{formatNumber(row.games, language)}</td>
+                                        <td>{formatNumber(row.wins, language)}</td>
+                                        <td>{formatNumber(row.losses, language)}</td>
+                                        <td>{formatNumber(row.winrate / 100, language, PERCENT)}</td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -232,6 +233,10 @@ function rankValue(tier: string, division: number): number {
     return tierIndex * 5 + (RANK_DIVISION_MAX - division);
 }
 
-function rankLabel(tier: string, division: number): string {
-    return `${RANK_TIER_LABELS[tier] ?? tier} ${division}`;
+function rankLabel(
+    tier: string,
+    division: number,
+    language: UiLanguage = "ko",
+): string {
+    return `${rankTierLabel(tier, language)} ${division}`;
 }

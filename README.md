@@ -1,10 +1,11 @@
 # MDLogger
 
-An unofficial match logging and analytics tool for Yu-Gi-Oh! MASTER DUEL, with a Korean interface.
+An unofficial match logging and analytics tool for Yu-Gi-Oh! MASTER DUEL, with Korean, English, and Japanese interfaces.
 
 - Record ranked, rating, and event matches; view personal results and statistics.
 - Windows and Linux desktop apps keep records in local, separate guest/account databases. Registered accounts support cross-device synchronization and conflict resolution.
 - The web/PWA requires an account and a network connection for match operations. Installing the PWA does not enable offline match storage.
+- The display language is stored on each device or browser, not in the account. The desktop app applies language changes on restart; the web app applies them immediately.
 - Desktop exports include CSV, Excel, and portable game archives. Account JSON export is separate and is not a complete application backup.
 - Guest mode can upload observation data after the data notice is accepted; guest notes remain local. See the [privacy policy](docs/privacy-policy.md) for data handling.
 

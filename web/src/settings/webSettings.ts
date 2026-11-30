@@ -11,6 +11,13 @@ export const SCHEMA_VERSION = 1;
 export const DEFAULT_MODE_LAST_USED = "last_used";
 
 export type ScoreInputMode = "delta" | "direct";
+export type UiLanguage = "ko" | "en" | "ja";
+
+export const UI_LANGUAGE_OPTIONS = [
+    { value: "ko", label: "한국어" },
+    { value: "en", label: "English" },
+    { value: "ja", label: "日本語" },
+] as const;
 
 // 동기화(취향 설정) allowlist. 데스크톱 `PREFERENCE_KEYS`와 동일하다.
 export const PREFERENCE_KEYS = [
@@ -22,7 +29,7 @@ export const PREFERENCE_KEYS = [
 ] as const;
 
 // 기기 특성 설정. 어떤 경로로도 직렬화·전송하지 않는다.
-export const DEVICE_KEYS = ["font_scale"] as const;
+export const DEVICE_KEYS = ["font_scale", "ui_language"] as const;
 
 export interface WebSettings {
     theme_mode: ThemeMode;
@@ -31,6 +38,7 @@ export interface WebSettings {
     memo_enabled: boolean;
     default_mode: string;
     score_input_mode: ScoreInputMode;
+    ui_language: UiLanguage;
 }
 
 export const DEFAULT_SETTINGS: WebSettings = {
@@ -40,6 +48,7 @@ export const DEFAULT_SETTINGS: WebSettings = {
     memo_enabled: true,
     default_mode: DEFAULT_MODE_LAST_USED,
     score_input_mode: "delta",
+    ui_language: "ko",
 };
 
 export function parseSettings(data: unknown): WebSettings {
@@ -54,6 +63,7 @@ export function parseSettings(data: unknown): WebSettings {
         memo_enabled: parseBool(source.memo_enabled, true),
         default_mode: parseDefaultMode(source.default_mode),
         score_input_mode: parseScoreInputMode(source.score_input_mode),
+        ui_language: parseUiLanguage(source.ui_language),
     };
 }
 
@@ -66,6 +76,7 @@ export function serializeSettings(settings: WebSettings): string {
         memo_enabled: settings.memo_enabled,
         default_mode: settings.default_mode,
         score_input_mode: settings.score_input_mode,
+        ui_language: settings.ui_language,
     });
 }
 
@@ -82,11 +93,11 @@ export class LocalStorageSettingsStore implements SettingsStore {
         if (typeof window === "undefined") {
             return { ...DEFAULT_SETTINGS };
         }
-        const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (raw === null) {
-            return { ...DEFAULT_SETTINGS };
-        }
         try {
+            const raw = window.localStorage.getItem(STORAGE_KEY);
+            if (raw === null) {
+                return { ...DEFAULT_SETTINGS };
+            }
             const data: unknown = JSON.parse(raw);
             if (
                 typeof data === "object" &&
@@ -107,7 +118,11 @@ export class LocalStorageSettingsStore implements SettingsStore {
         if (typeof window === "undefined") {
             return;
         }
-        window.localStorage.setItem(STORAGE_KEY, serializeSettings(settings));
+        try {
+            window.localStorage.setItem(STORAGE_KEY, serializeSettings(settings));
+        } catch {
+            // The selected language still applies for this page if persistence is blocked.
+        }
     }
 }
 
@@ -156,6 +171,13 @@ function parseScoreInputMode(value: unknown): ScoreInputMode {
         return value;
     }
     return "delta";
+}
+
+export function parseUiLanguage(value: unknown): UiLanguage {
+    if (value === "ko" || value === "en" || value === "ja") {
+        return value;
+    }
+    return "ko";
 }
 
 function parseDefaultMode(value: unknown): string {

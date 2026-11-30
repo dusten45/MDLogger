@@ -1,9 +1,13 @@
 // 경기 상세 입력 폼 (데스크톱 `detail_form.py`와 동일, spec §7).
 // 공통 필드(선후공·덱·턴·종료·메모) + 모드별 상태 입력(점수/랭크/레이팅).
 
-import type { EndReason, TurnOrder } from "../../games/types";
-import { END_REASON_LABELS, TURN_ORDER_LABELS } from "../../games/labels";
+import { useState } from "react";
 import type { GameFormState, RankValue } from "../../games/formModel";
+import type { EndReason, TurnOrder } from "../../games/types";
+import { matchesDeckSearch } from "../../i18n/deckTranslations";
+import { formatNumber } from "../../i18n/format";
+import { endReasonLabel, turnOrderLabel } from "../../i18n/messages";
+import { useI18n } from "../../i18n/useI18n";
 import { RankPanel } from "./RankPanel";
 
 export interface GameDetailFormProps {
@@ -25,6 +29,7 @@ export function GameDetailForm({
     decks,
     onChange,
 }: GameDetailFormProps) {
+    const { language, t } = useI18n();
     const kind = state.mode?.standing_kind ?? null;
 
     return (
@@ -34,14 +39,14 @@ export function GameDetailForm({
                 aria-labelledby="progress-title"
             >
                 <h2 id="progress-title" className="section-surface__title">
-                    진행 정보
+                    {t("진행 정보")}
                 </h2>
                 <div className="field-row">
-                    <span className="field__label">선/후공</span>
+                    <span className="field__label">{t("선/후공")}</span>
                     <div
                         className="segmented"
                         role="group"
-                        aria-label="선/후공"
+                        aria-label={t("선/후공")}
                     >
                         {TURN_ORDERS.map((value) => (
                             <button
@@ -55,14 +60,14 @@ export function GameDetailForm({
                                 aria-pressed={state.turnOrder === value}
                                 onClick={() => onChange({ turnOrder: value })}
                             >
-                                {TURN_ORDER_LABELS[value]}
+                                {turnOrderLabel(value, language)}
                             </button>
                         ))}
                     </div>
                 </div>
                 <div className="field">
                     <label className="field__label" htmlFor="turns-input">
-                        소요 턴
+                        {t("소요 턴")}
                     </label>
                     <input
                         id="turns-input"
@@ -80,18 +85,20 @@ export function GameDetailForm({
 
             <section className="section-surface" aria-labelledby="decks-title">
                 <h2 id="decks-title" className="section-surface__title">
-                    덱
+                    {t("덱")}
                 </h2>
                 <DeckField
                     id="my-deck"
-                    label="내 덱"
+                    label={t("내 덱")}
+                    searchLabel={t("내 덱 찾기")}
                     value={state.myDeck}
                     decks={decks}
                     onChange={(value) => onChange({ myDeck: value })}
                 />
                 <DeckField
                     id="opp-deck"
-                    label="상대 덱"
+                    label={t("상대 덱")}
+                    searchLabel={t("상대 덱 찾기")}
                     value={state.oppDeck}
                     decks={decks}
                     onChange={(value) => onChange({ oppDeck: value })}
@@ -100,12 +107,12 @@ export function GameDetailForm({
 
             <section className="section-surface" aria-labelledby="reason-title">
                 <h2 id="reason-title" className="section-surface__title">
-                    종료 방식
+                    {t("종료 방식")}
                 </h2>
                 <div
                     className="segmented segmented--grid-2"
                     role="group"
-                    aria-label="종료 방식"
+                    aria-label={t("종료 방식")}
                 >
                     {END_REASONS.map((value) => (
                         <button
@@ -119,7 +126,7 @@ export function GameDetailForm({
                             aria-pressed={state.endReason === value}
                             onClick={() => onChange({ endReason: value })}
                         >
-                            {END_REASON_LABELS[value]}
+                            {endReasonLabel(value, language)}
                         </button>
                     ))}
                 </div>
@@ -130,7 +137,7 @@ export function GameDetailForm({
                 aria-labelledby="standing-title"
             >
                 <h2 id="standing-title" className="section-surface__title">
-                    모드 상태
+                    {t("모드 상태")}
                 </h2>
                 {kind === "rank" ? (
                     <RankPanel
@@ -156,11 +163,11 @@ export function GameDetailForm({
                     aria-labelledby="note-title"
                 >
                     <h2 id="note-title" className="section-surface__title">
-                        메모
+                        {t("메모")}
                     </h2>
                     <textarea
-                        aria-label="메모 (선택)"
-                        placeholder="메모 (선택)"
+                        aria-label={t("메모 (선택)")}
+                        placeholder={t("메모 (선택)")}
                         rows={2}
                         value={state.note}
                         onChange={(event) =>
@@ -176,38 +183,57 @@ export function GameDetailForm({
 function DeckField({
     id,
     label: fieldLabel,
+    searchLabel,
     value,
     decks,
     onChange,
 }: {
     id: string;
     label: string;
+    searchLabel: string;
     value: string;
     decks: string[];
     onChange(value: string): void;
 }) {
+    const { formatDeck, t } = useI18n();
+    const [query, setQuery] = useState("");
     // 덱 목록에 없는 기존 값(예: Gist에서 삭제된 덱)도 빈 선택으로 보이지 않게
     // 현재 값을 옵션에 추가한다. 목록이 비어있으면 최소한 '기타'를 기본 제공한다.
     const baseDecks = decks.length > 0 ? decks : ["기타"];
+    const matches = baseDecks.filter((deck) => matchesDeckSearch(deck, query));
     const options =
-        value && !baseDecks.includes(value) ? [value, ...baseDecks] : baseDecks;
+        value && !matches.includes(value) ? [value, ...matches] : matches;
     return (
         <div className="field">
+            <input
+                type="search"
+                aria-label={searchLabel}
+                aria-controls={id}
+                placeholder={t("덱 이름 또는 별칭")}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+            />
             <label className="field__label" htmlFor={id}>
                 {fieldLabel}
             </label>
             <select
                 id={id}
                 value={value}
-                onChange={(event) => onChange(event.target.value)}
+                onChange={(event) => {
+                    onChange(event.target.value);
+                    setQuery("");
+                }}
             >
-                <option value="">선택하세요</option>
+                <option value="">{t("선택하세요")}</option>
                 {options.map((deck) => (
                     <option key={deck} value={deck}>
-                        {deck}
+                        {formatDeck(deck)}
                     </option>
                 ))}
             </select>
+            {matches.length === 0 ? (
+                <span className="field-hint" role="status">{t("일치하는 덱이 없습니다.")}</span>
+            ) : null}
         </div>
     );
 }
@@ -219,12 +245,13 @@ function ScorePanel({
     state: GameFormState;
     onChange(patch: Partial<GameFormState>): void;
 }) {
+    const { language, t } = useI18n();
     if (state.editing) {
         return (
             <div className="stack">
                 <div className="field">
                     <label className="field__label" htmlFor="score-before">
-                        경기 전 점수
+                        {t("경기 전 점수")}
                     </label>
                     <input
                         id="score-before"
@@ -239,7 +266,7 @@ function ScorePanel({
                 </div>
                 <div className="field">
                     <label className="field__label" htmlFor="score-after">
-                        경기 후 점수
+                        {t("경기 후 점수")}
                     </label>
                     <input
                         id="score-after"
@@ -259,15 +286,15 @@ function ScorePanel({
     return (
         <div className="stack">
             <div className="field-row">
-                <span className="field__label">경기 전 점수</span>
+                <span className="field__label">{t("경기 전 점수")}</span>
                 <span className="readonly-value">
-                    {state.scoreBase.toLocaleString()}
+                    {formatNumber(state.scoreBase, language)}
                 </span>
             </div>
             {delta ? (
                 <div className="field">
                     <label className="field__label" htmlFor="score-delta">
-                        점수 변동폭
+                        {t("점수 변동폭")}
                     </label>
                     <input
                         id="score-delta"
@@ -288,7 +315,7 @@ function ScorePanel({
             ) : (
                 <div className="field">
                     <label className="field__label" htmlFor="score-after">
-                        경기 후 점수
+                        {t("경기 후 점수")}
                     </label>
                     <input
                         id="score-after"
@@ -313,12 +340,13 @@ function RatingPanel({
     state: GameFormState;
     onChange(patch: Partial<GameFormState>): void;
 }) {
+    const { language, t } = useI18n();
     if (state.editing) {
         return (
             <div className="stack">
                 <div className="field">
                     <label className="field__label" htmlFor="rating-before">
-                        경기 전 레이팅
+                        {t("경기 전 레이팅")}
                     </label>
                     <input
                         id="rating-before"
@@ -333,7 +361,7 @@ function RatingPanel({
                 </div>
                 <div className="field">
                     <label className="field__label" htmlFor="rating-after">
-                        경기 후 레이팅
+                        {t("경기 후 레이팅")}
                     </label>
                     <input
                         id="rating-after"
@@ -357,7 +385,7 @@ function RatingPanel({
             {beforeEditable ? (
                 <div className="field">
                     <label className="field__label" htmlFor="rating-before">
-                        경기 전 레이팅
+                        {t("경기 전 레이팅")}
                     </label>
                     <input
                         id="rating-before"
@@ -372,16 +400,16 @@ function RatingPanel({
                 </div>
             ) : (
                 <div className="field-row">
-                    <span className="field__label">경기 전 레이팅</span>
+                    <span className="field__label">{t("경기 전 레이팅")}</span>
                     <span className="readonly-value">
-                        {state.ratingBase?.toLocaleString() ?? "—"}
+                        {state.ratingBase === null ? "—" : formatNumber(state.ratingBase, language)}
                     </span>
                 </div>
             )}
             {delta ? (
                 <div className="field">
                     <label className="field__label" htmlFor="rating-delta">
-                        레이팅 변동폭
+                        {t("레이팅 변동폭")}
                     </label>
                     <input
                         id="rating-delta"
@@ -402,7 +430,7 @@ function RatingPanel({
             ) : (
                 <div className="field">
                     <label className="field__label" htmlFor="rating-after">
-                        경기 후 레이팅
+                        {t("경기 후 레이팅")}
                     </label>
                     <input
                         id="rating-after"
@@ -429,6 +457,7 @@ function DeltaPreview({
     delta: string;
     result: "win" | "lose" | null;
 }) {
+    const { language, t } = useI18n();
     const parsed = parseNumber(delta);
     if (parsed === null || result === null || before === null) {
         return null;
@@ -436,7 +465,7 @@ function DeltaPreview({
     const after = result === "win" ? before + parsed : before - parsed;
     return (
         <p className="field-hint" aria-live="polite">
-            경기 후: {after.toLocaleString()}
+            {t("경기 후: {after}", { after: formatNumber(after, language) })}
         </p>
     );
 }

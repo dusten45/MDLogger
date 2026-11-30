@@ -5,29 +5,39 @@ import { useEffect } from "react";
 import { GameDetailForm } from "../components/record/GameDetailForm";
 import "../components/record/record.css";
 import { useRecord } from "../games/recordContext";
+import { formatNumber } from "../i18n/format";
+import { resultLabel } from "../i18n/messages";
+import { formatModeName } from "../i18n/modeNames";
+import { useI18n } from "../i18n/useI18n";
 
 export function RecordPage() {
     const {
         modes, decks, record, lastGame, ready, attempt, form, setForm,
         saving, message, loading, open, selectMode, handleSave, handleUndo, handleRefresh,
     } = useRecord();
+    const { language, t } = useI18n();
 
     useEffect(() => { open(); }, [open]);
 
     if (loading) {
-        return <p className="auth-loading">기록 화면을 불러오는 중...</p>;
+        return <p className="auth-loading">{t("기록 화면을 불러오는 중...")}</p>;
     }
 
     return (
         <section aria-labelledby="record-title" className="record-page">
             <h1 id="record-title" className="page-title">
-                기록
+                {t("기록")}
             </h1>
             <p className="record-today">
-                {record ? `오늘 전적 ${record.today.wins}승 ${record.today.losses}패` : "오늘 전적을 확인하지 못했습니다."}
+                {record
+                    ? t("오늘 전적 {wins}승 {losses}패", {
+                          wins: formatNumber(record.today.wins, language),
+                          losses: formatNumber(record.today.losses, language),
+                      })
+                    : t("오늘 전적을 확인하지 못했습니다.")}
             </p>
 
-            <div className="mode-chips" role="group" aria-label="경기 모드">
+            <div className="mode-chips" role="group" aria-label={t("경기 모드")}>
                 {modes.map((mode) => (
                     <button
                         key={mode.id}
@@ -37,13 +47,13 @@ export function RecordPage() {
                         disabled={saving || !!attempt || !ready}
                         onClick={() => selectMode(mode.id)}
                     >
-                        {mode.display_name}
+                        {formatModeName(mode.display_name, language)}
                     </button>
                 ))}
             </div>
 
-            <p className="result-prompt">이번 듀얼의 결과를 기록하세요</p>
-            <div className="result-buttons" role="group" aria-label="승/패">
+            <p className="result-prompt">{t("이번 듀얼의 결과를 기록하세요")}</p>
+            <div className="result-buttons" role="group" aria-label={t("승/패")}>
                 <button
                     type="button"
                     className={resultButtonClass("win", form.result)}
@@ -51,7 +61,7 @@ export function RecordPage() {
                     disabled={saving || !!attempt || !ready}
                     onClick={() => setForm((current) => ({ ...current, result: "win" }))}
                 >
-                    승
+                    {resultLabel("win", language)}
                 </button>
                 <button
                     type="button"
@@ -60,7 +70,7 @@ export function RecordPage() {
                     disabled={saving || !!attempt || !ready}
                     onClick={() => setForm((current) => ({ ...current, result: "lose" }))}
                 >
-                    패
+                    {resultLabel("lose", language)}
                 </button>
             </div>
 
@@ -88,7 +98,11 @@ export function RecordPage() {
                     onClick={handleSave}
                     disabled={saving || (!ready && !attempt)}
                 >
-                    {saving ? "저장 중..." : attempt ? "같은 요청 다시 확인" : "저장"}
+                    {saving
+                        ? t("저장 중...")
+                        : attempt
+                          ? t("같은 요청 다시 확인")
+                          : t("저장")}
                 </button>
                 <button
                     type="button"
@@ -96,9 +110,11 @@ export function RecordPage() {
                     onClick={handleUndo}
                     disabled={saving || !!attempt || !lastGame}
                 >
-                    마지막 기록 취소
+                    {t("마지막 기록 취소")}
                 </button>
-                <button type="button" disabled={saving || !!attempt} onClick={handleRefresh}>새로고침</button>
+                <button type="button" disabled={saving || !!attempt} onClick={handleRefresh}>
+                    {t("새로고침")}
+                </button>
             </div>
         </section>
     );

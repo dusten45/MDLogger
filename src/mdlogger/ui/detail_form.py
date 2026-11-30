@@ -29,12 +29,13 @@ from PySide6.QtWidgets import (
 
 from ..app_settings import ScoreInputMode
 from ..enums import (
-    END_REASONS,
     RANK_DIVISION_MAX,
     RANK_DIVISION_MIN,
-    RANK_TIERS,
-    TURN_ORDERS,
+    end_reasons_for_language,
+    rank_tiers_for_language,
+    turn_orders_for_language,
 )
+from ..i18n import deck_display_name, tr_text
 from ..models import GameMode, RankStanding, StandingKind
 from .theme import METRICS, FontRole, font_for_role, scaled, set_style_property
 from .widgets import SearchableDeckCombo, SingleSelect, Stepper
@@ -99,7 +100,7 @@ def _int_line(placeholder: str) -> QLineEdit:
 
 def _tier_combo() -> QComboBox:
     combo = QComboBox()
-    for value, label in RANK_TIERS:
+    for value, label in rank_tiers_for_language():
         combo.addItem(label, value)
     combo.setMinimumHeight(METRICS.control_height_small)
     return combo
@@ -128,13 +129,13 @@ class _RankPanel(QWidget):
         before_row.setSpacing(METRICS.space_2)
         before_row.addWidget(self._before_tier, 1)
         before_row.addWidget(self._before_div)
-        root.addLayout(_field_layout_row("경기 전", before_row))
+        root.addLayout(_field_layout_row(tr_text("경기 전"), before_row))
 
         quick = QHBoxLayout()
         quick.setSpacing(METRICS.space_2)
-        self._same = QPushButton("변동 없음")
-        self._up = QPushButton("한 단계 승급")
-        self._down = QPushButton("한 단계 강등")
+        self._same = QPushButton(tr_text("변동 없음"))
+        self._up = QPushButton(tr_text("한 단계 승급"))
+        self._down = QPushButton(tr_text("한 단계 강등"))
         for btn in (self._same, self._up, self._down):
             btn.setCheckable(False)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -151,7 +152,7 @@ class _RankPanel(QWidget):
         after_row.setSpacing(METRICS.space_2)
         after_row.addWidget(self._after_tier, 1)
         after_row.addWidget(self._after_div)
-        root.addLayout(_field_layout_row("경기 후 (직접 선택)", after_row))
+        root.addLayout(_field_layout_row(tr_text("경기 후 (직접 선택)"), after_row))
 
         self._same.clicked.connect(self._apply_quick)
         self._up.clicked.connect(self._apply_quick)
@@ -252,8 +253,8 @@ class DetailForm(QWidget):
         root.setSpacing(METRICS.space_2)
 
         # 진행 정보: 선/후공 + 소요 턴 (폭이 허용되면 같은 행)
-        progress, progress_col = _section("진행 정보")
-        self._turn = SingleSelect(TURN_ORDERS)
+        progress, progress_col = _section(tr_text("진행 정보"))
+        self._turn = SingleSelect(turn_orders_for_language())
         self._turn.setValue("first")
         self._turns = Stepper(minimum=1, maximum=99, value=1)
         row = QHBoxLayout()
@@ -264,24 +265,24 @@ class DetailForm(QWidget):
         root.addWidget(progress)
 
         # 덱 (레이블 옆에 콤보를 두어 세로 공간 절약)
-        decks_frame, decks_col = _section("덱")
+        decks_frame, decks_col = _section(tr_text("덱"))
         self._my_deck = SearchableDeckCombo()
         self._my_deck.set_decks(self._decks)
-        decks_col.addLayout(_field_row("내 덱 (검색/선택)", self._my_deck))
+        decks_col.addLayout(_field_row(tr_text("내 덱 (검색/선택)"), self._my_deck))
         self._deck = SearchableDeckCombo()
         self._deck.set_decks(self._decks)
-        decks_col.addLayout(_field_row("상대 덱 (검색/선택)", self._deck))
+        decks_col.addLayout(_field_row(tr_text("상대 덱 (검색/선택)"), self._deck))
         root.addWidget(decks_frame)
 
         # 종료 방식 (2x2 칩)
-        reason_frame, reason_col = _section("종료 방식")
-        self._reason = SingleSelect(END_REASONS, columns=2)
+        reason_frame, reason_col = _section(tr_text("종료 방식"))
+        self._reason = SingleSelect(end_reasons_for_language(), columns=2)
         self._reason.setValue("regular")
         reason_col.addWidget(self._reason)
         root.addWidget(reason_frame)
 
         # 모드별 상태 입력 (점수/랭크/레이팅)
-        standing_frame, standing_col = _section("모드 상태")
+        standing_frame, standing_col = _section(tr_text("모드 상태"))
         self._standing_stack = QStackedWidget()
         self._score_panel = self._build_score_panel()
         self._rank_panel = _RankPanel()
@@ -293,10 +294,10 @@ class DetailForm(QWidget):
         root.addWidget(standing_frame)
 
         # 메모
-        note_frame, note_col = _section("메모")
+        note_frame, note_col = _section(tr_text("메모"))
         self._note_frame = note_frame
         self._note = QLineEdit()
-        self._note.setPlaceholderText("메모 (선택)")
+        self._note.setPlaceholderText(tr_text("메모 (선택)"))
         note_col.addWidget(self._note)
         root.addWidget(note_frame)
         self._memo_enabled = True
@@ -310,23 +311,23 @@ class DetailForm(QWidget):
 
         # 경기 전 점수: 읽기 전용 레이블(신규 입력) / 편집 입력(편집 다이얼로그)
         self._score_before_label = QLabel("")
-        self._score_before_label.setAccessibleName("경기 전 점수")
+        self._score_before_label.setAccessibleName(tr_text("경기 전 점수"))
         self._score_before_label.setMinimumHeight(METRICS.control_height_small)
-        self._score_before = _int_line("경기 전 점수")
+        self._score_before = _int_line(tr_text("경기 전 점수"))
         before_row = QHBoxLayout()
         before_row.setSpacing(METRICS.space_2)
         before_row.addWidget(self._score_before_label, 1)
         before_row.addWidget(self._score_before, 1)
-        layout.addLayout(_field_layout_row("경기 전 점수", before_row))
+        layout.addLayout(_field_layout_row(tr_text("경기 전 점수"), before_row))
 
         # 점수 변동폭 (DELTA 전용)
-        self._score_delta_caption = _caption("점수 변동폭")
+        self._score_delta_caption = _caption(tr_text("점수 변동폭"))
         self._score_delta_caption.setWordWrap(False)
         self._score_delta_caption.setSizePolicy(
             QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred
         )
-        self._score_delta_input = _int_line("점수 변동폭")
-        self._score_delta_input.setAccessibleName("점수 변동폭")
+        self._score_delta_input = _int_line(tr_text("점수 변동폭"))
+        self._score_delta_input.setAccessibleName(tr_text("점수 변동폭"))
         self._score_delta_input.textChanged.connect(self._update_delta)
         delta_row = QHBoxLayout()
         delta_row.setSpacing(METRICS.space_2)
@@ -335,7 +336,7 @@ class DetailForm(QWidget):
         layout.addLayout(delta_row)
 
         # 경기 후 점수 (DIRECT/편집) + 미리보기/변화량 라벨
-        self._score_after = _int_line("경기 후 점수")
+        self._score_after = _int_line(tr_text("경기 후 점수"))
         self._delta = QLabel("")
         self._delta.setMinimumWidth(scaled(84))
         self._delta.setAlignment(
@@ -345,7 +346,7 @@ class DetailForm(QWidget):
         after_row.setSpacing(METRICS.space_2)
         after_row.addWidget(self._score_after, 1)
         after_row.addWidget(self._delta)
-        layout.addLayout(_field_layout_row("경기 후 점수", after_row))
+        layout.addLayout(_field_layout_row(tr_text("경기 후 점수"), after_row))
         self._score_after.textChanged.connect(self._update_delta)
         self._score_before.textChanged.connect(self._update_delta)
         return panel
@@ -358,23 +359,23 @@ class DetailForm(QWidget):
 
         # 경기 전 레이팅: 읽기 전용 레이블(신규 입력) / 편집 입력(편집 다이얼로그)
         self._rating_before_label = QLabel("")
-        self._rating_before_label.setAccessibleName("경기 전 레이팅")
+        self._rating_before_label.setAccessibleName(tr_text("경기 전 레이팅"))
         self._rating_before_label.setMinimumHeight(METRICS.control_height_small)
-        self._rating_before = _int_line("경기 전 레이팅")
+        self._rating_before = _int_line(tr_text("경기 전 레이팅"))
         before_row = QHBoxLayout()
         before_row.setSpacing(METRICS.space_2)
         before_row.addWidget(self._rating_before_label, 1)
         before_row.addWidget(self._rating_before, 1)
-        layout.addLayout(_field_layout_row("경기 전 레이팅", before_row))
+        layout.addLayout(_field_layout_row(tr_text("경기 전 레이팅"), before_row))
 
         # 레이팅 변동폭 (DELTA 전용)
-        self._rating_delta_caption = _caption("레이팅 변동폭")
+        self._rating_delta_caption = _caption(tr_text("레이팅 변동폭"))
         self._rating_delta_caption.setWordWrap(False)
         self._rating_delta_caption.setSizePolicy(
             QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred
         )
-        self._rating_delta_input = _int_line("레이팅 변동폭")
-        self._rating_delta_input.setAccessibleName("레이팅 변동폭")
+        self._rating_delta_input = _int_line(tr_text("레이팅 변동폭"))
+        self._rating_delta_input.setAccessibleName(tr_text("레이팅 변동폭"))
         self._rating_delta_input.textChanged.connect(self._update_delta)
         delta_row = QHBoxLayout()
         delta_row.setSpacing(METRICS.space_2)
@@ -383,7 +384,7 @@ class DetailForm(QWidget):
         layout.addLayout(delta_row)
 
         # 경기 후 레이팅 (DIRECT/편집) + 미리보기/변화량 라벨
-        self._rating_after = _int_line("경기 후 레이팅")
+        self._rating_after = _int_line(tr_text("경기 후 레이팅"))
         self._rating_delta = QLabel("")
         self._rating_delta.setMinimumWidth(scaled(84))
         self._rating_delta.setAlignment(
@@ -393,7 +394,7 @@ class DetailForm(QWidget):
         after_row.setSpacing(METRICS.space_2)
         after_row.addWidget(self._rating_after, 1)
         after_row.addWidget(self._rating_delta)
-        layout.addLayout(_field_layout_row("경기 후 레이팅", after_row))
+        layout.addLayout(_field_layout_row(tr_text("경기 후 레이팅"), after_row))
         self._rating_after.textChanged.connect(self._update_delta)
         self._rating_before.textChanged.connect(self._update_delta)
         return panel
@@ -545,7 +546,7 @@ class DetailForm(QWidget):
                 self._delta.setText("")
                 set_style_property(self._delta, "tone", None)
             else:
-                self._delta.setText(f"{after:,}점")
+                self._delta.setText(tr_text("{after}점", after=f"{after:,}"))
                 set_style_property(self._delta, "tone", None)
             self._set_delta_warning(self._score_delta_input, after)
 
@@ -607,7 +608,9 @@ class DetailForm(QWidget):
             else:
                 combo.clear_invalid()
         if my_deck is None or opp_deck is None:
-            self._validation_error = "내 덱 / 상대 덱을 후보에서 정확히 선택하세요"
+            self._validation_error = tr_text(
+                "내 덱 / 상대 덱을 후보에서 정확히 선택하세요"
+            )
             return None
 
         values = {
@@ -633,17 +636,17 @@ class DetailForm(QWidget):
                 before_text = self._score_before.text().strip()
                 after_text = self._score_after.text().strip()
                 if not before_text or not after_text:
-                    self._validation_error = "경기 전/후 점수를 입력하세요"
+                    self._validation_error = tr_text("경기 전/후 점수를 입력하세요")
                     return None
                 values["event_points_before"] = int(before_text)
                 values["event_points_after"] = int(after_text)
             elif self._score_input_mode is ScoreInputMode.DELTA:
                 delta_text = self._score_delta_input.text().strip()
                 if not delta_text:
-                    self._validation_error = "점수 변동폭을 입력하세요"
+                    self._validation_error = tr_text("점수 변동폭을 입력하세요")
                     return None
                 if self._result is None:
-                    self._validation_error = "승/패를 선택하세요"
+                    self._validation_error = tr_text("승/패를 선택하세요")
                     return None
                 delta = int(delta_text)
                 before = self._score_base
@@ -653,7 +656,7 @@ class DetailForm(QWidget):
             else:  # DIRECT
                 after_text = self._score_after.text().strip()
                 if not after_text:
-                    self._validation_error = "경기 후 점수를 입력하세요"
+                    self._validation_error = tr_text("경기 후 점수를 입력하세요")
                     return None
                 values["event_points_before"] = self._score_base
                 values["event_points_after"] = int(after_text)
@@ -661,7 +664,7 @@ class DetailForm(QWidget):
             before = self._rank_panel.before_values()
             after = self._rank_panel.after_values()
             if before is None or after is None:
-                self._validation_error = "랭크를 선택하세요"
+                self._validation_error = tr_text("랭크를 선택하세요")
                 return None
             values["rank_tier_before"], values["rank_division_before"] = before
             values["rank_tier_after"], values["rank_division_after"] = after
@@ -670,21 +673,21 @@ class DetailForm(QWidget):
                 before_text = self._rating_before.text().strip()
                 after_text = self._rating_after.text().strip()
                 if not before_text or not after_text:
-                    self._validation_error = "경기 전/후 레이팅을 입력하세요"
+                    self._validation_error = tr_text("경기 전/후 레이팅을 입력하세요")
                     return None
                 values["rating_before"] = int(before_text)
                 values["rating_after"] = int(after_text)
             elif self._score_input_mode is ScoreInputMode.DELTA:
                 before = self._rating_before_value()
                 if before is None:
-                    self._validation_error = "경기 전 레이팅을 입력하세요"
+                    self._validation_error = tr_text("경기 전 레이팅을 입력하세요")
                     return None
                 delta_text = self._rating_delta_input.text().strip()
                 if not delta_text:
-                    self._validation_error = "레이팅 변동폭을 입력하세요"
+                    self._validation_error = tr_text("레이팅 변동폭을 입력하세요")
                     return None
                 if self._result is None:
-                    self._validation_error = "승/패를 선택하세요"
+                    self._validation_error = tr_text("승/패를 선택하세요")
                     return None
                 delta = int(delta_text)
                 after = before + delta if self._result == "win" else before - delta
@@ -693,11 +696,11 @@ class DetailForm(QWidget):
             else:  # DIRECT
                 before = self._rating_before_value()
                 if before is None:
-                    self._validation_error = "경기 전 레이팅을 입력하세요"
+                    self._validation_error = tr_text("경기 전 레이팅을 입력하세요")
                     return None
                 after_text = self._rating_after.text().strip()
                 if not after_text:
-                    self._validation_error = "경기 후 레이팅을 입력하세요"
+                    self._validation_error = tr_text("경기 후 레이팅을 입력하세요")
                     return None
                 values["rating_before"] = before
                 values["rating_after"] = int(after_text)
@@ -714,9 +717,9 @@ class DetailForm(QWidget):
         self._reason.setValue(row["end_reason"])
         self._turns.set_value(int(row["turns"]) if row["turns"] else 1)
         self._my_deck.clear_invalid()
-        self._my_deck.setEditText(row["my_deck"] or "")
+        self._my_deck.setEditText(deck_display_name(row["my_deck"] or ""))
         self._deck.clear_invalid()
-        self._deck.setEditText(row["opp_deck"] or "")
+        self._deck.setEditText(deck_display_name(row["opp_deck"] or ""))
         self._note.setText(row["note"] or "")
 
         kind = row["standing_kind"]
@@ -764,7 +767,7 @@ class DetailForm(QWidget):
         self._reason.setValue("regular")
         self._turns.set_value(1)
         self._my_deck.clear_invalid()
-        self._my_deck.setEditText(my_deck or "")
+        self._my_deck.setEditText(deck_display_name(my_deck or ""))
         self._deck.clear_invalid()
         self._deck.setEditText("")
         self._note.clear()
