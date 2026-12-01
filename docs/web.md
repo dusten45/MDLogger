@@ -8,7 +8,7 @@ React + TypeScript + Vite 기반의 웹앱이다. 기록(`/`), 통계(`/stats`),
 
 ## 개발
 
-Node.js는 루트 [`.nvmrc`](../.nvmrc)의 버전을 사용한다. 아래 명령은 `web/`에서 실행한다.
+Node.js는 [`web/.nvmrc`](../web/.nvmrc)의 버전을 사용한다. Workers Builds 이미지에 사전 설치된 보안 패치 적용 LTS를 선택하며 GitHub CI도 같은 파일을 읽는다. Node의 가장 높은 메이저 버전과는 별개다. 아래 명령은 `web/`에서 실행한다.
 
 ```sh
 npm ci --no-audit
@@ -65,8 +65,16 @@ npm run check:secrets
 맵을 제거하고 게시할 파일을 스캔한다. `npm audit`에는 레지스트리 접근이 필요하다.
 
 - [일반 CI](../.github/workflows/ci.yml)는 라이선스 파일을 재생성해 Git 상태를 확인하고, 테스트용 공개 설정으로 빌드한다. lint, i18n 테스트, 정적 파일 존재 여부, 번들 라이선스 및 비밀값 검사를 수행하며 게시하지 않는다.
-- `npm run deploy`는 lint와 i18n 테스트를 실행하지 않는다. 패키지 스크립트의 배포 검사를 통과하면 `wrangler deploy`로 **실제 게시**한다. [Wrangler 설정](../web/wrangler.jsonc)은 `dist/`를 정적 자산으로 사용하며 SPA 경로에 `index.html`을 제공한다.
+- `npm run deploy`는 `wrangler deploy`로 **실제 게시**한다. [Wrangler 설정](../web/wrangler.jsonc)의 `build.command`가 `prepare:deploy`를 먼저 실행하므로 `npx wrangler deploy`도 audit·환경·라이선스 검사, 빌드, 소스 맵 제거, 비밀값 검사를 거친다. lint와 i18n 테스트는 별도로 실행한다.
 - 수동 [Deploy web 워크플로](../.github/workflows/web-deploy.yml)는 lint를 포함하지만 i18n 테스트는 실행하지 않는다. `target`은 설정과 자격 증명을 가져올 GitHub Environment(`preview` 또는 `production`)이며, `production`은 `main`에서만 실행된다. 두 대상 모두 같은 `npm run build`를 사용한다. `preview`를 선택해도 `.env.preview`나 별도 Worker 이름이 자동 선택되지 않는다. 게시 전 `worker_name`을 확인한다(기본값 `mdlogger-web`).
+
+## Workers Builds
+
+Cloudflare 대시보드의 연결된 빌드는 GitHub Actions와 별도 환경이다. Root directory는 `/web/`, Build command는 `npm run build`, Deploy command는 `npx wrangler deploy`를 사용한다. 배포 단계의 custom build가 게시할 자산을 다시 빌드하고 검증하므로 첫 빌드 결과를 무검사로 업로드하지 않는다. 검사만 하려면 `npm run prepare:deploy` 또는 `npx wrangler deploy --dry-run`을 사용한다.
+
+`VITE_SUPABASE_URL`과 `VITE_SUPABASE_ANON_KEY`는 Worker 실행 환경뿐 아니라 **Build Variables and Secrets**에 있어야 한다. `NODE_VERSION`이 있으면 `web/.nvmrc`와 일치시키고, 이전 의존성 캐시 문제에는 캐시를 비운 재빌드를 사용한다. `Installing nodejs` 단계에서 실패하면 npm이나 앱 코드 실행 전의 도구 설치 문제다. 이 단계의 실패를 TypeScript 설정이나 라이선스 검사 우회로 해결하지 않는다.
+
+루트 `.python-version`은 데스크톱 전용이다. 웹은 Python을 실행하지 않지만 빌드 서비스가 부모 폴더의 버전 파일도 탐색할 수 있다. 로그에 Python 설치 오류가 나오면 웹 빌드 설정을 확인하며 데스크톱 보안 버전을 낮추지 않는다. `SKIP_DEPENDENCY_INSTALL`은 의존성 자동 설치 설정이지 런타임 설치를 생략하는 보장은 아니다.
 
 ## PWA 경계
 

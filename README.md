@@ -29,7 +29,7 @@ uv run mdlogger
 
 Use the Python version in [`.python-version`](.python-version); [`pyproject.toml`](pyproject.toml) defines the supported range. The desktop app stores records in the user's OS data directory, not in the checkout. Set `MDLOGGER_DATA_DIR` to a disposable directory when trying changes. This separates local data but does **not** disable network access. Desktop guest recording does not require a Supabase project; for account features see [backend setup](docs/backend.md) and [`.env.example`](.env.example).
 
-For the browser app, use the Node version in [`.nvmrc`](.nvmrc) and follow the [web quick start](docs/web.md). It uses its own settings in `web/`, not the desktop `.env`.
+For the browser app, use the Node version in [`web/.nvmrc`](web/.nvmrc) and follow the [web quick start](docs/web.md). It uses its own settings in `web/`, not the desktop `.env`.
 
 ## Repository guide
 

@@ -85,7 +85,7 @@ jobs:
             - name: Set up Node.js
               uses: actions/setup-node@v7.1.0
               with:
-                  node-version-file: ".nvmrc"
+                  node-version-file: "web/.nvmrc"
                   cache: npm
                   cache-dependency-path: web/package-lock.json
 
@@ -127,6 +127,11 @@ jobs:
 
             - name: Scan web bundle for secrets
               run: npm run check:secrets
+
+            - name: Verify Workers deploy path without publishing
+              env:
+                  WRANGLER_SEND_METRICS: "false"
+              run: npx --no-install wrangler deploy --dry-run
 
     windows-package:
         name: Windows package and update validation

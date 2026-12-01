@@ -6,6 +6,10 @@
     "name": "mdlogger-web",
     // Cloudflare Workers 호환 날짜는 Wrangler 버전과 별개이며, 런타임 변경을 검증한 뒤 올린다.
     "compatibility_date": "2026-08-19",
+    // Apply the same safety gates to dashboard builds and local CLI uploads.
+    "build": {
+        "command": "npm run prepare:deploy",
+    },
     "assets": {
         // Vite 빌드 산출물 디렉터리.
         "directory": "./dist",

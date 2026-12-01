@@ -8,9 +8,9 @@
 |---|---|
 | Windows x64 | Python 3.15.2, PySide6-Essentials 6.12.1, PyInstaller onedir, Inno Setup 6.7.4 |
 | Linux x86_64 | Freedesktop 26.08, SDK의 Python 3.14, Flatpak bundle |
-| 웹/PWA | Node 26.14.0 LTS, Vite, Cloudflare Workers Static Assets |
+| 웹/PWA | Node 24.22.1 LTS, Vite, Cloudflare Workers Static Assets |
 
-버전의 기준은 [`_version.py`](../src/mdlogger/_version.py), [`.python-version`](../.python-version), [`pyproject.toml`](../pyproject.toml), [`.nvmrc`](../.nvmrc)와 각 lockfile이다. Ruff의 `py313`은 소스 문법 검사 기준이며 현재 Python 런타임 버전이 아니다. macOS 네이티브 패키지와 Windows 32비트·ARM64 전용 빌드는 제공하지 않는다.
+버전의 기준은 [`_version.py`](../src/mdlogger/_version.py), [`.python-version`](../.python-version), [`pyproject.toml`](../pyproject.toml), [`web/.nvmrc`](../web/.nvmrc)와 각 lockfile이다. Ruff의 `py313`은 소스 문법 검사 기준이며 현재 Python 런타임 버전이 아니다. macOS 네이티브 패키지와 Windows 32비트·ARM64 전용 빌드는 제공하지 않는다.
 
 ## 개발과 검사
 
