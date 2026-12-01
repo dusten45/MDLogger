@@ -15,6 +15,12 @@ npm ci --no-audit
 npm run dev
 ```
 
+빌드의 `tsc`는 `typescript-compiler`라는 npm 별칭으로 설치한 TypeScript 7이다.
+`typescript-eslint`는 아직 6.x JavaScript API가 필요하므로 `typescript`는
+[Microsoft의 호환 패키지](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6.0)를 가리킨다.
+`npx tsc`는 npm 배치에 따라 6.x를 실행할 수 있어 `npm run build`는 7.x 실행 파일을 직접 호출한다.
+`@typescript/native`는 ESLint의 실험적인 7.1 API용 peer 이름이므로 빌드용 별칭으로 쓰지 않는다.
+
 `.env.example`을 참고해 로컬 전용 `.env.development`에
 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`를 설정한다. 로컬 Supabase 또는
 명시적으로 허가된 테스트 프로젝트를 사용한다. 프런트엔드가 localhost에서

@@ -130,7 +130,9 @@ coll = COLLECT(
     a.datas,
     strip=False,
     upx=True,
-    upx_exclude=[],
+    # Keep reviewed CPython and Microsoft redistributables unmodified, including
+    # the NumPy wheel's suffixed msvcp140 DLL, even when UPX is installed.
+    upx_exclude=["python315.dll", "msvcp140*.dll", "vcruntime140*.dll"],
     name="MDLogger",
 )
 
@@ -177,7 +179,12 @@ copytree(
     distribution_licenses / "desktop",
     ignore=ignore_patterns(*excluded_windows_license_dirs),
 )
-# 기존 SBOM은 Linux wheel의 증거이므로 Windows 배포 고지에 섞지 않는다.
+# These cryptography SBOMs are evidence from the Linux wheel only.
 linux_crypto_sbom = distribution_licenses / "desktop/cryptography-50.0.2/sboms"
 if linux_crypto_sbom.exists():
     rmtree(linux_crypto_sbom)
+# Qt for Python supplies different build SBOMs on Windows and Linux. Retain
+# the Windows copies without removing other platforms' original license texts.
+for name in ("pyside6-essentials", "shiboken6"):
+    for linux_sboms in distribution_licenses.glob(f"desktop/{name}-*/linux/sboms"):
+        rmtree(linux_sboms)

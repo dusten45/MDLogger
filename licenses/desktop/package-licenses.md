@@ -2,13 +2,13 @@
 
 Each versioned directory contains unmodified upstream license, COPYING, NOTICE,
 author, or attribution material for the desktop runtime closure. Current
-Qt/PySide6 6.12.0 originals are stored under `qt-for-python-6.12.0/` for
+Qt/PySide6 6.12.1 originals are stored under `qt-for-python-6.12.1/` for
 PySide6-Essentials and shiboken6. Addons, WebEngine, Pdf, Multimedia, Chromium
 and FFmpeg runtimes are not distributed.
 
-Qt's package-specific attributions and referenced originals under `qt-6.12.0/`
+Qt's package-specific attributions and referenced originals under `qt-6.12.1/`
 are a conservative cross-platform Essentials source superset, not an exact
-wheel-build SBOM. Windows uses CPython 3.15.1 from python-build-standalone;
+wheel-build SBOM. Windows uses CPython 3.15.2 from python-build-standalone;
 Flatpak uses the Freedesktop runtime's Python 3.14. Their binary evidence is
 not interchangeable. Exact legal-file paths and SHA256 digests are reviewed in
 `scripts/desktop_license_policy.json`; platform inventories are under

@@ -1,9 +1,10 @@
 {
   "distribution": {
     "name": "PySide6_Essentials",
-    "version": "6.12.0"
+    "version": "6.12.1"
   },
   "exact_build_sbom_available": false,
+  "exact_build_sbom_scope": "Complete build dependency coverage of the bundled native Qt libraries.",
   "excluded_binding_modules": [
     "QtMultimedia",
     "QtMultimediaWidgets",
@@ -28,403 +29,408 @@
   "payload_files": [
     {
       "path": "PySide6/Qt/lib/libQt6Concurrent.so.6",
-      "sha256": "d045cd5e031319d72168d77fab4239ddf9a2c24d7eed14ea8034311c61eac579",
+      "sha256": "7e417f6a0ccdf845b8caf2699dcd7a62342f131d2666d83c964a65d533bc5ec6",
       "size": 23008
     },
     {
       "path": "PySide6/Qt/lib/libQt6Core.so.6",
-      "sha256": "26341368e3f2017ab9e33a3faa8806ae87fd59f2f8491f4c5aa7e8c1053b8a05",
-      "size": 7693352
+      "sha256": "c18d2792c2317835f47d54356e43fd0233df81a2b2f3db106b4578cd699704f8",
+      "size": 7726120
     },
     {
       "path": "PySide6/Qt/lib/libQt6DBus.so.6",
-      "sha256": "678d0bf82548e35680a93615d476d79405f1d4beec4ce405236e04bc64ea14eb",
-      "size": 894184
+      "sha256": "27a78ce8fae006286f04aa9506fb173c700286e0d8a79f7aa62475256f34d26c",
+      "size": 898280
     },
     {
       "path": "PySide6/Qt/lib/libQt6Designer.so.6",
-      "sha256": "a3a7dcfe03d6a5723e4048497ebf3fa8763be2cb286b19a8e78cc87bdeff9492",
-      "size": 6053016
+      "sha256": "14dbb884aec0996a654aef25e13c2ff22997d027d31ed6118e0953eb45f28b67",
+      "size": 6044824
     },
     {
       "path": "PySide6/Qt/lib/libQt6DesignerComponents.so.6",
-      "sha256": "6ba4fd36fc9931bfcb9aac3effb228e78e1bac0155bafd456dedf1c6885ed15b",
-      "size": 3684720
+      "sha256": "cc96a0fda41d1bbd71e7f257c70eb71dc5df24912d32ddd806aba038a4990ae1",
+      "size": 3688816
     },
     {
       "path": "PySide6/Qt/lib/libQt6EglFSDeviceIntegration.so.6",
-      "sha256": "512704d1a788f73c64318baca8fb7ff80c46c0cd8b87cb3a021b433f8abaa874",
+      "sha256": "b5270666c5251cf3965a31e0ae0b75410b2a51c3001bb945d21e883234160dc1",
       "size": 319768
     },
     {
+      "path": "PySide6/Qt/lib/libQt6EglFsKmsGbmSupport.so.6",
+      "sha256": "5c7a91f97278555e0944cdb15c52fd2df26108d39acb32e096eacab6fce19f8d",
+      "size": 236656
+    },
+    {
       "path": "PySide6/Qt/lib/libQt6EglFsKmsSupport.so.6",
-      "sha256": "3727e903fd06b0de0804ccaa9e938262c82e879ac5479802c935af35201c322e",
+      "sha256": "dcf3c3de8422b79fa29368a2e3b3f7e8666f34e5a7bc15aa053d29b17cf127e0",
       "size": 195056
     },
     {
       "path": "PySide6/Qt/lib/libQt6Gui.so.6",
-      "sha256": "392cf5a2fed77ca7b861484ae0f25a2f7f54789024e79518c6c28e1ddf5b4b1a",
-      "size": 11572856
+      "sha256": "9e9451a49d3b41f23025c4bcdbe111846fed33ad51a9f41a5d145afd372191cb",
+      "size": 11830936
     },
     {
       "path": "PySide6/Qt/lib/libQt6Help.so.6",
-      "sha256": "dc004742df735d6bc624c3a1966de3b8d8e98ce5c88456abb06e4431f9213f2c",
-      "size": 665064
+      "sha256": "e8af2cf208addd5080ad58e5f0612d157e7509d6084adc3ba5a66df8585f9033",
+      "size": 673256
     },
     {
       "path": "PySide6/Qt/lib/libQt6LabsAnimation.so.6",
-      "sha256": "6f3fc3ac63ef743ea7fa28edc1127827d88fcae68b56c209c2da7ab9bc8cd0f4",
+      "sha256": "914ec9c607ae0e543cdd2a602f8f23bf0dceab1d972497b703b821ac1500d9ca",
       "size": 56176
     },
     {
       "path": "PySide6/Qt/lib/libQt6LabsFolderListModel.so.6",
-      "sha256": "71904a6c57b0e961bdf6c07fcedb47558771b0c7dc32e599e3f27a1e39aaffbf",
+      "sha256": "7f2ae1b204d6de7238d9f7036dfb184a6aed03db59186e3634edf2d26b6e97d4",
       "size": 139128
     },
     {
       "path": "PySide6/Qt/lib/libQt6LabsPlatform.so.6",
-      "sha256": "2f128cfb0a5f17ac6f34caf665bc78edaf7adcba7869efc5ed048cf475385c44",
+      "sha256": "846b236b275ec9345e377df000e756d8e86fe57e9e2765570d41aea909dcb7a4",
       "size": 368496
     },
     {
       "path": "PySide6/Qt/lib/libQt6LabsQmlModels.so.6",
-      "sha256": "a9a78f02e8585147433f54a98d31c96ef1644b7e53ff443b9ce73c2e6d247e81",
-      "size": 230896
+      "sha256": "aa7273f3b5ad7956f940edfe9d92b72834d1c11317ebf22b9a913472cbd696d8",
+      "size": 234992
     },
     {
       "path": "PySide6/Qt/lib/libQt6LabsSettings.so.6",
-      "sha256": "8c6c5b10bf5279a7ad9fce01f179dba01bb949b1507cdff1c3e02dddb8225784",
+      "sha256": "f90c2aa401fed7236c266c09b800cc884551f55854ef81bc0f37029cfafa9777",
       "size": 52080
     },
     {
       "path": "PySide6/Qt/lib/libQt6LabsSharedImage.so.6",
-      "sha256": "6d4e07336e23a9d5af3f7741d309e8acc1e6dae22d25edd0cdd97a197d66f161",
+      "sha256": "4651132fe1e6d74a10b01827aca764982ba89130849036197f42ebde9c8c2ce6",
       "size": 52208
     },
     {
       "path": "PySide6/Qt/lib/libQt6LabsStyleKit.so.6",
-      "sha256": "5d14e0a81d85cfac2e828a09e7385c51a77a0cfc8e388bba391583484b011e6e",
-      "size": 4210192
+      "sha256": "ad8bdce2de7c5d4c37dc2563440e6d4e7c853e66165f9b9df00ad69be1596064",
+      "size": 4480784
     },
     {
       "path": "PySide6/Qt/lib/libQt6LabsStyleKitImpl.so.6",
-      "sha256": "d46db747cd4fce3b7a208ee6634d0ac28150eacaad6b5b87a2203e3c66e87702",
-      "size": 618736
+      "sha256": "cac4d785fd9ecf6f9c1d2d3eaebdd8b144068345d8fda534f433ab37c42658e7",
+      "size": 614640
     },
     {
       "path": "PySide6/Qt/lib/libQt6LabsSynchronizer.so.6",
-      "sha256": "421e41f1246565800505f6eca9ecd36d3d8b67295a36286329b0967b5005396e",
+      "sha256": "c20feeda6de0756029a92dbac22441a131c4e62ffef03f80ad623976726f9207",
       "size": 64240
     },
     {
       "path": "PySide6/Qt/lib/libQt6LabsWavefrontMesh.so.6",
-      "sha256": "deaaee1c22f550823a038d4e408e806669202548f86377754b7506d08168db19",
+      "sha256": "0e9faa90bab3daf671478a2107a7bbd3afc9e3490741d852f14f0f0940d8aa80",
       "size": 56176
     },
     {
       "path": "PySide6/Qt/lib/libQt6Lottie.so.6",
-      "sha256": "6d1340aeb0a4f7e071c068148306e43010b753a3d9b92db627e4f463ee3239a8",
+      "sha256": "5d028746f67e0c195fb25554293ca5de5f05925e4f7825db6e2cb0ae5bd85244",
       "size": 536952
     },
     {
       "path": "PySide6/Qt/lib/libQt6LottieVectorImageGenerator.so.6",
-      "sha256": "0930bcdc3528a1d06f7fe6746b3d308e8162a3903e40fd4b8357bb80e71ed384",
+      "sha256": "92ff06402aa0df127758e3637ccc9eb7b110a49953f3d8f82ef49e233488da72",
       "size": 227832
     },
     {
       "path": "PySide6/Qt/lib/libQt6LottieVectorImageHelpers.so.6",
-      "sha256": "837a615b6da6a9389797e52d8f1ece7713f866e25f26d0d9546aea9a84aee221",
+      "sha256": "11e23f37638281dfff1632cbc466c9fbc0e0784d33fb942e76907c21cffe3e09",
       "size": 35832
     },
     {
       "path": "PySide6/Qt/lib/libQt6Network.so.6",
-      "sha256": "973d87ea5fc92dafb82aac307c32b7646cbd6640d06bc3f7d8b6c1771077603f",
+      "sha256": "fb0df8691ba381c46ede98d0721d1a7b63716e11194f48dd6aac46e0abe9b739",
       "size": 2153672
     },
     {
       "path": "PySide6/Qt/lib/libQt6OpenGL.so.6",
-      "sha256": "8452e1c7f849a81f38fa2e99fbcd066c24902892fcfa4ce0e188f4691dc2d106",
+      "sha256": "212d3cf4a47e142666627e1562ef02bbd42ed94a58eb32f18473db5a4c7d8274",
       "size": 710760
     },
     {
       "path": "PySide6/Qt/lib/libQt6OpenGLWidgets.so.6",
-      "sha256": "5b42457a4e9f643cee400d100643ceac65e5ff8ace0bafb946b87622e3894e50",
+      "sha256": "32aabf5576dc6b5ba4bb2ddc8e8ac6a1cac143beaa6ce1ebf06311b15eadaf95",
       "size": 60144
     },
     {
       "path": "PySide6/Qt/lib/libQt6PrintSupport.so.6",
-      "sha256": "6e4d48820785aefb00eb46a55c100c25d233c4f3d38d606d840dc31d2fff3472",
+      "sha256": "719aef8cbc878e5ceee7f91f2ff30015c206e130694c6b2a5f3a0dba9a1e2a37",
       "size": 527088
     },
     {
       "path": "PySide6/Qt/lib/libQt6Qml.so.6",
-      "sha256": "53d4866ee32ea978858a396a2545c699e964a32668cc2b0945790a3bbab4f713",
-      "size": 6808432
+      "sha256": "3b449c1eefd3a82e745c5c122b847f86182ef2d2e4202ee37227f6b43fda646f",
+      "size": 6849520
     },
     {
       "path": "PySide6/Qt/lib/libQt6QmlCompiler.so.6",
-      "sha256": "cef3d9f553ed086ca2a5f060ccee95fa2f30d95826f34ed287275f29f41e85a4",
-      "size": 2365840
+      "sha256": "e7e4964ad9069a3545b67630ddba95dbde2633189e5ded0838d2dfdd3bf088b7",
+      "size": 2406800
     },
     {
       "path": "PySide6/Qt/lib/libQt6QmlCore.so.6",
-      "sha256": "46dbba3f94d740aca280104e5bfd57f7c6c06e93547990efc5cca4cd959f4a81",
+      "sha256": "9a0a18da954378fd7a441a263dec45dea74595f8f4a379b765cad83b2e8a63d3",
       "size": 151656
     },
     {
       "path": "PySide6/Qt/lib/libQt6QmlDesignSupport.so.6",
-      "sha256": "50a1d40ce82c2f3bbec83827d1fbec4d47e61ca0ba7d251860c9ff3c599cead9",
+      "sha256": "9e2a64aa6e34d6a46ecd823d81c692337a6d01c7ff23169cb0a7e4b221d7d719",
       "size": 111216
     },
     {
       "path": "PySide6/Qt/lib/libQt6QmlLocalStorage.so.6",
-      "sha256": "84d0fb7ef8b7e20ba2e9c34a7fab924d402f47742f6a9ba8ac7912257f7c228d",
+      "sha256": "947e033c425a6a3cf23cb55823131babd0d78bbdd4b5f4a6fbc639e627af4536",
       "size": 56080
     },
     {
       "path": "PySide6/Qt/lib/libQt6QmlMeta.so.6",
-      "sha256": "f5938565c3b5df8467cfe129a5ab0ae08f06ccff9559c4f2fadc06af5557c2d9",
+      "sha256": "02b3006b41204b95a7e83f255906fbc509b965011994ef8b392edc670ffa2476",
       "size": 180712
     },
     {
       "path": "PySide6/Qt/lib/libQt6QmlModels.so.6",
-      "sha256": "f97db37a1e255a8f3cfbf7327333fad3cb9b697d42038f9e1e2547471b25a216",
+      "sha256": "e318b9e3553fff5dcaafee260b41043c1573131a9499494d3aae868ca68dfbb1",
       "size": 1276136
     },
     {
       "path": "PySide6/Qt/lib/libQt6QmlNetwork.so.6",
-      "sha256": "227b089a43bf96bd53666b4a1ba656ea99269797205d4dfc45add14b5dabcd6e",
+      "sha256": "7766665cef0ce003fd2b95219d00bc1f0f0d8cf9aca8f2474f5a4dc3a218dc26",
       "size": 138856
     },
     {
       "path": "PySide6/Qt/lib/libQt6QmlWorkerScript.so.6",
-      "sha256": "c38c2a97372a50f3a0719c231d6d3dcdea81f453f5384689885e22b595c704f5",
+      "sha256": "cb18a9da49d6ef2deb61ec794f860e4c23dfcc78e63faf15171711ed190aef52",
       "size": 89616
     },
     {
       "path": "PySide6/Qt/lib/libQt6QmlXmlListModel.so.6",
-      "sha256": "791fafe2c3ea9048f0dc48d69a4ad2bf61aeb05180dec548f4007eb64e94f4d3",
+      "sha256": "af10b28d9523a5c6037e523d8e246788a00fdcb631f551b9b4ec72a324881e70",
       "size": 143344
     },
     {
       "path": "PySide6/Qt/lib/libQt6Quick.so.6",
-      "sha256": "3b75b0bb058b3e0457892afb5f877e87d6f34829e19b713d749b3f76eec9e2bd",
-      "size": 8393168
+      "sha256": "3f46d0c753bd211ef3209a72aff4d95169ecb561668aafeb1050270c36242d6d",
+      "size": 8401360
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickControls2.so.6",
-      "sha256": "d7331bd109f681b00d24c66029c8bc4bb5aaca2be8f6995c4163e3d8a5d086d2",
+      "sha256": "cad6c5a20a36eb77854c2bdbb536a1b9f92fd059d9bfab25eceb10545a6c0255",
       "size": 105328
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickControls2Basic.so.6",
-      "sha256": "0c4db05f5fd4cf91634ae4bbff90b43f2632fc22b0eaf782652443d86da5550a",
-      "size": 3485944
+      "sha256": "6a7d3911e7264da18d76db8aef98e0980aed6f465a661b767d4eb06473a9fef4",
+      "size": 3473656
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickControls2BasicStyleImpl.so.6",
-      "sha256": "565fddf29889990c23df83dfbf92f6a06229153dd800298f69579962d09fc236",
+      "sha256": "b71575d9b9a0558eec76485d21ce4d6b85f1e2f064cf8485f10e2f1b6022a2fb",
       "size": 114560
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickControls2FluentWinUI3.so.6",
-      "sha256": "1a85c4e866067b4b351939d5577a5b5bab6a45078153b23799e09b67385215eb",
-      "size": 4344568
+      "sha256": "36aebcd2ee3bb43bf5f2b03ec5ed46ce826ddd11d59a31185029e01dd909efcb",
+      "size": 4328184
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickControls2FluentWinUI3StyleImpl.so.6",
-      "sha256": "e1f051dd7685111604976143ad9a1728576595e96c043464ca904ad1a215d7fa",
+      "sha256": "afb07227cae7ae689fdf1413295b58ce38c2c0718762e9ad9ef4e40256b73323",
       "size": 278152
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickControls2Fusion.so.6",
-      "sha256": "c161d56fa0860ce54362d0075374b512bb1c0864cbbf07083aad695006d9c7b4",
-      "size": 2886776
+      "sha256": "d57d91fe10d30136f7bdafb48ce737d292b68f6e135937141d734fa4bbfac31e",
+      "size": 2894968
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickControls2FusionStyleImpl.so.6",
-      "sha256": "f77f5adf8ce521b49fff594d4ed1f6005680858289a2ec752f938b41688bd327",
-      "size": 241792
+      "sha256": "5cea09fa25dc35729b4636f103ddfdb2aa841700badc32c5698c81560c8be840",
+      "size": 245888
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickControls2Imagine.so.6",
-      "sha256": "8701793ae2899a5cdb9b05b39f52588c456a41bf379708617d578aa1a6f3a413",
-      "size": 4578808
+      "sha256": "dfc03baef7af21947781f3bcbd30811397aef5c5189d66e7dde1c003ed171725",
+      "size": 4582904
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickControls2ImagineStyleImpl.so.6",
-      "sha256": "3a5ffe2b663f3c02e051229fb688161b77a2747c3e3984169dafd8ee9d5100d7",
+      "sha256": "ebd415ab5f155f660e75cad4e469544a1333ca90fc3f3d40c41ff5b3f166003e",
       "size": 88576
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickControls2Impl.so.6",
-      "sha256": "ce3001a80ed66cbf26357da9ed442fb57f05cbb0eded1848188be3437a08bc47",
+      "sha256": "aaba809f3175aa370e3be0e7c9412e388c97e603184b038b42727a36db25d867",
       "size": 418672
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickControls2Material.so.6",
-      "sha256": "82965415ea097456b7d14f87bf79af0d0c0813ea89b3c93b0ea9fd6357c030df",
-      "size": 3580184
+      "sha256": "8794f3387a5d4974587801d4ad219a7774fb0fa737bc157138521609f572fe8b",
+      "size": 3567896
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickControls2MaterialStyleImpl.so.6",
-      "sha256": "e130d61facafead026baa673ba7608553d2910b6f07fee3c08555b29530e9162",
+      "sha256": "55daa6bd5306b062957da89abfad46c340478205cd061dfcbd4391fa83764215",
       "size": 435712
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickControls2Native.so.6",
-      "sha256": "add177a965d3a3f48d5ed25abd61a485d1caf58ae974de305e7c78253d9f2bb4",
+      "sha256": "31ad67e56a2126c608d25e275a7bd13957403a4c3176906b588d5e5d87b91616",
       "size": 14656
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickControls2Universal.so.6",
-      "sha256": "6654139406a1cfe74241f817a6029f14c3a0ef6e662f949179f3d7b2849cb7e9",
-      "size": 3026680
+      "sha256": "d97bcbeb9916185c116131015c4efda5b0e69d373db0d3d913e6b762e2dfc0cc",
+      "size": 3030776
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickControls2UniversalStyleImpl.so.6",
-      "sha256": "8bdefc05f2e8ca7eccee88972bd8e1b20c7ce10648704406ec9b279cda50eaff",
+      "sha256": "92f3004fcd3c6e8dac7d2f5b3dcd25242f30a982b5e89c869be9697742006026",
       "size": 184192
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickDialogs2.so.6",
-      "sha256": "9e79337ac529002114efdf156be209f04a02edbbba1e085bd9f965588c4d5e28",
+      "sha256": "edd3d0f4f943edfba1fbff2116595f0c1287f90382f5efd92fd8cae6ae54baf4",
       "size": 191600
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickDialogs2QuickImpl.so.6",
-      "sha256": "d72217abfc31ed47e2e5f4402029a7317bf510cd3eec9c14afb95aa3b17de0a3",
-      "size": 4644728
+      "sha256": "42ec0ea193a1ea5ca48df09db7d8834aef0fee49e4b74792a2e0de5efd446c09",
+      "size": 4599672
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickDialogs2Utils.so.6",
-      "sha256": "04c4937afe9aa3c19858410fa79f416f603796da990b2623601a1ae0a9265763",
+      "sha256": "0c097fb3b0fc8966532fbca1be50b598207259020b776dd4a8a93a77dff21350",
       "size": 35312
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickEffects.so.6",
-      "sha256": "046f3b35bb8eb725ab2a4361fa668be40675353ab38df7cdfd3cbecc02754b6c",
+      "sha256": "2cddde294cb980373a67487c8199a15a9a05a8b6f745f1d7298761dd2a111636",
       "size": 380528
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickLayouts.so.6",
-      "sha256": "c077d1a132f158c3301d75594758dd08eccb41bc7a2a0b69350865a3562052b6",
+      "sha256": "b31f975bfbe632e3043586ce427faf5dd96d45a5298ae7b0e7939f55d183873f",
       "size": 422256
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickParticles.so.6",
-      "sha256": "754231f50123dfa3227292b98244bbcb2534333cac35fc7aedbd1ea3cb13019e",
+      "sha256": "e3928bdc0c3481180720fadf34876ce35282ef07c618a7ca84b19dde6efbf2c8",
       "size": 715824
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickShapes.so.6",
-      "sha256": "35cf3e0d515c7b755d0932b6bceae5a733b99871ca52adb8c88739cacff316df",
+      "sha256": "2fde1a96cf2ada4d7fd0d5bb1065f154e933c1192f4a420f07bd0c0fb4c90d9d",
       "size": 393904
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickShapesDesignHelpers.so.6",
-      "sha256": "7caca6e7d3396cc89c83114d987f9203d02d58bb21d5735f2665d29c28aaefd5",
+      "sha256": "874cefa3d0bd9499919f29c21e0e67555695626cdf6411da429dfbd5594bd973",
       "size": 239096
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickTemplates2.so.6",
-      "sha256": "e6e7427f4a8d60867d932ecec6d58059f20a24f52bb77dc4b90dd29815037087",
-      "size": 2966896
+      "sha256": "1ef5a26290e315f32e37fc5ba23bc7f33ac1cd6f06040cc45b5d17ad78774cc2",
+      "size": 2970992
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickTest.so.6",
-      "sha256": "d902f0fc62f9573487a9fe319763a5a0d7d1024b1ee79a898b124745243ae842",
+      "sha256": "a3c038f55160ccdc895d6e1424fb10249b3b20d811680b6187da3c0472c7be18",
       "size": 353640
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickTimeline.so.6",
-      "sha256": "b1ecdd1c0b916ab156294b8384ec620087d0c99b6e69708e338aaed003232c2c",
+      "sha256": "8572dd02fd9f668eeb14a20866c1f6d37611ec0d0319cf507fae22db9b284d8b",
       "size": 106608
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickTimelineBlendTrees.so.6",
-      "sha256": "c6377a9fad928f2bace8341138ab1675ee0a48cec6de5bb9bd7f1b16ca9a7452",
+      "sha256": "9486dd163348a942623014686871b428d9807b67f2ab5b6ce558ecb29b3e4ada",
       "size": 85752
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickVectorImage.so.6",
-      "sha256": "dd4ae2ba9a8b18ac584af1959e9e36f30312ac30818dfbf890333dd4c3a13c4d",
+      "sha256": "6100f35416298b59e1fb97f418417b536e70876788723bf7ee42212d9b26402f",
       "size": 98288
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickVectorImageGenerator.so.6",
-      "sha256": "9c418e05ef2aaa13e4e080decafe2cdcdf24ef6d1a72e53743ba8066513e0a37",
-      "size": 338552
+      "sha256": "396bd9b6534fa432b0c1cd99b1108325a3b3dc3b27d4693d2fd8e287f81de7a4",
+      "size": 350840
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickVectorImageHelpers.so.6",
-      "sha256": "86854b0f5c34a85b75f93bce43207947f92a369e96cd0e98af08a040b927c8a8",
+      "sha256": "8c064988e34afe4e4b74e6aa426400509491c2aad2b502d753c47b4850f258a8",
       "size": 156280
     },
     {
       "path": "PySide6/Qt/lib/libQt6QuickWidgets.so.6",
-      "sha256": "b54c001393de54ca8a267848263ed3c965dba021aa50c21871f8a65fd72d406e",
+      "sha256": "3dc4f0e9ce4f62ecb6ce823a327a9b6fc4533211ea51e7d65c770eb77b3cb12b",
       "size": 142576
     },
     {
       "path": "PySide6/Qt/lib/libQt6Sql.so.6",
-      "sha256": "6ae98d4b02fe9b0f2278785958ad273588b059556683005c1cc16ae1a89bd865",
+      "sha256": "41e16736591a877971745926f328ffd105eee159413f88139f1c82540f89f95d",
       "size": 352264
     },
     {
       "path": "PySide6/Qt/lib/libQt6Svg.so.6",
-      "sha256": "ad54290bfb1929296b1662375d1902ad9810162051f51ff00bce3b2843bdbf2c",
+      "sha256": "0d316c63438a6862f0bc047eec3071ec1d8c26c021fd7cf47d5ae9d0135cdf28",
       "size": 683112
     },
     {
       "path": "PySide6/Qt/lib/libQt6SvgWidgets.so.6",
-      "sha256": "c98cb4ff681d6184e4e5212ccdd5ba7b47cd5e77231725e59c6cd1f45806e961",
+      "sha256": "3cd04dfe1c75be2cafa93f2d7b399aa16bba5b60057b34ce04d6cf3e1998539e",
       "size": 51816
     },
     {
       "path": "PySide6/Qt/lib/libQt6Test.so.6",
-      "sha256": "126b5f212c2f4438789be7abd2cd66393d9b6f4cca9550ebb3b33a9c742a3975",
-      "size": 478720
+      "sha256": "3c87a814931f2f214b16a0005788e7af715c639bb26e0d85c9b4dc4989a8949c",
+      "size": 482816
     },
     {
       "path": "PySide6/Qt/lib/libQt6UiTools.so.6",
-      "sha256": "e7da7261559a23493064823005ae17971969a3411d0994672efa2fed232af2c0",
+      "sha256": "47a1afe472cce5c1465e4a57ee70ab2c9866d2a35323d4c7d4fc40997d637a40",
       "size": 644584
     },
     {
       "path": "PySide6/Qt/lib/libQt6WaylandClient.so.6",
-      "sha256": "28423e53b5c6f6c69d50068be70467f15826027e6d965b68411e9daad30712dc",
+      "sha256": "1bfe8cbfe983e1ae1317eb56d168ba84a22ff9c56e812ea7c0864ef6583a54dd",
       "size": 1263952
     },
     {
       "path": "PySide6/Qt/lib/libQt6WaylandCompositor.so.6",
-      "sha256": "57c0e24cbc70290dec08735115c1939e89ed23e8e3d17c9af80f25f67b28a270",
+      "sha256": "cfdac14cc494fd84dbf64515facbb0d0bf127e7f0434539f780039097c5ba2bd",
       "size": 2142640
     },
     {
       "path": "PySide6/Qt/lib/libQt6WaylandEglCompositorHwIntegration.so.6",
-      "sha256": "1375d66c2a8f65de6f5d09ad5f4213820d52a9d123e7808b37251b0c5e20c4ac",
+      "sha256": "2ae7c75fc8b2c8b2d7e978fba53111383a18368d5a90a9cc338559af8a4b545a",
       "size": 43344
     },
     {
       "path": "PySide6/Qt/lib/libQt6Widgets.so.6",
-      "sha256": "ae894c4a328a883311faf7449dcdd1ec70e6be25784e5676cb9977fe437d01c4",
+      "sha256": "93ad52efccbab5233a6f58775dd13993e5ababd210783c1f038e6b6194c875fa",
       "size": 8172264
     },
     {
       "path": "PySide6/Qt/lib/libQt6WlShellIntegration.so.6",
-      "sha256": "03b88400fcbbaeb19448b39cc1db9bd1cbc7e870ce5827eeb7254103e634549d",
+      "sha256": "b6d7d54b4867604800d38a89e32722bc70959f0d859568f7a975aa4ea9fba520",
       "size": 39408
     },
     {
       "path": "PySide6/Qt/lib/libQt6XcbQpa.so.6",
-      "sha256": "fe274149676867bb59884a3bb0aa5ae6b2365a92f1e7449ea12a4dc267a53fa3",
+      "sha256": "293e7789d489b28384840418a58f779d50a436fd9ce0efbbf326c1cf850ebe13",
       "size": 779720
     },
     {
       "path": "PySide6/Qt/lib/libQt6Xml.so.6",
-      "sha256": "7bd68df8c77ffd0b77dc42f1b2d17f1eee65bd72482d1fef916f5e3c47bebf34",
-      "size": 178568
+      "sha256": "de6141f176f5569c797184e332d6fda542c7858ab18c09785be53dadcc48fce1",
+      "size": 174472
     },
     {
       "path": "PySide6/Qt/lib/libicudata.so.73",
@@ -443,1006 +449,996 @@
     },
     {
       "path": "PySide6/Qt/libexec/qmlcachegen",
-      "sha256": "1b0f51a9d412f05eb420a0721456fcccc585586c48a44387e4f5774563612556",
-      "size": 85801
+      "sha256": "64a73a25d44d2e1ffd7dc5625c72c7e094b988f8fde1f0342b09dad412ed6b2c",
+      "size": 85793
     },
     {
       "path": "PySide6/Qt/libexec/qmlimportscanner",
-      "sha256": "c0b83c479cff15ffb2a22608442c3292d7d7aab8d127d3df77dd9f65e7349f36",
+      "sha256": "abacb01da826c174fd791efdf0607b04e78cef155f35adbf97cebc78bc24c36f",
       "size": 134089
     },
     {
       "path": "PySide6/Qt/libexec/qmltyperegistrar",
-      "sha256": "304c2783bc0ecf523df706b2d3b84f699b8a8a303e068aae83ccbef82e417c9e",
+      "sha256": "7a319241b535a156ff57079d53ced2ac1ae221eb52116d0bd814cd48c2a4241b",
       "size": 287569
     },
     {
       "path": "PySide6/Qt/libexec/rcc",
-      "sha256": "e702f14467d2f3357fd381c39fb7396f2aae56d14ddbe8b7f2bc2c090e29f10e",
+      "sha256": "0d9aa95e4ce76c58df407ab101a6c67793768377aba11882b81f26919e8e6ef9",
       "size": 150073
     },
     {
       "path": "PySide6/Qt/libexec/uic",
-      "sha256": "4e24ca3689df7b23d05fb5771469b34654a6f64733ce0e89f6061a1103e06b1f",
-      "size": 734153
+      "sha256": "1d416f1d9e34f3a2c1edcea75a8978afdc4e21401de2e899587ba88ffe34d92b",
+      "size": 734089
     },
     {
       "path": "PySide6/Qt/plugins/designer/libPySidePlugin.so",
-      "sha256": "8c2f30c9e756df0726a9092ee4cdf2603d45a48149f78134eb0236c749fac3b7",
+      "sha256": "7ad6dc74a3bae47191dc7f7ffa4c05011ab5486dd4581c952d9c13e4fb351068",
       "size": 50424
     },
     {
       "path": "PySide6/Qt/plugins/designer/libqquickwidget.so",
-      "sha256": "7259f37fdc2032d373ff48b3a4165469c68f2ddbad37dc3cc5a4208971783bc6",
+      "sha256": "b98e149f17df42831221c86805e52c1a68884518a2483491cddd35ee623421ea",
       "size": 27328
     },
     {
       "path": "PySide6/Qt/plugins/egldeviceintegrations/libqeglfs-emu-integration.so",
-      "sha256": "1e337b4872b2e121b42ddc96c2f8f2d2ff8ac1cf316d16aa76ed6096c680fce2",
+      "sha256": "e6c33fccac13ba044324f5a05ab015f78874af4d7a19e185fe2f32726e017ff2",
       "size": 35400
     },
     {
       "path": "PySide6/Qt/plugins/egldeviceintegrations/libqeglfs-kms-egldevice-integration.so",
-      "sha256": "b0667a9cfac316748dbaa0ea0bb1d210a4fab52827b8e245cb91f89637a91adc",
+      "sha256": "b4c112e46fd466d878dab465d34a68be39b364fd7d05cfdf2119dd672cf56eea",
       "size": 182864
     },
     {
       "path": "PySide6/Qt/plugins/egldeviceintegrations/libqeglfs-kms-integration.so",
-      "sha256": "aab4ad2b9eb6e63285528f8033bc90805fb3d1b83cd89d34c826ee0e31dfd4df",
+      "sha256": "18dc630dba8b14d6dbd17d1a1b061dd3de461905d812392069c45caa90a865af",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/plugins/egldeviceintegrations/libqeglfs-x11-integration.so",
-      "sha256": "0fef7c20fb7101c14af8364083a3c1189d747e426bcb4583c4b047d5fee66ebb",
+      "sha256": "998303417e5ffcb1d267bf700b29c750af16261e7ddce262300ad09fc131d0c1",
       "size": 27208
     },
     {
       "path": "PySide6/Qt/plugins/generic/libqevdevkeyboardplugin.so",
-      "sha256": "ef18d01f3a305ace09d2090169adc08701333337e5e4a8cda47d09c60aca7a86",
+      "sha256": "78b46e5b2afa7f610510a0c8620f33d51a2c5de5427118e32bbf85bcacc5f680",
       "size": 68552
     },
     {
       "path": "PySide6/Qt/plugins/generic/libqevdevmouseplugin.so",
-      "sha256": "6687ce702ef9f59abc343ee84ed3dbc3632b68f1042d32afd52a56304c5d9635",
+      "sha256": "3362157e4f8e66b48c2277f8c1853772f823c9119bc19b9c7a3543c3476c0c9b",
       "size": 60864
     },
     {
       "path": "PySide6/Qt/plugins/generic/libqevdevtabletplugin.so",
-      "sha256": "58ded2aa69be32828a522266431f33a95b936caf09def7bcc27325ba2df7b425",
+      "sha256": "b80e96fc692c349723c5442e767cea2ca18f349d6d9a3f7b8dad3057aaf1a283",
       "size": 56264
     },
     {
       "path": "PySide6/Qt/plugins/generic/libqevdevtouchplugin.so",
-      "sha256": "fb973c106f3b3a680c36c0ec4b0bb0e7253c824b1be3a5810e2f31fc41fb6fc6",
+      "sha256": "a53a03f1a6cf474dba02834d9d6222249bd4c366d8b8808003fe4bb2dbe06ec6",
       "size": 142656
     },
     {
       "path": "PySide6/Qt/plugins/generic/libqtuiotouchplugin.so",
-      "sha256": "f2309a67f0856db60872807b502344d641f412896fc7c1ba99bf512e7a8313e2",
+      "sha256": "64220c0aada6eb8d187c6bb7aef631dddb988c8384be43c9fe34fd5cdd40c2bb",
       "size": 92992
     },
     {
       "path": "PySide6/Qt/plugins/iconengines/libqsvgicon.so",
-      "sha256": "5c83c91f83f7a528ad054d1031b338c21e9d7c3aca3d02bf98518ec5d89d65af",
+      "sha256": "b964b8261f9f1b554ab11f10ba44916706f938d0cb76ce90fd267b3ceef1315a",
       "size": 68152
     },
     {
       "path": "PySide6/Qt/plugins/imageformats/libqgif.so",
-      "sha256": "c84d1245e6824a2176079c5d72234b0a2a805b10214037b1229e8bc2c4ff62ca",
-      "size": 43576
+      "sha256": "b41763333468e63665d8b44af21e60734d7cc9c038a3a08275921e91ceffe966",
+      "size": 31288
     },
     {
       "path": "PySide6/Qt/plugins/imageformats/libqicns.so",
-      "sha256": "36c77e14da63b8a6c2a09892240cd003fa31b4d7e0a1c1e3ff442baedf15b952",
+      "sha256": "2b969a3038a5237eaac323ac1f557780c05753e8465564724922595cdd641913",
       "size": 47672
     },
     {
       "path": "PySide6/Qt/plugins/imageformats/libqico.so",
-      "sha256": "9423748bb76c7a26197f7f5c437e25ce21aa3ff2717e5c6cc9c35d552b46f28e",
+      "sha256": "c84e399f40b97fa5b416879d5f4bd0ef108054f69ec5bffa652b899ac72b551d",
       "size": 39480
     },
     {
       "path": "PySide6/Qt/plugins/imageformats/libqjpeg.so",
-      "sha256": "aedd3e4f7a233365dcef9f016bd64f05575dd49aba69ce923fc99f214f5384ee",
+      "sha256": "bd7f472ea409a7a7c86b57bb2e96d62b1a72ae2d84678ca30bea90f4e4821024",
       "size": 539192
     },
     {
       "path": "PySide6/Qt/plugins/imageformats/libqsvg.so",
-      "sha256": "b178be1a99734997111e740a54b2ac0649e66b73d51ce259f13cc6c7534861c9",
+      "sha256": "ea307e1c5991d8c0b9b630faa8914903aab2092f37f3d14f55cafab5f9635133",
       "size": 27192
     },
     {
       "path": "PySide6/Qt/plugins/imageformats/libqtga.so",
-      "sha256": "b0efbd5a9c43151335f9490b0403ef0dcd7e77fbd06ecef9f16da7b4a80849c3",
+      "sha256": "5c13ae52d8498e10c1f03d3c8500b9b63c5d50ae1c79690f0164c9a0f482f04e",
       "size": 31288
     },
     {
       "path": "PySide6/Qt/plugins/imageformats/libqtiff.so",
-      "sha256": "4ec0307bc51f16f4812a781ab2facfdf45e06f427a103435d70ed29768808332",
+      "sha256": "5aa6749f0ac800431b081c7b0fdac0ad0a9b106ce57caf52522ebb59dc76e3a5",
       "size": 1018440
     },
     {
       "path": "PySide6/Qt/plugins/imageformats/libqwbmp.so",
-      "sha256": "d7200eb7ab8542b4a99836c39c1f638b4f10bce171b9d0e71dd272bba5bb06d4",
+      "sha256": "246e8ecbee691cc2a6d6af2b7e25719c5c3bf6b30166ce0d1521ae93095a4cb8",
       "size": 23096
     },
     {
       "path": "PySide6/Qt/plugins/imageformats/libqwebp.so",
-      "sha256": "4b22639fb50987b5aec000690b165d7406ee4486a11d4c02b86c8a14e321f162",
+      "sha256": "f41e1f81df85f2ae969acdb387c3bdadd3757eb72a50701241c73844eee8673c",
       "size": 523000
     },
     {
       "path": "PySide6/Qt/plugins/networkinformation/libqconnman.so",
-      "sha256": "59c2c9e4860dcf8d951770cb665e6dda44517c8b54ed6ea7a627e8ce0d91c923",
+      "sha256": "6a4578e41dfd109cfcd364f9485d4782c9f5e49126eb171e16cb4192d902980f",
       "size": 81592
     },
     {
       "path": "PySide6/Qt/plugins/networkinformation/libqglib.so",
-      "sha256": "8e978c49756b441464463ac743f733553e05e7a68cd4751c429876ebe0a149c3",
+      "sha256": "09b5d3c83ed1c69fce84c6a30b132170d6cc451ec7689f98bb940babbe8933c4",
       "size": 23224
     },
     {
       "path": "PySide6/Qt/plugins/networkinformation/libqnetworkmanager.so",
-      "sha256": "46a019a556c37d05aee27e436884b5c99bb6c14bdc5616c9968d0ee9e05fc658",
+      "sha256": "a32e170251af4e60f0a6fa2d351c0990c13a781d7dd1359394bf4f1a4e54d994",
       "size": 81600
     },
     {
       "path": "PySide6/Qt/plugins/platforminputcontexts/libcomposeplatforminputcontextplugin.so",
-      "sha256": "45aaae8084b7fa779198d157ad86ab4b531ba2dac1f7878a31f406f2ca81f273",
+      "sha256": "36093fe7ea6d6e7a0843ab7e25e958228318eb662a56d02aed27bbbc432fbd45",
       "size": 31440
     },
     {
       "path": "PySide6/Qt/plugins/platforminputcontexts/libibusplatforminputcontextplugin.so",
-      "sha256": "804c433df38fa569cfc7519feeafd79af04d8ad704f029578407e7fa05582b65",
+      "sha256": "249f058268e346e3e65a252045a2728c6ebb718e7b677e79a8e5a558612ddf1e",
       "size": 181200
     },
     {
       "path": "PySide6/Qt/plugins/platforminputcontexts/libqtvirtualkeyboardplugin.so",
-      "sha256": "50a243469203032d9ca5f8303c1f315d09b5c9c4ec886032d5f1b6513cabc673",
+      "sha256": "81f5a441210d53da351be01a927d23a23beedffb2f5a5bec9167ca3dfa6a1e31",
       "size": 23112
     },
     {
       "path": "PySide6/Qt/plugins/platforms/libqeglfs.so",
-      "sha256": "e1041cf05c62d6cbe087f483765f5ba746150d6f205d6c73e33967e25460cb10",
+      "sha256": "d9027c798df819f99c267876027557b85340b953be2ee16c44bcb08b3bf1f9e3",
       "size": 19000
     },
     {
       "path": "PySide6/Qt/plugins/platforms/libqlinuxfb.so",
-      "sha256": "ad25c4ba5d9c3c4f0d309e49f4c58a1ee414849cce3459922e51ff227e17ff5f",
+      "sha256": "9ff59b310ec14cabf7c2051c7a5b84d95fc69682313a7a0aa3cc70895a87e07f",
       "size": 418488
     },
     {
       "path": "PySide6/Qt/plugins/platforms/libqminimal.so",
-      "sha256": "65b076f7bcfcc1dfa2da0bfff3a40f6429d7b0470569d6569f8d8fe2d5314b1a",
+      "sha256": "b300ebe5eb27a893dbbf4f1dead5dc8f7c39bfce2644f13963da5a03828d015c",
       "size": 39480
     },
     {
       "path": "PySide6/Qt/plugins/platforms/libqminimalegl.so",
-      "sha256": "a768d21ffdf42dedfe79e68e6672ef5daf1e4ce84086f1ca52d3ca36cb0bb64a",
+      "sha256": "305c7d38d225e32df4a68a331dcafbffb123805042fb47cdf367d0361e6b2653",
       "size": 43584
     },
     {
       "path": "PySide6/Qt/plugins/platforms/libqoffscreen.so",
-      "sha256": "b03cc26de26de6e09adceaf7ab2866ebbae39d88d893e0a5032e3ea55f190a67",
-      "size": 117312
+      "sha256": "161097bf054d80a3b25d3c92ce21e71dafaa679e55a7c9778bf45a61cf950ab3",
+      "size": 125504
     },
     {
       "path": "PySide6/Qt/plugins/platforms/libqvkkhrdisplay.so",
-      "sha256": "85812de2f714114edb5540245bacf2781582be044fd4d8aea087c94e630fd2df",
+      "sha256": "f8da5dadc62f3dca2c55fe48d9e839b5986951f7528cdb1315b0624c6391335a",
       "size": 237504
     },
     {
       "path": "PySide6/Qt/plugins/platforms/libqvnc.so",
-      "sha256": "06b3346cc502993ffe14a771a42b85923bd176324550a42cb8959718f94aab54",
+      "sha256": "c670fbb6d3dbd5e56e0365312ad27ee7bb7d59856a3a718be2fa6532f290361d",
       "size": 122296
     },
     {
       "path": "PySide6/Qt/plugins/platforms/libqwayland.so",
-      "sha256": "1ade530571b63a433d192110121a11bae023cc58d8a6e586a352936ac0d6c7c2",
+      "sha256": "d4352f9865a5f99028d11d9fa118ca2f31baeb08d674101ff580b293436d316a",
       "size": 19000
     },
     {
       "path": "PySide6/Qt/plugins/platforms/libqxcb.so",
-      "sha256": "8611ee4e2315bcf4b38e14e2714b553e227e489a5cfaaa40b692fff9f2ac272a",
+      "sha256": "eed31ddbb0b43e3715f797aa5024d57edfa9c9438f6080a9a24e51a8586146f5",
       "size": 19000
     },
     {
       "path": "PySide6/Qt/plugins/platformthemes/libqgtk3.so",
-      "sha256": "9a8157d6b1ae49e790f0d84b93d350616f92c97cbb3df673b3a63aa8b6351e7f",
+      "sha256": "709aa03c680de1a6801870f3ba0cbac06a0a5a5a96c939776542c6867787184c",
       "size": 237384
     },
     {
       "path": "PySide6/Qt/plugins/platformthemes/libqxdgdesktopportal.so",
-      "sha256": "67fe302dbb46f498dc6b7fc7d1d54d5939f55635ad988b9af730c2e25a31ea4a",
+      "sha256": "4302fd36212ce6b42bf6ae099e7b285b4dddeacf7c3799dff215d24e6d861f8d",
       "size": 155712
     },
     {
       "path": "PySide6/Qt/plugins/printsupport/libcupsprintersupport.so",
-      "sha256": "f40a394dfaaee3630e59bf46613d26e0fa69015ec08c86130c36727d96e3ce49",
+      "sha256": "1de0d99009da007a62fe324bf72c2b322178e982f9b5cdc790b2eb2bc9a1e27e",
       "size": 125896
     },
     {
       "path": "PySide6/Qt/plugins/qmltooling/libqmldbg_debugger.so",
-      "sha256": "93f51a58ca2dfe54786e77b706cd435cd702dcaec644d2346b341ff369d73980",
+      "sha256": "7ca269b15163b2e5bbee7c06e806dc167c93e8d5f24feee1c04f209d2f6c2b04",
       "size": 261952
     },
     {
       "path": "PySide6/Qt/plugins/qmltooling/libqmldbg_inspector.so",
-      "sha256": "52d64a897f43af03afa017e1770788c9b449528cba37d499e431eccb46a0fe2b",
+      "sha256": "292080fc4857e66ad7e2a0a43cbdc169e51bd92014aae796656bfaacc1811e2b",
       "size": 118208
     },
     {
       "path": "PySide6/Qt/plugins/qmltooling/libqmldbg_local.so",
-      "sha256": "a7963f4dca76f87f279ff281db088a1cc76f2716de7674c581dd18b2003d0b12",
+      "sha256": "1714a5a893650b99a986e27abbb21193159db373d0c2ac7a0e1f6c111a15a07e",
       "size": 27456
     },
     {
       "path": "PySide6/Qt/plugins/qmltooling/libqmldbg_messages.so",
-      "sha256": "857ba3e07c6c9765c99d60b086388c7a6410f789048a27bbef1e89d0f8f412d6",
+      "sha256": "49503a00ac19959f188e59685564ae4d9cfe38649d18a6347965ac5373dfefee",
       "size": 27328
     },
     {
       "path": "PySide6/Qt/plugins/qmltooling/libqmldbg_native.so",
-      "sha256": "88ac11cdf94327c823d2dab991c9196e076f2d83089661920c9202915b8bfc3d",
+      "sha256": "f0ae3ab47bf608ad9314a55ccd84b2035a9e39d6e91760b24d7edd60af1ac0d4",
       "size": 43808
     },
     {
       "path": "PySide6/Qt/plugins/qmltooling/libqmldbg_nativedebugger.so",
-      "sha256": "fadf0b802bbc891f9c577687d3965c5b565368eef0714766825c3fd79891800d",
+      "sha256": "a6877c4fd69334b31c7194fa2a2d38068032f5a9599ea12df7d545a5d0736a10",
       "size": 64072
     },
     {
       "path": "PySide6/Qt/plugins/qmltooling/libqmldbg_preview.so",
-      "sha256": "4ee017966e61292aa6462e488802256f8d624b330843cf743c43f573538995a1",
-      "size": 487232
+      "sha256": "52c23c1bf312f67a057d3ef7c4b4d8f49234eda95b85a6b6e915df09c4b757a6",
+      "size": 499520
     },
     {
       "path": "PySide6/Qt/plugins/qmltooling/libqmldbg_profiler.so",
-      "sha256": "24bc23da83717d29b83fdc8a81acdf0850a4a4e0a37600bbb043d3ba5d0cd57a",
+      "sha256": "9ed6ecbd6589930efbfc9502e5c8550af7683aeb49b27c1cc7c917199fd9593c",
       "size": 125888
     },
     {
       "path": "PySide6/Qt/plugins/qmltooling/libqmldbg_quick3dprofiler.so",
-      "sha256": "670034be63c7ac85a11bcc5b5a0ff519555c2979a144f945716890e34fbe121b",
+      "sha256": "51cf9bec63d784ae287e38bf79fb9e32524c3334fac722932a68098dcbf2539f",
       "size": 35528
     },
     {
       "path": "PySide6/Qt/plugins/qmltooling/libqmldbg_quickeventreplay.so",
-      "sha256": "bc1698740d96119e171191743f05e23720c095614e39b3ca57b6db2bfb479954",
+      "sha256": "1fd607af4796fd15bfe820f554dd8a93c5dd6d4e9788c7f5907cb2b766bd611d",
       "size": 35528
     },
     {
       "path": "PySide6/Qt/plugins/qmltooling/libqmldbg_quickprofiler.so",
-      "sha256": "87d5730a886a63602e6c1d0d4f700a10ebd69d28d2c7a849c05661078ca8e65f",
+      "sha256": "56598fc69f8b57056eca14b93b9a057b874b525a0b5a50fab41468d7e6dee6b1",
       "size": 35528
     },
     {
       "path": "PySide6/Qt/plugins/qmltooling/libqmldbg_server.so",
-      "sha256": "6f7f663ba7aa221360ddd28670020ae9e41cc689dbdd6ab2729271fe864a3bd9",
+      "sha256": "4d3887d2f7988838c307b92a4fc4efd3a79be73d2f7d10b4ff4059eaac54f27a",
       "size": 101568
     },
     {
       "path": "PySide6/Qt/plugins/qmltooling/libqmldbg_tcp.so",
-      "sha256": "8d9da26e02cef0240d3948340f564d2af291a70f15d29a19293390676f65a6c5",
+      "sha256": "65dc902a153a5a7d9b339f27674f6f9eee708968a5f34a7b417abfd778aae497",
       "size": 23232
     },
     {
       "path": "PySide6/Qt/plugins/sqldrivers/libqsqlibase.so",
-      "sha256": "d54b1ef999899fb0c5310b5853cd84e214b5d6e86251298593d5fa84cfa54c27",
+      "sha256": "37d93eaa16968ee42e82fda3d628302421fbda3bf85a1a97e6554f65012ad0b6",
       "size": 146232
     },
     {
       "path": "PySide6/Qt/plugins/sqldrivers/libqsqlite.so",
-      "sha256": "4c8ab4925fadc88ca8185e5173b618dd101e62fb7565b251369728148507e24f",
-      "size": 1612424
+      "sha256": "6ab59240b63eb3d5d576b06b0d3455e245d59877bf3fe0e0d736555005b0693a",
+      "size": 1628712
     },
     {
       "path": "PySide6/Qt/plugins/sqldrivers/libqsqlmimer.so",
-      "sha256": "6217f9a256f1f5d6e07a83bfb688046fbff66fcf084d698e991c493b316eaf15",
+      "sha256": "5157216e1d2d70a9a608e5ee960290066ee33a2f15a475904959de7df5aac2ae",
       "size": 93112
     },
     {
       "path": "PySide6/Qt/plugins/sqldrivers/libqsqlmysql.so",
-      "sha256": "47050a4ba37854b96610bcc148c992de35da8d12fb7907ae0d8f860b02e62341",
+      "sha256": "7992e403ab801442e39b0a04b85db1c29125aaa99c56ff20ac14f34bcb72ac08",
       "size": 102104
     },
     {
       "path": "PySide6/Qt/plugins/sqldrivers/libqsqloci.so",
-      "sha256": "d84395adabd88369d7e209dd4f2a21895a88c300e85542e062b381b36bd51262",
-      "size": 138424
+      "sha256": "da78fe5d2919dd0c51621042154d6788f22cc5676145951d83ba7791797046d9",
+      "size": 142520
     },
     {
       "path": "PySide6/Qt/plugins/sqldrivers/libqsqlodbc.so",
-      "sha256": "ebb109734ff8dbc187ec0db82bb07fe320dd9582f095a1a4f82eb5b2d57d98bd",
-      "size": 125624
+      "sha256": "ebea11b4650891858dde6776621e7d3ae8922f54c67dbf61be645060e8086be1",
+      "size": 129720
     },
     {
       "path": "PySide6/Qt/plugins/sqldrivers/libqsqlpsql.so",
-      "sha256": "d7ef23d3e8e8bffab53b18f716d30dfc9d476a537df2b4b1189ab20984f9fbc4",
+      "sha256": "96f1f3e283ea348fb1737ca448c6826b966948cc49302790ebf4584b0e7fc299",
       "size": 117688
     },
     {
       "path": "PySide6/Qt/plugins/tls/libqcertonlybackend.so",
-      "sha256": "06589a3be6fc031cf9342c754c44682da1da3ad4e5f04979ff9e58d140364650",
+      "sha256": "b9c6423275d5495ff0f1b0b0b18a6afc612be472e6109f842f94212264b28961",
       "size": 100928
     },
     {
       "path": "PySide6/Qt/plugins/tls/libqopensslbackend.so",
-      "sha256": "d6f153ea607720b1ea08fb66d224be3c012d5023cee983a22735ae11c03709d2",
+      "sha256": "3285e20a1ccef9bd15f7672a52bcb9532cd6d4e16deef4e86981f0c826f8d376",
       "size": 363104
     },
     {
       "path": "PySide6/Qt/plugins/vectorimageformats/libqlottievectorimage.so",
-      "sha256": "bde8de9515f9fedaaa3a2f708abe5fceb85bc849510081780abb83d66d3518a0",
+      "sha256": "bc7f5d759273c6e261040ec080d39509b4be288cea68f37bfca07fc1eba1d027",
       "size": 31304
     },
     {
       "path": "PySide6/Qt/plugins/wayland-decoration-client/libadwaita.so",
-      "sha256": "225a5289c9518ea4a61a31daf881524309ff150a57601944eed37699e079da54",
+      "sha256": "1a4c2f77b7aef770183be56f6773fce5cafa1b8b0bd57403c5985410b124bb9d",
       "size": 122040
     },
     {
       "path": "PySide6/Qt/plugins/wayland-decoration-client/libbradient.so",
-      "sha256": "c7f7f5547ad55202de8a35dfa0765a7c67a8404dee19eb07c568ee3d64f49cc9",
+      "sha256": "c330e87f1bc46deb094b8f516f99124a0b87d772595d60e15147017bb8aa9330",
       "size": 43576
     },
     {
       "path": "PySide6/Qt/plugins/wayland-graphics-integration-client/libdmabuf-server.so",
-      "sha256": "06de14b9f4af7f3a89f8136b21bf3178c9e7d5957496a034ea5c3cc41f1cc23a",
+      "sha256": "bc7c3e0405d4024845349562e8ef9d4a5a75bfdbfd4570aeb891cb325c4034c2",
       "size": 31376
     },
     {
       "path": "PySide6/Qt/plugins/wayland-graphics-integration-client/libdrm-egl-server.so",
-      "sha256": "18e9efba44e96184c60581f13273285bf787d8f2e21231eb2f4b14a357a7dd44",
+      "sha256": "773e8ac8ebd0509327f9e208ce8dea06ebf7fbf3c84ebe9b339e234cdbc5a85f",
       "size": 31360
     },
     {
       "path": "PySide6/Qt/plugins/wayland-graphics-integration-client/libqt-plugin-wayland-egl.so",
-      "sha256": "a18ea802b7cde98dbfb0769c8ff69b1fa7cd49750078567a8462f297e30665e4",
+      "sha256": "8efebce85538b776028d1be950da5dd563574530da4b5c6ba4646b61cdb4ee59",
       "size": 80584
     },
     {
       "path": "PySide6/Qt/plugins/wayland-graphics-integration-client/libshm-emulation-server.so",
-      "sha256": "571b172fb331e199f3c63c09d2cded3b585cd81cedeb2a15bddbb1540beb0017",
+      "sha256": "6b922d6cd924bd7538632edf134388a41e87170246ed62e156e63005f2fbca7b",
       "size": 31368
     },
     {
       "path": "PySide6/Qt/plugins/wayland-graphics-integration-client/libvulkan-server.so",
-      "sha256": "8d8ac1c33618dc979c50497541bd7c0f5012ed34248de5b05fc15077b7e20fac",
+      "sha256": "989388f6fe71d967fbe4fcd00f1bc80d65899e3137329bfed0a51fac362029a2",
       "size": 31360
     },
     {
       "path": "PySide6/Qt/plugins/wayland-graphics-integration-server/libqt-wayland-compositor-dmabuf-server-buffer.so",
-      "sha256": "4ba8411c6a0b44cb4dada05e2460f4d142dbd4f24800989928911043607751e8",
+      "sha256": "c8fdbfc057bfe9a734688a476caafb905603ea3486c055a8b0841a37a441c8f5",
       "size": 51888
     },
     {
       "path": "PySide6/Qt/plugins/wayland-graphics-integration-server/libqt-wayland-compositor-drm-egl-server-buffer.so",
-      "sha256": "b96f21a99b90d70604fe15fbe3a44d41405ac9cc40f9d4cc7a7ea65d90b48253",
+      "sha256": "70e2caf8705bfbfb304349c65a512a8a1fb840f24be8741207330d4734352c6d",
       "size": 47776
     },
     {
       "path": "PySide6/Qt/plugins/wayland-graphics-integration-server/libqt-wayland-compositor-linux-dmabuf-unstable-v1.so",
-      "sha256": "a00e41c48b79eb237f300c7c0ca6e18fa46de681693628a404e845bc72ad5297",
+      "sha256": "9aab7ee802cc72e934564a46d2485a87d96bfd0a1e4a70d37d7e473df39e2cd5",
       "size": 125680
     },
     {
       "path": "PySide6/Qt/plugins/wayland-graphics-integration-server/libqt-wayland-compositor-linux-dmabuf-v1.so",
-      "sha256": "ec6562481ea74bc8332ef75672f630bc3733ee28f96be879e93f5df473214b1f",
+      "sha256": "5f7a92d861543a3a117a3296bdfe4e3e07107d564a26d4c19ff30e5abb6f8595",
       "size": 125672
     },
     {
       "path": "PySide6/Qt/plugins/wayland-graphics-integration-server/libqt-wayland-compositor-shm-emulation-server.so",
-      "sha256": "2fe4ba4d291abeb3e8e904cf5b12d289f761bdff0f0f42c123aaecca610b2dea",
+      "sha256": "43e54c93b91d9538eee3c7a44ed456baf0c2de3ef365ac354333ae5866ae21d7",
       "size": 47776
     },
     {
       "path": "PySide6/Qt/plugins/wayland-graphics-integration-server/libqt-wayland-compositor-vulkan-server.so",
-      "sha256": "ad24629be91f11a70dcb29b9004ca2af551d12ec652b15d51988acdd065c448b",
+      "sha256": "a21528d20bc895e854c12bf793c718b075ded02f9c6a2feae16372cfd61c3563",
       "size": 72344
     },
     {
       "path": "PySide6/Qt/plugins/wayland-graphics-integration-server/libqt-wayland-compositor-wayland-egl.so",
-      "sha256": "4ce685c230cf64a55aa1d832412ce3b921cebcbd0bb99e557b47c7655e893b2a",
+      "sha256": "89b0c9ed2ad910ede71968034af43f3b950b378abefc12a5891314ce5cd1059b",
       "size": 19024
     },
     {
       "path": "PySide6/Qt/plugins/wayland-graphics-integration-server/libqt-wayland-compositor-wayland-eglstream-controller.so",
-      "sha256": "71a833479f1831eca6447ff2a7c3d770d7b7e26dca72a936ce41367e74d1f10e",
+      "sha256": "546c1176a920c5037195589c1ad0e15e59898bd8db0ca8ca13fb78bd4bda5c6f",
       "size": 51832
     },
     {
       "path": "PySide6/Qt/plugins/wayland-shell-integration/libfullscreen-shell-v1.so",
-      "sha256": "411e4a8b431937b0b54b7d72e1c7669c475ce91e31832808995387cd88e35306",
+      "sha256": "ccd7fc81b4fe78da0352d8ce58ed1c897bcee641129983f5f58ba04316fc57e8",
       "size": 35480
     },
     {
       "path": "PySide6/Qt/plugins/wayland-shell-integration/libivi-shell.so",
-      "sha256": "b50baea26ba1a06806086e067b247eedaa6562dfe151e56fc1a90cf00b66c9dc",
+      "sha256": "4c24eb9f7f5ec7eb7510f5d9761758aa979dee4ed959bb9b982bee9816f9d767",
       "size": 60184
     },
     {
       "path": "PySide6/Qt/plugins/wayland-shell-integration/libqt-shell.so",
-      "sha256": "7b07043f423d73168b74b80a39ffe01b2e6bd091a155c2d3388e60fcaabb8772",
+      "sha256": "2901d1bb5518e698cc9da90b5836d3b524e56098a0900f3b496953d9656bbf77",
       "size": 47736
     },
     {
       "path": "PySide6/Qt/plugins/wayland-shell-integration/libwl-shell-plugin.so",
-      "sha256": "644dd3a2a0cec928f16350088d90e0fe81db3364e386c498e43e5145a769f7d7",
+      "sha256": "816521d0ecd88450fd0b0319f9169f4a420490daf0a2000dd59ca79796b43dd2",
       "size": 19008
     },
     {
       "path": "PySide6/Qt/plugins/wayland-shell-integration/libxdg-shell.so",
-      "sha256": "69dee3d9eb391e4d167fb9c077a6bf2f0d7a074ce0a7d62ff6b6e34f50984f8c",
+      "sha256": "08fba83abf08dfae193bf0f4fccc0c793d04a73a213a91b4c276aed59b67656f",
       "size": 146808
     },
     {
       "path": "PySide6/Qt/plugins/xcbglintegrations/libqxcb-egl-integration.so",
-      "sha256": "01088ab95461d805bd558ce9d651e07b20215958f7febf4ec099c710cfcef5e7",
+      "sha256": "8ef18a65a3bb94fdabdd1de2bb8c77e00da1084a0d3d1c9a7076c8855b14e804",
       "size": 55880
     },
     {
       "path": "PySide6/Qt/plugins/xcbglintegrations/libqxcb-glx-integration.so",
-      "sha256": "af8bb94f80cdbed024770705f5ce1ec77cd543d379f539bd6463b26dc2ad7caa",
+      "sha256": "6b2773e8ca526d1d557d843f75ac845eb55aa5cf061ae16ff5c3482c7a31806b",
       "size": 76392
     },
     {
       "path": "PySide6/Qt/qml/Qt/labs/StyleKit/impl/liblabsstylekitimplplugin.so",
-      "sha256": "9e1cf712d6aea514c70cc0284e1af2ef60584143877a6e47ca29e2899788a857",
+      "sha256": "c9e44a5609e2f0435efc7831487b145bfd97ecfa7ef7a017b82f1bbc41494ef6",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/Qt/labs/StyleKit/liblabsstylekitplugin.so",
-      "sha256": "989d8f07509a9c63256254a96e8532df900035f200f964c51c9d712021814536",
+      "sha256": "7a19b1a9f80c1c601aca074a0c19c8d0b2a6122807efbb3081095eb861f965ec",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/Qt/labs/animation/liblabsanimationplugin.so",
-      "sha256": "e1b59521ef1897f87bf23e45ccc9ddb1f92c614b438a1353978ae71f8224939c",
+      "sha256": "bb28d216bac84bc5df11cebd8e6915ffc2e7d7bd08a364cbdec490ee915060cd",
       "size": 19016
     },
     {
-      "path": "PySide6/Qt/qml/Qt/labs/assetdownloader/objects-RelWithDebInfo/QmlAssetDownloaderPrivate_resources_1/.qt/rcc/qrc_qmake_Qt_labs_assetdownloader_init.cpp.o",
-      "sha256": "3f24e9064021eef5a3c1e0c47f1dff447c77e7a7a94e252659a9205dea19fe65",
-      "size": 6872
-    },
-    {
-      "path": "PySide6/Qt/qml/Qt/labs/assetdownloader/objects-RelWithDebInfo/QmlAssetDownloaderPrivateplugin_init/QmlAssetDownloaderPrivateplugin_init.cpp.o",
-      "sha256": "79b047c6b75ed10c86bab73cda28ec03e9fd18129c55ed0abe5d91573c568fcf",
-      "size": 1075976
-    },
-    {
       "path": "PySide6/Qt/qml/Qt/labs/folderlistmodel/libqmlfolderlistmodelplugin.so",
-      "sha256": "7832b7e8f61b7e52ebc3ba9b55e18da340e08e78b5d0c911783fd7d2862d1a4e",
+      "sha256": "220716101a8c16cc82afe817c7be197ef3abc5cbfd09e9e381c33344e2981721",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/Qt/labs/platform/liblabsplatformplugin.so",
-      "sha256": "784e0d666f9b3936343591051acbf14a1c568313c83f940f22e042cdca0d9254",
+      "sha256": "86054d0c967bb5b4a29c9910b2c4453a5ba23f05693ccb757b3de45570c7bcea",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/Qt/labs/qmlmodels/liblabsmodelsplugin.so",
-      "sha256": "f12ac1773441c916eebb31778d5302b98bae3fc7d8379ee4816df76a8f06d20c",
+      "sha256": "1b7574bf735f0cc39e0ffccaa66e9523359d7cdc7b64ba0fb3140d025d4acee0",
       "size": 19008
     },
     {
       "path": "PySide6/Qt/qml/Qt/labs/settings/libqmlsettingsplugin.so",
-      "sha256": "1778e8ba987a37dd2c4f44077bce5e052c7ea2e7626f4d4e292df9089c655993",
+      "sha256": "010c0dd0de22920fa57a9596f060acd6791e600334f67e42add41b37ed87af61",
       "size": 19008
     },
     {
       "path": "PySide6/Qt/qml/Qt/labs/sharedimage/libsharedimageplugin.so",
-      "sha256": "3e58ac035684faa88daf74f8fb045ac3cc2a47357988ec52d40794b12fa5abb3",
+      "sha256": "e4b31398d8c147688faada0bbe8ae8c908bb67c9aeb59911701f72587811e1d0",
       "size": 19008
     },
     {
       "path": "PySide6/Qt/qml/Qt/labs/synchronizer/liblabssynchronizerplugin.so",
-      "sha256": "fee15565fb9aba58d09c5cb857ce31ea32f7fe81e095bf8cfe2932fda589f25e",
+      "sha256": "45790c291d4499eeeafc53c0bbda21f7794889905aff12bbcde7d850d1b29b61",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/Qt/labs/wavefrontmesh/libqmlwavefrontmeshplugin.so",
-      "sha256": "9efac54b8de31e5b152d1b81a38b4338f41481e2e9c4613245d949bfb31385a8",
+      "sha256": "d9f43abda57b8fd3aa89e7d2fbd771814fe7c0887a0c4be34201b4a2a53b53b9",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/QtCore/libqtqmlcoreplugin.so",
-      "sha256": "21e04d8494d86a5fcb0f9b75669fcc28efd0e8b251603cf1afbc8fa4cf96e05d",
+      "sha256": "b9483301ddd6cb4d8d9f1e7d57ea435a4969cc5a3641de68fb0a5f6515d35448",
       "size": 19008
     },
     {
       "path": "PySide6/Qt/qml/QtNetwork/libqmlnetworkplugin.so",
-      "sha256": "60e0f64b1061555b0a986838bfd4821e7f63b71def16f4fb0a18694e4cd3eef4",
+      "sha256": "43ef55217f378b5106b846357bc854c40c779054b2a1a72c64d7250bdbfc9bcc",
       "size": 19008
     },
     {
       "path": "PySide6/Qt/qml/QtQml/DesignSupport/libqmldesignsupportplugin.so",
-      "sha256": "81b5090718e0eb0a339086dfcc52cd993297d450855a2ab4969250d5ed06adf9",
+      "sha256": "dc7a2916e53a2d8cdfa389711cabbbf2302d3231fd7fc40d325497717c88c20e",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/QtQml/Models/libmodelsplugin.so",
-      "sha256": "083b284c7aa3d2176eab75ebd867e7aa81a1c5b6f8c0c2c666819909f706450e",
+      "sha256": "ede9571e9e69bd4a55a0202089cad148c3c1bb82fa9bdc25e34927bf68b273c7",
       "size": 19008
     },
     {
       "path": "PySide6/Qt/qml/QtQml/StateMachine/libqtqmlstatemachineplugin.so",
-      "sha256": "e0bb75153b28291862d68290dec52282cb05abcdaec722efed7991126f2669ac",
+      "sha256": "d642d809a7de737fda8e7318f7296123172275d172d7c0d53857f383aa0d8d4b",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/QtQml/WorkerScript/libworkerscriptplugin.so",
-      "sha256": "0f7a6e57be81e10c3950d9dff7cb58f16605b1b4a3c43f2efcd80d4abf8ca350",
+      "sha256": "aaad53c4676e7ef7a007340e11b6ef1b970b782a9cfebad3e05fd7e0484a2dbb",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/QtQml/XmlListModel/libqmlxmllistmodelplugin.so",
-      "sha256": "056834d6125c9e4b1871bc73d0075ea225cf1c70db4b2ac5d647937fc16d4325",
+      "sha256": "84acdbdda25a22b4469d35a6082954316fd68164938d39381ffd68ebfdc8f2c8",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/QtQml/libqmlplugin.so",
-      "sha256": "d9fe54b7b532a257fb92dad0fb3e740100d5ec41a8368fcdeb95d2708131e3bf",
+      "sha256": "324ceffc0277cc0ff466c073f3e079ee52439be7d0acc3e0d74190ec6373f304",
       "size": 19000
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Controls/Basic/impl/libqtquickcontrols2basicstyleimplplugin.so",
-      "sha256": "582043eb2dd402cd66f42087ae0a81cdd7432c8e88a87879af843c58d8b4c3fd",
+      "sha256": "d2be5c160a8505d43d46743b070034bc047fef1269f4bc651ff2aee5cd4295f6",
       "size": 19032
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Controls/Basic/libqtquickcontrols2basicstyleplugin.so",
-      "sha256": "99e1edacb07c1ef9d52079ee03bfd470a76dbf9888a10d478192eb0be5b57ef0",
+      "sha256": "b6662761ded0a302a4a02d9c1b95233131da36f0aba9b372ec39ccccf3109a93",
       "size": 19024
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Controls/FluentWinUI3/impl/libqtquickcontrols2fluentwinui3styleimplplugin.so",
-      "sha256": "558197599b2628b294122da1ade29d83dad8ad74bc9960d9bd90a77ce5e659bd",
+      "sha256": "ce07a591960b396fb069367071b938e58fcb9a4ae6ad4c5f4153b84f8bc8ddcd",
       "size": 19040
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Controls/FluentWinUI3/libqtquickcontrols2fluentwinui3styleplugin.so",
-      "sha256": "9f15cdb23ba6200119f27448dc8c33bae284525d994745b7fd04a90817c1d574",
+      "sha256": "8b8c328cef9d5fbaa9f6ec2eaf168bb5f1d0108a637b3095874d966d077a92b0",
       "size": 19032
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Controls/Fusion/impl/libqtquickcontrols2fusionstyleimplplugin.so",
-      "sha256": "5c483d0f9bee6ef1e47ed88e5f62eec3f55397b5321286b138082d12f77b70d2",
+      "sha256": "3d45c92fcf48169291505257199f42fe849d7ba479beafe8ce1d3c4ffd86216c",
       "size": 19032
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Controls/Fusion/libqtquickcontrols2fusionstyleplugin.so",
-      "sha256": "9505cd3820b9601fe8ede84b6752388572f5de49cea6ad7094109c1cc4d38477",
+      "sha256": "accf5a0a278f50ef0b3b42d83c1bccb570144b8806f32bd838ef218f00cdb08a",
       "size": 19024
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Controls/Imagine/impl/libqtquickcontrols2imaginestyleimplplugin.so",
-      "sha256": "d705a4b27f6a0270a093de60bcd20c3a1d3b815fd3a6e0d94e1f517426fa2999",
+      "sha256": "b05414c0df1d1301f683b6c582e53ea49c574095112eeefa59a26e171cfd9f15",
       "size": 19032
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Controls/Imagine/libqtquickcontrols2imaginestyleplugin.so",
-      "sha256": "b7c5a7eb3da283f077829dad8e04700aaceae71f165e6abd6c5d038d1de6b285",
+      "sha256": "7d1539bd50e4aafec6a36f109489d4c679021c44778906d828e9c827a00c8b25",
       "size": 19032
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Controls/Material/impl/libqtquickcontrols2materialstyleimplplugin.so",
-      "sha256": "bf471d04c1a56ec9695ec5f57df30173a1d132ec8ab3d2754e37c5db70792411",
+      "sha256": "e402cfd9d77d534cf0208dafc10a8dee8e11c1be58add60636e1f2925dc0f247",
       "size": 19032
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Controls/Material/libqtquickcontrols2materialstyleplugin.so",
-      "sha256": "d8ac74c64219db06ce8ec0daa968279dcd1a5d0ff6e34bd55a8c628481a0a3bd",
+      "sha256": "4020f5b9f7a3b9954b937b8bda7167a67c6c75ffc4d4feebf35fa6ebf8215a1f",
       "size": 19032
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Controls/Native/libqtquickcontrols2nativestyleplugin.so",
-      "sha256": "3ed8c3f8eec67bac65ac111914f09d285a32e4f51b0a19c4b40a80bfeee54068",
+      "sha256": "3a4446ca717be1bb59cf6aa8f64b86d6f2349f2cdbca009ddb7b1221d5eca457",
       "size": 19024
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Controls/Universal/impl/libqtquickcontrols2universalstyleimplplugin.so",
-      "sha256": "b0a620b4042a6ce2f1b5c6d8dbb161f248d76bf485b7bf169c7dafb641419b34",
+      "sha256": "414275ac118ae6e6ccfd5d91197dc37b15c6f41dd62fda829998fb49940030d4",
       "size": 19032
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Controls/Universal/libqtquickcontrols2universalstyleplugin.so",
-      "sha256": "c7ed024731e6b6ec5ee7ac76b46a4b38db151eaf0ac0f43f4d78070cf3a890ea",
+      "sha256": "64eba4e03e3448ccc12990de849e2aaa9ad5a59bde8487f0594716b26c46daf7",
       "size": 19032
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Controls/impl/libqtquickcontrols2implplugin.so",
-      "sha256": "22ae8593ca602b82442eda367a7ec7aa3ce615597a6b726e30629f70bc39bf58",
+      "sha256": "1cd25bb10509b2c51b948e896904d11f119be3606f64bd074a8a3c615c6a2cd0",
       "size": 19024
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Controls/libqtquickcontrols2plugin.so",
-      "sha256": "496b5136e9053277e52a3b7ca037107cd00fde536a5f95c3da540ca8e4bb6584",
+      "sha256": "94cde2c450ad69c03dc15dd80a46234bac6501deb1b5b0aeba7088174e3755a7",
       "size": 39496
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Dialogs/libqtquickdialogsplugin.so",
-      "sha256": "71273488295254dbc0cdc5f41f2f982e675403484678cfe220f4f5e7f6b42333",
+      "sha256": "aa98bfc48710cea15222621c06d73a8d2931d7fcadc57b203ec0b3e52751e167",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Dialogs/quickimpl/libqtquickdialogs2quickimplplugin.so",
-      "sha256": "783c5ba6828c7acf1f4f8a68a9fcc3bbf9908a433d7e88c8c4683c56bd8717c4",
+      "sha256": "b8c154bfe8e62074181f228fdc813ec57265ed84ea0bbcca5fdd799461e948d8",
       "size": 19024
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Effects/libeffectsplugin.so",
-      "sha256": "6656894a01d560fd1074c2f5cc42b467e05416c0f983800738ce85d997292ded",
+      "sha256": "86b84813c4a0000407014c8d178ac3d27b2e1b3c8a0a95eb30c9cf201f9a2448",
       "size": 19008
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Layouts/libqquicklayoutsplugin.so",
-      "sha256": "995381ce6198cbbac502f8103894c391ff4f4008c9fd5a7c867b2a4428fbd26f",
+      "sha256": "db0996fbe8c0ed1bfed6f29f8df4aa9a55d8bc2f7c3c1f110f85db9316d47246",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/LocalStorage/libqmllocalstorageplugin.so",
-      "sha256": "dee1355df6f99044a4cc9d4c6966f2b4bba5890b64b8fe0c28269b75b9c2962e",
+      "sha256": "7c5e35f94ff1d4a3412200e3f295fcbe580f417029a5909e44eda04598c631dc",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Particles/libparticlesplugin.so",
-      "sha256": "2e1304207b0bc6c394a5f2021e337c9045e91ddaa083db65d9d8131f38667c06",
+      "sha256": "0e4380a8c8a881635a7fe58aea34d8a83f88fbac2f7f83de17f8b4e7a927ce35",
       "size": 19008
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Scene2D/libqtquickscene2dplugin.so",
-      "sha256": "fc734e42cb3e1a9c3abbc5f1b09ccf6b623d3d9d9d117012dee87041cdbbe8ac",
+      "sha256": "4492ae284bec8030252c37ec67545c7bfd3a6e537056016742d4137744c8be46",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Scene3D/libqtquickscene3dplugin.so",
-      "sha256": "5820cd7ada2856dd80ec1564fe65a0199ce29602a23b7d72dbd1344b2e55e60d",
+      "sha256": "38b27f8e7f9e195aa025cef1d3fd0ee3c4778de702350ab7bfcc9241b7d37cfb",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Shapes/DesignHelpers/libqtquickshapesdesignhelpersplugin.so",
-      "sha256": "4a3ba35e1987a1de79ff3a27f9c9d91843f04b3e5658b60a05835334ce33489b",
+      "sha256": "badfe69a590965f142d6663d3bbb6473f139feaf471f755404e57c9575ddc2f0",
       "size": 19024
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Shapes/libqmlshapesplugin.so",
-      "sha256": "0f0ab6fe18b08ee4d5b091d8ce4d0682f61ace80f6253fe49b680f4b4f9f9b4f",
+      "sha256": "7c63fe7505a89085d84f004ac853e87a088421dbc352f5c993a21362fe60ecfd",
       "size": 19008
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Templates/libqtquicktemplates2plugin.so",
-      "sha256": "bffc44b67712b61f88d00b1d42b75b98c0e47afc5bf0aee0486d3cd12767f150",
+      "sha256": "99d7652d7d081e206954ab8b2e3de941ec6c05bad7005b0c94c72638ee4fecfc",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Timeline/BlendTrees/libqtquicktimelineblendtreesplugin.so",
-      "sha256": "2ee6ed2b4627dd89bd74c6b8d84b97501b7dcab7a82cfb8ba6565c46e4248e6f",
+      "sha256": "7ad77dd8645b536ae2a41e4e5dc6e4100322d18dd06f70e5082ac60eb2121447",
       "size": 19024
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Timeline/libqtquicktimelineplugin.so",
-      "sha256": "04c2a3aab714433c9516b2abf8cc069ea19e4b29603474827a7624171e747962",
+      "sha256": "adb1c3558d26bd7cd5681a7eace89725c44ea24604aaef38dbf6ce93d503ecef",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/VectorImage/Helpers/libqquickvectorimagehelpersplugin.so",
-      "sha256": "ca41fb3f5634e78de2a36448cb05692380b6512422bc7e441c6554d1a55d37d3",
+      "sha256": "595a0808112a0abdb3671bdd22d190da809dff11b054b3f20821bba3af8b91d3",
       "size": 19024
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/VectorImage/libqquickvectorimageplugin.so",
-      "sha256": "ff7f4c1c5596afce21d7c7f5ae5c5160c6934841fa6207121b34c21d3295e75e",
+      "sha256": "8f225a220566db3e9476f9a258e77dc441053d1f68b88e38bff626beaaf21529",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/VirtualKeyboard/Components/libqtvkbcomponentsplugin.so",
-      "sha256": "d73bdc7ab786231bca226992bc95bbb7d8ce7d47c886880cce43bbf8f533e36b",
+      "sha256": "e8fd1ab43be53cac44a326bb9b90822726d6974cd0af00e5e97e05ef859701b2",
       "size": 920776
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/VirtualKeyboard/Core/libvirtualkeyboardplugin.so",
-      "sha256": "3e5e2a9f067ada3f7a7e0770bfa8f463d360cb76cf8147fd03fa8a17f5430d52",
+      "sha256": "a28e0f808a9f631577b6b33e14469ad35f991ff6b068b950ec4deba7bd49ae47",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/VirtualKeyboard/Layouts/libqtvkblayoutsplugin.so",
-      "sha256": "6baa46fe605332595029895d250da8db6bf5e891cef30a3bc8b9abe6ca72938d",
+      "sha256": "591a158122a65b0ea9f88c41eb4e0dbd61a7a56710ee0dadec0cd22b30093b37",
       "size": 68168
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/VirtualKeyboard/Plugins/Hangul/libqtvkbhangulplugin.so",
-      "sha256": "139737ac31180adf6b6b0667f9ce14e5d082132ac47834b069339e8bf0dd5784",
+      "sha256": "c8258d6b5ca8519b7d38dc78a7c670f00f33a0d691bcc4765ea3b758e7255501",
       "size": 48320
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/VirtualKeyboard/Plugins/OpenWNN/libqtvkbopenwnnplugin.so",
-      "sha256": "21576569f479bf589f706188fb022a24748f210e3adacbf7c47512aa796acc0b",
+      "sha256": "28f69c88a39b4022eb885a29900af4afe55932cfc35074ad660be577441ab5ea",
       "size": 1639096
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/VirtualKeyboard/Plugins/Pinyin/libqtvkbpinyinplugin.so",
-      "sha256": "88ed6e5cf3ca3cd0816deea6c026b6c0ed40f0f5cf2f65793ab46ab6485e91cd",
+      "sha256": "1f71712ca30a30cb2bd7e33099bffbc03f54b61a7ef6f9aeddc1bea837b1a19e",
       "size": 1215856
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/VirtualKeyboard/Plugins/TCIme/libqtvkbtcimeplugin.so",
-      "sha256": "8ec25f812707155dde3c1440f2d2b8ec453e0f82953df4c401c470de3d656d0f",
+      "sha256": "dc2778ed246397d1029896b408781838567781667f1feab6d10cb40eec129dc0",
       "size": 310464
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/VirtualKeyboard/Plugins/Thai/libqtvkbthaiplugin.so",
-      "sha256": "230431318782ad83e8b525ea3db2a03ca08f7ea02f1613d360ad58e04d619c15",
+      "sha256": "cd3310dff7d3a4f781752d0b768eac63a4549ae940a12862224dfd9b818cdf5f",
       "size": 36032
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/VirtualKeyboard/Plugins/libqtvkbpluginsplugin.so",
-      "sha256": "795ef6c4278f832852c2ded5e95257638227bed95f2b86a987eefb12c36c8b6c",
+      "sha256": "6424e5258040a7d76db88f69c38f05a9ccadada7077478c823541d1c06035e84",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/VirtualKeyboard/Settings/libqtvkbsettingsplugin.so",
-      "sha256": "9a9b1141c0a603cc70b25ad04cf8992c5f68c4220b7dc9e5a1b4d22e23d7c399",
+      "sha256": "b2c765a91c3c9505ae119a14507cd28d7990600d5480fe6ad108fcd888c65a44",
       "size": 19016
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/VirtualKeyboard/Styles/Builtin/libqtvkbbuiltinstylesplugin.so",
-      "sha256": "cb214a5a87749ecb2eaea2d072839cb022018d2ea9321f58b7262a84e6c4ee7f",
+      "sha256": "b672e4c62b37bcc0843e06a62ddc1d89ef766d6d1de13d32d1c62f85eed26d5f",
       "size": 354888
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/VirtualKeyboard/Styles/libqtvkbstylesplugin.so",
-      "sha256": "6d8650f39bb000e48fe2171c6fc0d7dd3627bebdc40f9bc18147bae29149f325",
+      "sha256": "ba2ebae9c5508ab729ef082791e43dd753faf11a87d67a39c9946fcd6848898f",
       "size": 142272
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/VirtualKeyboard/libqtvkbplugin.so",
-      "sha256": "352c7addb95d40b1c19a1cfd2cfea40fe70791510cbc6994d893ec55e072a852",
+      "sha256": "8ef12a73fb6e2bdc942e4952400c3299ef6fa57f66bca541e6b91318c681b204",
       "size": 19008
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/Window/libquickwindowplugin.so",
-      "sha256": "8335e78d1ae734706dfa74ca766028b231037fc9b0cdf66149990fa40fdf2044",
+      "sha256": "2320dd712db97087ee66d1990583a4f5d97f662cd7ada9e298fb6caf02c0fb20",
       "size": 19008
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/libqtquick2plugin.so",
-      "sha256": "5db869a6ee5b53115fcfb05d8bddbe1bc058cc0f46808b078c6560839a1de209",
+      "sha256": "eaa29a05a260c577409ce36fd625b70212f9f71cd3806a7ceafd2d75faacd356",
       "size": 19008
     },
     {
       "path": "PySide6/Qt/qml/QtQuick/tooling/libquicktoolingplugin.so",
-      "sha256": "0c11b487108d7240e2ad270921c3b7994cb669769864412c4eca3a83b0605242",
+      "sha256": "7320f189db9b4e6a23c64e0ba362551051f29b93a9af1bebed094d8daf1e72b2",
       "size": 55880
     },
     {
       "path": "PySide6/Qt/qml/QtTest/libquicktestplugin.so",
-      "sha256": "0e653b23a1acd42f4541122b4441c378035bf4e5faa146c13078f29b57cb06a5",
+      "sha256": "840f0f65cfa5a93bc9e842cca71f9b8cdb6c851a127afa6cea48b7851c3b004d",
       "size": 19008
     },
     {
       "path": "PySide6/Qt/qml/QtWayland/Client/TextureSharing/libwaylandtexturesharingplugin.so",
-      "sha256": "0b20c63ec3c6977b1cc13e3c2b4e77187f871eab2216e8ce3146b35c15dce434",
+      "sha256": "bc35bd05da7f72e66a463d7b8264b88553ea9ef280586a5614305270b716435a",
       "size": 68736
     },
     {
       "path": "PySide6/Qt/qml/QtWayland/Compositor/IviApplication/libwaylandcompositoriviapplicationplugin.so",
-      "sha256": "10059acbbbfea2c556154851a385d21c15483fda96e5d02a7b09179f2baad7ef",
+      "sha256": "318fe5fce3386813099be6fffc58c8fda27e5ccd9d02465db7ff91fa5c093c08",
       "size": 19032
     },
     {
       "path": "PySide6/Qt/qml/QtWayland/Compositor/PresentationTime/libwaylandcompositorpresentationtimeplugin.so",
-      "sha256": "1785c90b7543fbbace5ad61f195019517099ce88b26fb914f03d36c58366828b",
+      "sha256": "3dd9a2425bcac38f225ca6c06d403634bec0aac860b0140cb3c542565c4210b7",
       "size": 19032
     },
     {
       "path": "PySide6/Qt/qml/QtWayland/Compositor/QtShell/libwaylandcompositorqtshellplugin.so",
-      "sha256": "796479d0ba7306c0ca7f8eed345074158ac5c11735a4cc57b6dc3e6b7e866e64",
+      "sha256": "1de6eec1ae54ac529c8761614e0985eee07ef16e93e352e1ae05845f30eaf991",
       "size": 214416
     },
     {
       "path": "PySide6/Qt/qml/QtWayland/Compositor/TextureSharingExtension/libwaylandtexturesharingextensionplugin.so",
-      "sha256": "d25c3a42f846f67df494cea0152672aa66052d116daf3e6bc9698df600cd8876",
+      "sha256": "f86c6d3d806450c743aec35f4cfa3c3a4f0cbf1dfd4df33e4c97a8927d94f532",
       "size": 49368
     },
     {
       "path": "PySide6/Qt/qml/QtWayland/Compositor/WlShell/libwaylandcompositorwlshellplugin.so",
-      "sha256": "91e0a3eefdbfc7c767b6efac488155c8cd2ffd01f1be5ff9fe4d473ff0200471",
+      "sha256": "378158a1f4b6d5041a6cd1ed944fd01c6ae58d20426e75fbe16e77e8c6efac81",
       "size": 19024
     },
     {
       "path": "PySide6/Qt/qml/QtWayland/Compositor/XdgShell/libwaylandcompositorxdgshellplugin.so",
-      "sha256": "f9e616766c5bb7f8be38df9e2b694ff09112b6aa82f485a066ffcae73f65f2cf",
+      "sha256": "740e1136f7518698680df121a8c5e2e5008a51717ee417b952d840fa3bca6b4f",
       "size": 19024
     },
     {
       "path": "PySide6/Qt/qml/QtWayland/Compositor/libqwaylandcompositorplugin.so",
-      "sha256": "ecc1989e177301aa956aac76a3c3109cecca30984611d1628c68fcf64d99ce63",
+      "sha256": "dbef418a55392e9a21cefb1d980cd9610fa5c79839d8de5c1a6976d0621e86d4",
       "size": 19016
     },
     {
       "path": "PySide6/QtConcurrent.abi3.so",
-      "sha256": "3786a1d0b96691ab9ebe8481ec712347304ddf577cdb960f94a2801c1e22e980",
+      "sha256": "482ed04a87dbb316b54aec981b20929a730cd37f35d7650300aa7c307513c330",
       "size": 119064
     },
     {
       "path": "PySide6/QtCore.abi3.so",
-      "sha256": "c69ab7ddf99eaf37df6c9ed9498bba9f3678d8544de3921c13d046c31f0d484b",
+      "sha256": "6e636507aec4bb81cebd17931ea1b47adbd06134c459d47d23c9737afa9d4fe7",
       "size": 4211464
     },
     {
       "path": "PySide6/QtDBus.abi3.so",
-      "sha256": "c74ee1c00716b866f91f2bd083c381e0fffcb013830e05e8ecece5f33e587c0e",
+      "sha256": "89c8dc02836dfa9d09bf184494a2222a72c85a80f13a215c2f885d90783a6b4a",
       "size": 332136
     },
     {
       "path": "PySide6/QtDesigner.abi3.so",
-      "sha256": "00e7eb34e5d94cebd72a50b268a6c66431e68ded9393bd65e4701916d1dc8ff9",
+      "sha256": "7811eafabbe0e5a7ca8b37755df615b028746979987da61f05787284c938645c",
       "size": 572120
     },
     {
       "path": "PySide6/QtGui.abi3.so",
-      "sha256": "a4ebd89caef6afa4944f73436b47203fcbf5923d7fe2a8a90f1da00aeb4a4f27",
-      "size": 4791208
+      "sha256": "8e92fc7c4069c0510513682c8844db84389f235f03e4c35ea39a624a8ab66a29",
+      "size": 4803688
     },
     {
       "path": "PySide6/QtHelp.abi3.so",
-      "sha256": "f063dbda75b87ec15883141dad2eb53f4f0e2a42e1b99f74a9128595a1f07b82",
-      "size": 328440
+      "sha256": "02eb62d0dcd4e7e212337e89fd681e6ca480149d5c21954de514ceb694eee585",
+      "size": 328472
     },
     {
       "path": "PySide6/QtLabsStyleKit.abi3.so",
-      "sha256": "37dfd1e6556af8357ef506f35ffa8dab58d91d5cf348e6b247dfc47a3b5673f8",
+      "sha256": "490e4a6957e82ebd41f8fb22f5b555e75359f9111df6dfa89c3055b45afb2f77",
       "size": 124736
     },
     {
       "path": "PySide6/QtNetwork.abi3.so",
-      "sha256": "37e1c2cd174d8f5bce1115df7b205a9f488f731b99a1b22f2fcb54efe3469424",
+      "sha256": "3bb227cc4b1de13b5d0cf7934f99962a083714ae67c9f43e1076c6d7c11dc904",
       "size": 1251672
     },
     {
       "path": "PySide6/QtOpenGL.abi3.so",
-      "sha256": "9fd6eb5b20ef56f0e06f19587920aaacc4ce2260778e5a74705dbf7e1f58476f",
+      "sha256": "c41b42622902b37b84f866a0d68233ae5e311e7e9038aca6cbf9fb317727c3a0",
       "size": 8878360
     },
     {
       "path": "PySide6/QtOpenGLWidgets.abi3.so",
-      "sha256": "ac04c8198964e6898ee3d307b21c14f5845dcc7688feb9c0274e98783e912918",
-      "size": 129552
+      "sha256": "c1714ea3ad510a6ba63ad9ccf7c9e73ac4ed761181a2cf105873528a0b06c78a",
+      "size": 129584
     },
     {
       "path": "PySide6/QtPrintSupport.abi3.so",
-      "sha256": "cbfe4296322ce974a76d67a1ad829c21bb35d36951b932884180eefae361a3b8",
+      "sha256": "f7309988dfa80880a4aa94e5d4d23a67ba8e79f8538537f93bffb69ce3109ad2",
       "size": 315472
     },
     {
       "path": "PySide6/QtQml.abi3.so",
-      "sha256": "a1c729332592c3e7adec65a78b606b795922838784aca44315b200816024b932",
+      "sha256": "76dfd9753237304a874015af811f596019c8eb6790bb0939766acad2a4d1a9c9",
       "size": 556680
     },
     {
       "path": "PySide6/QtQmlFeatures.abi3.so",
-      "sha256": "41ee281a585c449f7cfbe68462498525199dd7a1d32c461121794f11cfbfe0af",
+      "sha256": "4054d69378621b340e39970b43742ba5bc690faa9fb0e2065863ca613f2d7528",
       "size": 17568
     },
     {
       "path": "PySide6/QtQuick.abi3.so",
-      "sha256": "a3698737e2edd0a7153c2ac683177e0faa6ac1f5aeaebddc4d5a9ade31f39a26",
+      "sha256": "a36662d8abce23480ce2ee709568f67e3897be92059155e4c9808a82f5093b96",
       "size": 932520
     },
     {
       "path": "PySide6/QtQuickControls2.abi3.so",
-      "sha256": "3a66ca89af19a702af4f1bfcb5878d029704c19c1b57668b0f4bc41f74fec7b6",
+      "sha256": "5a8310cc4b631c8fa0fb3d04a6953aadb6d7e268434e642941ef758a244a011c",
       "size": 91608
     },
     {
       "path": "PySide6/QtQuickTest.abi3.so",
-      "sha256": "49d3b31cb710173ddc11d942127a8da80db1992f8ff20082ea34bd79027129de",
+      "sha256": "92f8547c1e65d690a17022a1c21718887d55618446afdd3d94afc21c5bef8507",
       "size": 61592
     },
     {
       "path": "PySide6/QtQuickWidgets.abi3.so",
-      "sha256": "d4cf2371477816f0618b70e3bee499182115061f7ea02a6dcbec3a06be24a094",
+      "sha256": "9a19f6cccbf296450cc82192c69a864670d517ed2be70fe3ebcc6350a56b02b5",
       "size": 138456
     },
     {
       "path": "PySide6/QtSql.abi3.so",
-      "sha256": "e90fddcbcc337ee43afac0db6ed9be2971b8e8dee92beb44b4befc7e5e1db934",
+      "sha256": "56b177167e02af71f18573ae2f21a760560ccd70964707846fc74fd1fffa1a67",
       "size": 477696
     },
     {
       "path": "PySide6/QtSvg.abi3.so",
-      "sha256": "2422460f02185b847c1b3443a303a9943699f8584621ab1d0f8f9b90c3ad35d2",
+      "sha256": "365161e85277c1389e45c8c4114874fcaad62fb5ce59c7e6ed01016e973224f6",
       "size": 122712
     },
     {
       "path": "PySide6/QtSvgWidgets.abi3.so",
-      "sha256": "bcb4e52613162bf28b7c9a41339019af9c96ad57cc41bab8b5d1d181c026eb4a",
+      "sha256": "850625fc1da1138acd86004abe5bcfc58e2e080020c44100c6adcc13c9b792ac",
       "size": 150000
     },
     {
       "path": "PySide6/QtTest.abi3.so",
-      "sha256": "be45a2b7329330a7277ff35c92643deb77160ef5a6fe1961e5ae1d88bf58ca47",
+      "sha256": "65a8d88979240a69ab9368d0f7bf121d5abc1617d4f06f6a73d0b24721d67d70",
       "size": 203032
     },
     {
       "path": "PySide6/QtUiTools.abi3.so",
-      "sha256": "e6665b3589d7d98adbea018598fe206521af8f2f351c84ec293ccbcf69bc4281",
+      "sha256": "d460b4403dce90f8cbaffbf9447b431257e9d69f66f7b861cdaf25b20cd6694c",
       "size": 121440
     },
     {
       "path": "PySide6/QtWidgets.abi3.so",
-      "sha256": "4543cab2c4a8edee5bc4c818dc0ba2f8552ffa6b10a4b4ab02d8536f10400115",
-      "size": 6110456
+      "sha256": "4526ec70171369c0852d7a774871d90a7347c3ca5a3e1761b728c47f676b75f3",
+      "size": 6110488
     },
     {
       "path": "PySide6/QtXml.abi3.so",
-      "sha256": "dcb9c0763858f1eef9c16c1819d2027258ee6ab9542440100bc6ccb4df4d71d1",
+      "sha256": "95cc5620f108d805e51ffeea6a5635bd511469f9ae282c8bc7880340911ad0b8",
       "size": 248920
     },
     {
       "path": "PySide6/assistant",
-      "sha256": "8ff5fcaa7da601cf75e55caa31d4415887aea14882d839f6b188cb12ccd48d36",
-      "size": 2620081
+      "sha256": "f7afd0add576c04e0a090d13b9f0c426bcef79dd62c361c7468a47bd58701d84",
+      "size": 2637377
     },
     {
       "path": "PySide6/designer",
-      "sha256": "43680d9f750e03fe98d618c4f3549a0f206afb47630306eea53356cca235b229",
+      "sha256": "df0eb95e44f2a2f86c42eac4d27204b9a6f9bb1a0932adfb215038811a9294ab",
       "size": 723049
     },
     {
       "path": "PySide6/libpyside6.abi3.so.6.12",
-      "sha256": "ec683d54c92945d3e1fa400c034e02600e812a274620d048203a885e26bc1776",
+      "sha256": "564adf7a2f22af4f4b424c1250405ce7bb995c1c48670e52929afef02a3c8368",
       "size": 300712
     },
     {
       "path": "PySide6/libpyside6qml.abi3.so.6.12",
-      "sha256": "1cb72f5eed9ee01d8ad38926763f890c681ed81514db46f10d21343a05c85b60",
+      "sha256": "6ef128c37af6e8a0b2d44638168d8fd9ca3f64a8f4a91c9f3a79a1e4c357993f",
       "size": 95864
     },
     {
       "path": "PySide6/linguist",
-      "sha256": "945b70006dbcd8e26a756118f6e5821f8b1d2926e9f6a2cdabcdcf805c1664b2",
-      "size": 1449273
+      "sha256": "1fe001cadde75f0cc23a89eaf6161f19587ecd94a9adc018b5832843db5d8048",
+      "size": 1453369
     },
     {
       "path": "PySide6/lrelease",
-      "sha256": "b7f45a62220f540b4a2d4b2f6ad56e6a257df78a721e7978e78d7eca11138051",
+      "sha256": "28a9df4d9ec64d54232c2212325bff7d5933f1e1fd657dd74c890709b73363f9",
       "size": 813881
     },
     {
       "path": "PySide6/lupdate",
-      "sha256": "db15c029c68ab3faea394a8ac84107f47f46bb93a0a2e6e9b63050d8ea7b5ad3",
+      "sha256": "eae91ad848dd4a8415d9d6f03f03d16a7bcd1cebce7c11184d2acd7abb085f12",
       "size": 1128441
     },
     {
       "path": "PySide6/qmlformat",
-      "sha256": "d4056bd538d0932d012128fa0efe70406b8294073805eb47318fe7edece0447d",
-      "size": 2752873
+      "sha256": "08ff24cf548066d04c0a193a39d8b58737c563600e9c67aa83b60943970911dc",
+      "size": 2756969
     },
     {
       "path": "PySide6/qmllint",
-      "sha256": "2aedf1b3bb82464fd8ab1b2d8e31f4f063f8d21c5b31926e2546bebc6d663207",
-      "size": 635753
+      "sha256": "028a5e9f1644d8889bf5f72701716a56d80fbc5332ac9662d6e1e6a9d2e0d8cb",
+      "size": 648465
     },
     {
       "path": "PySide6/qmlls",
-      "sha256": "b8624594534541fba08b4035a1d05ff3612e204511198c5d703757c22fc3ea8d",
-      "size": 5852249
+      "sha256": "297efd800fcc2f0e88740cfb4dd526a6d91131625ea86850c2c9ee4b18d3ea75",
+      "size": 5856377
     },
     {
       "path": "PySide6/svgtoqml",
-      "sha256": "3a42b4435a6ac90ae8cf24423bcbdd152a2cd1b823a08e2dd9c8bfbc8857ca32",
-      "size": 42169
+      "sha256": "700460f4c2a9e5ba563d4fb4e914598f4de82fd3fe14f861364ccb0f8dd04623",
+      "size": 42345
     }
   ],
   "platform": "linux-flatpak-x86_64",
-  "provenance_note": "The PySide wheel publisher did not include an exact-build SBOM. This inventory therefore combines exact binary inspection with attribution metadata from the verified matching Qt source archive. Unused Addons/WebEngine/Pdf/Multimedia, Chromium and FFmpeg are absent.",
+  "provenance_note": "See desktop-linux.json for publisher SBOMs for the bindings, tools and shiboken. They reference, but do not include, the native Qt module SBOMs. For the native Qt libraries this inventory combines binary inspection with attribution metadata from the matching Qt source archive. It is not an exact-build native Qt library SBOM.",
   "qt_source_attributions": {
-    "legal_file_count": 61,
-    "path": "licenses/desktop/qt-6.12.0/QT-THIRD-PARTY-ATTRIBUTIONS.json",
-    "record_count": 98,
+    "legal_file_count": 74,
+    "path": "licenses/desktop/qt-6.12.1/QT-THIRD-PARTY-ATTRIBUTIONS.json",
+    "record_count": 100,
     "reviewed_license_expressions": [
       "AFL-2.1 OR GPL-2.0-or-later",
       "Apache-2.0",
@@ -1476,10 +1472,11 @@
       "Unicode-3.0",
       "X11 AND HPND",
       "Zlib",
-      "blessing"
+      "blessing",
+      "libtiff"
     ],
-    "scope": "Conservative Qt 6.12.0 source-attribution superset for qtbase, qtdeclarative, qtlanguageserver, qtlottie, qtquicktimeline, qtshadertools, qtsvg, qttools and qtwayland represented in the locked PySide6-Essentials wheel. Includes cross-platform records; excludes tests/examples and unused Addons, WebEngine, Pdf and Multimedia modules. Not the wheel publisher exact-build SBOM."
+    "scope": "Conservative Qt 6.12.1 source-attribution superset for qtbase, qtdeclarative, qtimageformats, qtlanguageserver, qtlottie, qtquicktimeline, qtshadertools, qtsvg, qttools, qttranslations and qtwayland. Includes cross-platform records from these Essentials-related modules; excludes tests/examples directories and unused Addons, WebEngine, Pdf and Multimedia modules. Not a complete build SBOM for the native Qt libraries bundled in the wheels."
   },
   "schema_version": 2,
-  "scope": "All ELF binaries from the locked PySide6-Essentials Linux wheel, including bindings, Qt libraries, plugins and tools."
+  "scope": "ELF binaries under PySide6/ from the locked Linux Essentials wheel, after the listed exclusions and before Flatpak post-processing."
 }

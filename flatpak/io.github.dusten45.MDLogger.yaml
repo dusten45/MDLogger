@@ -74,6 +74,8 @@ modules:
           - install -Dm644 THIRD_PARTY_NOTICES.txt /app/share/doc/mdlogger/THIRD_PARTY_NOTICES.txt
           - install -Dm644 THIRD_PARTY_NOTICES.md /app/share/doc/mdlogger/THIRD_PARTY_NOTICES.md
           - cp -a licenses/desktop /app/share/licenses/mdlogger/desktop
+          # Keep shared license texts, but not Windows-only Qt for Python build SBOMs.
+          - rm -rf /app/share/licenses/mdlogger/desktop/pyside6-essentials-*/windows/sboms /app/share/licenses/mdlogger/desktop/shiboken6-*/windows/sboms
           - install -Dm644 licenses/inventory/desktop-linux.json /app/share/licenses/mdlogger/inventory/desktop-linux.json
           - install -Dm644 licenses/inventory/qt-modules-linux-flatpak.json /app/share/licenses/mdlogger/inventory/qt-modules-linux-flatpak.json
           - install -Dm644 licenses/inventory/qt-third-party-runtime-linux-flatpak.json /app/share/licenses/mdlogger/inventory/qt-third-party-runtime-linux-flatpak.json

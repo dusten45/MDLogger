@@ -1,0 +1,89 @@
+{
+  "scope": "Microsoft Visual C++ runtime DLLs in the original win_amd64 wheels. File versions are from PE version resources; these records do not identify a final PyInstaller selection, prove identity with original Microsoft redistributables or grant redistribution rights.",
+  "wheels": [
+    {
+      "members": [
+        {
+          "file_version": "14.44.35211.0",
+          "member": "PySide6/msvcp140.dll",
+          "sha256": "2869f84e6de14c91502fddde24b2e5922bffa7fc5bcf15148f062bd689c5bc78",
+          "size": 549176
+        },
+        {
+          "file_version": "14.44.35211.0",
+          "member": "PySide6/msvcp140_1.dll",
+          "sha256": "bda93874952535bd1e6a0d681f0858a1876c5eccd5734b0b3ad6558a0009e682",
+          "size": 27448
+        },
+        {
+          "file_version": "14.44.35211.0",
+          "member": "PySide6/msvcp140_2.dll",
+          "sha256": "ce032ef5f4b479dce9ec5535660957b77ddd17087038c8074a2cce376ca34334",
+          "size": 271672
+        },
+        {
+          "file_version": "14.44.35211.0",
+          "member": "PySide6/msvcp140_codecvt_ids.dll",
+          "sha256": "45009bceaf65a02302565a46e35d44a3888972a85f4cb251cf18f3ad3c7bf2b6",
+          "size": 23352
+        },
+        {
+          "file_version": "14.44.35211.0",
+          "member": "PySide6/vcruntime140.dll",
+          "sha256": "656637d48fd0a54d07dbde30db0a0c95fd78b6f5f14f152608e98fc437d5b4bf",
+          "size": 116024
+        },
+        {
+          "file_version": "14.44.35211.0",
+          "member": "PySide6/vcruntime140_1.dll",
+          "sha256": "8340fe33fa8de1a3173676bdaec686746affb8e6082d3b7201b2dc7492c0d552",
+          "size": 41272
+        }
+      ],
+      "sha256": "b5b31abbf2d5c64e8b756d81b198744ef62b0a3c47f0e33ca87523fdd369a9ea",
+      "wheel": "pyside6_essentials-6.12.1-cp310-abi3-win_amd64.whl"
+    },
+    {
+      "members": [
+        {
+          "file_version": "14.44.35211.0",
+          "member": "shiboken6/msvcp140.dll",
+          "sha256": "2fb24e1c0f24b4f151a9b1675438050f5c7e5e7c136d00405b49e94f1deead8a",
+          "size": 549176
+        },
+        {
+          "file_version": "14.44.35211.0",
+          "member": "shiboken6/msvcp140_1.dll",
+          "sha256": "9be10e9f6e97e16a0d8ab85dce76fa27e46ddb3a841eb01f9ad6314c8fe01a01",
+          "size": 27448
+        },
+        {
+          "file_version": "14.44.35211.0",
+          "member": "shiboken6/msvcp140_2.dll",
+          "sha256": "29b06a2034f90bc236a05b035852ed7e94adad9b3c049cb7e2a1e3201b541f2e",
+          "size": 271672
+        },
+        {
+          "file_version": "14.44.35211.0",
+          "member": "shiboken6/msvcp140_codecvt_ids.dll",
+          "sha256": "45cc272e12a20ad04dab75d68aeb8c8d00d5a0db7200c18ab92453846feee01b",
+          "size": 23352
+        },
+        {
+          "file_version": "14.44.35211.0",
+          "member": "shiboken6/vcruntime140.dll",
+          "sha256": "4e58698afb96bdb81a954f55861238577331da333c0bcfdbb0b8b5d5bd722f7b",
+          "size": 116024
+        },
+        {
+          "file_version": "14.44.35211.0",
+          "member": "shiboken6/vcruntime140_1.dll",
+          "sha256": "55261fe7c673bcbe4e0623f798bac4e45f2187f44387a8c2bf3208a3402e99e6",
+          "size": 41272
+        }
+      ],
+      "sha256": "2f1946526681a6b18c5cb9bc3dd40c30d1eb1e074d5ae092ab05ecdd9b50b8ff",
+      "wheel": "shiboken6-6.12.1-cp310-abi3-win_amd64.whl"
+    }
+  ]
+}

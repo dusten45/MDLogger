@@ -26,6 +26,11 @@ from email.policy import compat32
 from pathlib import Path
 from typing import Any
 
+if not __package__:  # Also support the documented python scripts/... entry point.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts import qt_wheel_sboms
+from scripts.qt_wheel_sboms import ComplianceError
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 POLICY_PATH = PROJECT_ROOT / "scripts" / "desktop_license_policy.json"
 LOCK_PATH = PROJECT_ROOT / "uv.lock"
@@ -59,8 +64,21 @@ EXCLUDED_QT_PATHS = (
 )
 
 
-class ComplianceError(RuntimeError):
-    """Raised when reviewed license policy and distribution evidence diverge."""
+QT_RUNTIME_PROVENANCE = (
+    "See desktop-linux.json for publisher SBOMs for the bindings, tools and shiboken. "
+    "They reference, but do not include, the native Qt module SBOMs. For the native "
+    "Qt libraries this inventory combines binary inspection with attribution metadata "
+    "from the matching Qt source archive. It is not an exact-build native Qt library SBOM."
+)
+QT_SBOM_NOTICE = (
+    "The PySide6-Essentials and shiboken6 wheels supply publisher SPDX and CycloneDX "
+    "SBOMs for the bindings, tools and their build inputs. Each desktop package carries "
+    "its platform's nine originals, under each distribution's linux/sboms or windows/sboms "
+    "in the desktop license directory (/app/share/licenses/mdlogger/desktop in Flatpak, "
+    "licenses/desktop on Windows). The referenced native Qt module SBOMs are not included. "
+    "These are neither a complete exact-build native Qt library SBOM nor a list of "
+    "components in the packaged application."
+)
 
 
 @dataclass(frozen=True)
@@ -242,6 +260,7 @@ def validate_policy(
     *,
     project_root: Path = PROJECT_ROOT,
     allow_known_blockers: bool = False,
+    qt_wheel_dir: Path | None = None,
 ) -> None:
     """Validate exact expressions, tracked originals, hashes, and uniqueness."""
 
@@ -316,6 +335,24 @@ def validate_policy(
 
     validate_qt_license_corpus(policy, project_root=project_root)
     validate_qt_source_attributions(policy, project_root=project_root)
+    qt_wheel_sboms.validate_pins(policy, project_root / "uv.lock")
+    qt_wheel_sboms.verify_copies(policy, project_root / "licenses/desktop")
+    if qt_wheel_dir is not None:
+        qt_wheel_sboms.verify_archives(policy, qt_wheel_dir)
+    platform = host_platform()
+    if platform is not None:
+        for wheel in qt_wheel_sboms.platform_evidence(policy, platform)["wheels"]:
+            try:
+                installed = importlib.metadata.distribution(wheel["distribution"])
+            except importlib.metadata.PackageNotFoundError as error:
+                raise ComplianceError(
+                    f"Missing installed Qt wheel: {wheel['filename']}"
+                ) from error
+            if installed.version != wheel["version"]:
+                raise ComplianceError(
+                    f"Installed Qt wheel version drift: {wheel['filename']}"
+                )
+            qt_wheel_sboms.verify_installed(wheel, Path(str(installed.locate_file(""))))
     validate_flatpak_linux_native_payload(policy)
     validate_qt_runtime_attributions(policy, project_root=project_root)
     if host_platform() == "linux":
@@ -462,7 +499,7 @@ def validate_qt_runtime_attributions(
     runtime = policy.get("qt_runtime_attributions", {})
     if runtime.get("exact_build_sbom_available") is not False:
         raise ComplianceError(
-            "Qt wheel publisher exact-build SBOM availability must be explicit"
+            "Complete native Qt library exact-build SBOM availability must be explicit"
         )
 
     if runtime.get("distribution") != "PySide6-Essentials":
@@ -933,6 +970,7 @@ def render_inventory(
         "lockfile_sha256": sha256_file(lock_path),
         "packages": packages,
         "platform": platform,
+        qt_wheel_sboms.KEY: qt_wheel_sboms.platform_evidence(policy, platform),
         "scope": (
             "Reviewed uv resolver closure; final Flatpak image verification is "
             "performed separately."
@@ -992,9 +1030,26 @@ def render_flatpak_qt_inventory(*, project_root: Path = PROJECT_ROOT) -> str:
     )
     for relative in os.fsdecode(tracked_sources).split("\0")[:-1]:
         source_path = project_root / relative
-        source_imports.update(
-            import_pattern.findall(source_path.read_text(encoding="utf-8"))
-        )
+        try:
+            source = source_path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            # The index can still name a source removed from this working tree.
+            deleted = subprocess.check_output(
+                [
+                    "git",
+                    "--literal-pathspecs",
+                    "ls-files",
+                    "--deleted",
+                    "-z",
+                    "--",
+                    relative,
+                ],
+                cwd=project_root,
+            )
+            if deleted == os.fsencode(relative) + b"\0":
+                continue
+            raise
+        source_imports.update(import_pattern.findall(source))
 
     binding_modules = sorted(
         Path(file).name.split(".abi3", 1)[0].split(".", 1)[0]
@@ -1022,9 +1077,9 @@ def render_flatpak_qt_inventory(*, project_root: Path = PROJECT_ROOT) -> str:
         "schema_version": 1,
         "platform": "linux-flatpak-x86_64",
         "scope": (
-            "Files installed by the complete locked PySide6-Essentials wheel; "
-            "this is broader than modules imported by MDLogger. Addons, WebEngine, "
-            "Pdf and Multimedia are not installed."
+            "Selected module, library and plugin lists and counts under PySide6/ "
+            "from the locked Essentials wheel, after the listed Flatpak exclusions. "
+            "This is broader than the modules imported by MDLogger."
         ),
         "distributions": distributions,
         "direct_source_imports": sorted(source_imports),
@@ -1081,7 +1136,18 @@ def render_qt_third_party_runtime_inventory(
             raise ComplianceError(
                 "Linux Qt third-party runtime inventory must be generated on Linux"
             )
-        return tracked.read_text(encoding="utf-8")
+        content = tracked.read_text(encoding="utf-8")
+        retained = json.loads(content)
+        if (
+            retained.get("exact_build_sbom_available") is not False
+            or retained.get("exact_build_sbom_scope")
+            != qt_wheel_sboms.NATIVE_SBOM_SCOPE
+            or retained.get("provenance_note") != QT_RUNTIME_PROVENANCE
+        ):
+            raise ComplianceError(
+                "Retained Linux Qt runtime SBOM scope drift; regenerate on Linux"
+            )
+        return content
 
     runtime = policy["qt_runtime_attributions"]
     validate_qt_runtime_attributions(policy, project_root=project_root)
@@ -1123,14 +1189,15 @@ def render_qt_third_party_runtime_inventory(
         "schema_version": 2,
         "platform": "linux-flatpak-x86_64",
         "scope": (
-            "All ELF binaries from the locked PySide6-Essentials Linux wheel, "
-            "including bindings, Qt libraries, plugins and tools."
+            "ELF binaries under PySide6/ from the locked Linux Essentials wheel, "
+            "after the listed exclusions and before Flatpak post-processing."
         ),
         "distribution": {
             "name": distribution.metadata["Name"],
             "version": distribution.version,
         },
         "exact_build_sbom_available": runtime["exact_build_sbom_available"],
+        "exact_build_sbom_scope": qt_wheel_sboms.NATIVE_SBOM_SCOPE,
         "excluded_distributions": runtime["excluded_distributions"],
         "excluded_binding_modules": runtime["excluded_binding_modules"],
         "excluded_paths": list(EXCLUDED_QT_PATHS),
@@ -1145,12 +1212,7 @@ def render_qt_third_party_runtime_inventory(
             ],
             "scope": policy["qt_source_attributions"]["scope"],
         },
-        "provenance_note": (
-            "The PySide wheel publisher did not include an exact-build SBOM. "
-            "This inventory therefore combines exact binary inspection with "
-            "attribution metadata from the verified matching Qt source archive. "
-            "Unused Addons/WebEngine/Pdf/Multimedia, Chromium and FFmpeg are absent."
-        ),
+        "provenance_note": QT_RUNTIME_PROVENANCE,
     }
     return json.dumps(inventory, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
 
@@ -1172,23 +1234,22 @@ def _markdown_desktop_section(policy: Mapping[str, Any]) -> str:
         "- Windows also inventories the uv-managed CPython runtime and standard library ",
         "  (python-build-standalone; exact vendor evidence is retained), ",
         "  PyInstaller bootloader and runtime hooks, ",
-        "  pyinstaller-hooks-contrib runtime hooks, NumPy Windows OpenBLAS/LAPACK ",
-        "  and libgfortran, Qt Windows D3D12MemoryAllocator and Wintab, and the ",
+        "  pyinstaller-hooks-contrib runtime hooks, NumPy native libraries from the Windows wheel, ",
+        "  Qt Windows D3D12MemoryAllocator and Wintab, and the ",
         "  Inno Setup 6 loader/uninstaller.",
         "- Qt/PySide6 is distributed under the selected `GPL-3.0-only` path.",
         "- Source URLs, hashes and known limitations: ",
         f"  <{SOURCE_OFFER_URL}>.",
-        f"- Qt license corpus: {policy['qt_license_corpus']['unique_license_file_count']} unique source texts; manifest `{policy['qt_license_corpus']['manifest']}`.",
+        f"- Qt license corpus: {policy['qt_license_corpus']['unique_license_file_count']} license files; manifest `{policy['qt_license_corpus']['manifest']}`.",
         f"- Qt package-specific source attribution: {policy['qt_source_attributions']['record_count']} records and {policy['qt_source_attributions']['legal_file_count']} referenced legal files.",
         "  This is a conservative Essentials source-attribution superset (which also covers cross-platform ",
         "  QtCore/QtGui/QtWidgets/QtSvg third-party code on Windows), not an exact ",
         "  wheel-build SBOM.",
         "- Only PySide6-Essentials and shiboken6 are installed. Addons, WebEngine, ",
-        "  Pdf, Multimedia, Chromium and FFmpeg are absent. Every Essentials ELF ",
-        "  binary is inventoried in `licenses/inventory/qt-third-party-runtime-linux-flatpak.json`.",
-        "- The PySide wheel publisher did not include an exact-build SBOM; the ",
-        "  tracked evidence does not claim otherwise. Cryptography is separate: its ",
-        "  Linux wheel ships exact OpenSSL and Rust build-provenance SBOM files under ",
+        "  Pdf, Multimedia, Chromium and FFmpeg are excluded. The repository's Linux inventory ",
+        "  `licenses/inventory/qt-third-party-runtime-linux-flatpak.json` records the retained Essentials ELF files.",
+        f"- {QT_SBOM_NOTICE}",
+        "- Cryptography is separate: the repository retains its Linux wheel's OpenSSL and Rust build-provenance SBOM files under ",
         f"  `licenses/desktop/cryptography-{policy['cryptography_wheel_sbom_evidence']['version']}/sboms/`; the Rust document is not ",
         "  an object-level linker map. These are Python 3.14 Flatpak wheel bytes, ",
         "  not Python 3.15 or Windows binary evidence.",
@@ -1258,11 +1319,11 @@ def _text_desktop_section(policy: Mapping[str, Any]) -> str:
         f"Windows resolver closure: {policy['expected_distribution_counts']['windows']} third-party distributions (Python {policy['python_versions']['windows']}) plus the uv-managed CPython runtime, PyInstaller/hooks, NumPy native libraries, Qt Windows third-party code and Inno Setup; this is not an exact PyInstaller payload inventory.",
         "Qt/PySide6 selected license: GPL-3.0-only.",
         f"Source instructions (upstream URLs, hashes and known limitations): {SOURCE_OFFER_URL}",
-        f"Qt license corpus: {policy['qt_license_corpus']['manifest']} ({policy['qt_license_corpus']['unique_license_file_count']} unique texts).",
+        f"Qt license corpus: {policy['qt_license_corpus']['manifest']} ({policy['qt_license_corpus']['unique_license_file_count']} license files).",
         f"Qt source attribution: {policy['qt_source_attributions']['record_count']} records and {policy['qt_source_attributions']['legal_file_count']} legal files; conservative cross-platform Essentials superset, not an exact wheel-build SBOM.",
-        "Only PySide6-Essentials and shiboken6 are installed. Addons, WebEngine, Pdf, Multimedia, Chromium and FFmpeg are absent; every Essentials ELF binary is inventoried.",
-        "Binary evidence: licenses/inventory/qt-third-party-runtime-linux-flatpak.json.",
-        "The PySide wheel publisher did not include an exact-build SBOM; no exact-build SBOM is claimed for PySide.",
+        "Only PySide6-Essentials and shiboken6 are installed. Addons, WebEngine, Pdf, Multimedia, Chromium and FFmpeg are excluded.",
+        "Repository inventory of retained Linux Essentials ELF files: licenses/inventory/qt-third-party-runtime-linux-flatpak.json.",
+        QT_SBOM_NOTICE,
         f"Cryptography Linux Python 3.14 wheel SBOM evidence for OpenSSL and Rust build components: licenses/desktop/cryptography-{policy['cryptography_wheel_sbom_evidence']['version']}/sboms/; the Rust document is not an object-level linker map or Python 3.15/Windows evidence.",
         "Excluded unverified/unused assets: pyqtgraph/colors/maps/PAL-relaxed.hex, PAL-relaxed_bright.hex, and Windows opengl32sw.dll, qpdf.dll, Qt6Pdf.dll.",
         "",
@@ -1323,6 +1384,9 @@ def _markdown_web_section(project_root: Path = PROJECT_ROOT) -> str:
     expected_count = inventory.get("runtimePackageCount")
     if expected_count != len(packages):
         raise ComplianceError("Web runtime package count does not match its inventory")
+    declared = ", ".join(
+        f"`{value}`" for value in sorted({p["license"] for p in packages})
+    )
 
     lines = [
         "## Web production distribution",
@@ -1333,7 +1397,7 @@ def _markdown_web_section(project_root: Path = PROJECT_ROOT) -> str:
         "`/third-party-notices.txt`.",
         "",
         f"- Runtime package count: {expected_count}.",
-        "- Reviewed runtime license expressions: `MIT`, `0BSD`.",
+        f"- Package-declared licenses: {declared}. See each publisher notice for bundled third-party terms.",
         "- Package-specific originals: `web/public/licenses/`.",
         "- Actual bundle evidence is checked from temporary Vite production sourcemaps.",
         "- Sharp/libvips and other icon-generation, build, test, lint, and deploy tools ",
@@ -1510,7 +1574,7 @@ def write_or_check_outputs(outputs: Mapping[Path, str], *, check: bool) -> None:
         )
 
 
-def generate(*, check: bool) -> None:
+def generate(*, check: bool, qt_wheel_dir: Path | None = None) -> None:
     """Validate all evidence, then generate or check committed artifacts."""
 
     policy = load_policy()
@@ -1527,7 +1591,7 @@ def generate(*, check: bool) -> None:
             f"Retained Flatpak evidence targets Python {policy['python_versions']['linux']}; "
             "installed native wheel bytes require a check with that interpreter"
         )
-    validate_policy(policy)
+    validate_policy(policy, qt_wheel_dir=qt_wheel_dir)
     validate_lock_versions(policy, load_lock_versions())
     closures = validate_platform_closures(policy)
     validate_installed_metadata(policy)
@@ -1550,6 +1614,12 @@ def parse_args(arguments: Sequence[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="fail if committed generated artifacts differ",
     )
+    parser.add_argument(
+        "--qt-wheel-dir",
+        type=Path,
+        help="also verify the archive bytes and SBOM members of all four original Qt wheels in DIR (offline)",
+        metavar="DIR",
+    )
 
     return parser.parse_args(arguments)
 
@@ -1557,7 +1627,7 @@ def parse_args(arguments: Sequence[str] | None = None) -> argparse.Namespace:
 def main(arguments: Sequence[str] | None = None) -> int:
     args = parse_args(arguments)
     try:
-        generate(check=args.check)
+        generate(check=args.check, qt_wheel_dir=args.qt_wheel_dir)
     except ComplianceError as error:
         print(f"desktop license compliance failed: {error}", file=sys.stderr)
         return 1

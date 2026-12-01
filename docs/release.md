@@ -6,9 +6,9 @@
 
 | 대상 | 도구와 배포 형식 |
 |---|---|
-| Windows x64 | Python 3.15.1, PySide6-Essentials 6.12, PyInstaller onedir, Inno Setup 6 |
+| Windows x64 | Python 3.15.2, PySide6-Essentials 6.12.1, PyInstaller onedir, Inno Setup 6.7.4 |
 | Linux x86_64 | Freedesktop 26.08, SDK의 Python 3.14, Flatpak bundle |
-| 웹/PWA | Node 26.12.1, Vite, Cloudflare Workers Static Assets |
+| 웹/PWA | Node 26.14.0 LTS, Vite, Cloudflare Workers Static Assets |
 
 버전의 기준은 [`_version.py`](../src/mdlogger/_version.py), [`.python-version`](../.python-version), [`pyproject.toml`](../pyproject.toml), [`.nvmrc`](../.nvmrc)와 각 lockfile이다. Ruff의 `py313`은 소스 문법 검사 기준이며 현재 Python 런타임 버전이 아니다. macOS 네이티브 패키지와 Windows 32비트·ARM64 전용 빌드는 제공하지 않는다.
 
@@ -29,7 +29,7 @@ uv run ruff format --check .
 uv run ty check
 ```
 
-Linux CI는 Python 3.14.9와 3.15.1에서 `QT_QPA_PLATFORM=offscreen uv run python -m unittest discover -s tests`로 데스크톱 회귀 테스트도 실행한다.
+Linux CI는 Python 3.14.10과 3.15.2에서 `QT_QPA_PLATFORM=offscreen uv run python -m unittest discover -s tests`로 데스크톱 회귀 테스트도 실행한다.
 
 웹 검사와 서버 변경 절차는 각각 [웹 가이드](../docs/web.md), [백엔드 가이드](../docs/backend.md)를 따른다.
 
@@ -93,14 +93,16 @@ CI의 설치·재설치·데이터 sentinel·기동 검사와 `--verify-payload`
 
 MDLogger 소스는 해당 태그의 GitHub `Source code (zip/tar.gz)`로 제공한다. 빌드에 사용한 별도 소스 아카이브, checksum, provenance는 Actions artifact에 보관한다. 저장소·배포물의 법률 원문과 고지는 삭제하지 않는다.
 
-제3자 라이브러리는 [소스 안내](../licenses/sources/desktop-source-offer.md)의 공식 업스트림 URL·확인된 해시로 안내한다. 현재 workflow는 제3자 소스 아카이브를 별도 공개 자산으로 첨부하지 않는다. URL 안내나 자동 검사의 성공만으로 모든 라이선스 의무가 충족되었다고 단정하지 않는다. 정확한 NumPy OpenBLAS/GCC 소스 revision, Qt exact-build SBOM과 소스의 지속적인 가용성 등 확인 범위·한계는 해당 안내와 [출처 기록](../licenses/sources/desktop-license-provenance.md)에 유지한다.
+제3자 라이브러리는 [소스 안내](../licenses/sources/desktop-source-offer.md)의 업스트림 URL·확인된 해시로 안내한다. 현재 workflow는 제3자 소스 아카이브를 별도 공개 자산으로 첨부하지 않는다. URL 안내나 자동 검사의 성공만으로 모든 라이선스 의무가 충족되었다고 단정하지 않는다. OpenBLAS 원본·빌드 레시피와 별개인 GCC 런타임 출처, Qt 네이티브 라이브러리의 SBOM 범위, 소스의 지속적인 가용성 등은 해당 안내와 [출처 기록](../licenses/sources/desktop-license-provenance.md)을 따른다.
 
 의존성이나 lockfile을 변경하면 다음을 확인한다.
 
-- [`desktop_license_policy.json`](../scripts/desktop_license_policy.json)의 검토 결과를 기준으로 고지·inventory를 대조한다. Linux에서는 기본 개발 환경을 교체하지 않도록 별도 환경에서 `UV_PROJECT_ENVIRONMENT="${TMPDIR:-/tmp}/mdlogger-license-env" uv run --python 3.14.9 --frozen python scripts/generate_desktop_licenses.py --check`를 실행한다. 이 검사는 파일을 재생성하거나 최종 Flatpak 이미지 검사를 대신하지 않는다.
-- 웹 고지는 `docs/web.md`의 생성·추적·실제 번들 검사를 수행한다. 검사에 사용한 source map은 배포 전에 제거한다.
+- Dependabot의 패키지 PR과 별도로 Python·Node 보안 릴리스를 확인한다. Python 패치 변경은 `.python-version`·CI 행렬·릴리스 workflow 및 Windows CPython 원본 증거를 함께 바꾼다. Node는 `.nvmrc`와 웹의 엔진 조건을 대조한다.
+- [`desktop_license_policy.json`](../scripts/desktop_license_policy.json)의 검토 결과를 기준으로 고지·inventory를 대조한다. Linux에서는 기본 개발 환경을 교체하지 않도록 별도 환경에서 `UV_PROJECT_ENVIRONMENT="${TMPDIR:-/tmp}/mdlogger-license-env" uv run --python 3.14.10 --frozen python scripts/generate_desktop_licenses.py --check`를 실행한다. 이 검사는 파일을 재생성하거나 최종 Flatpak 이미지 검사를 대신하지 않는다.
+- PySide6·shiboken6 휠에 포함된 플랫폼별 SBOM은 바인딩과 빌드 도구에 관한 자료다. 그 안의 외부 참조를 배포된 네이티브 Qt 전체의 SBOM이나 앱 실행 시 사용하는 패키지 목록으로 간주하지 않는다.
+- 웹 고지는 [웹 가이드](web.md)의 생성·추적·실제 번들 검사를 수행한다. 검사에 사용한 source map은 배포 전에 제거한다.
 - 새 라이선스, 누락 원문, hash 차이를 검사 완화로 숨기지 않는다. 라이선스 원문은 생성 요약문으로 대체하지 않는다.
-- 데스크톱 검사는 `git ls-files`로 배포 대상 Python 파일을 찾는다. 삭제한 파일이 인덱스에 남은 작업 트리에서는 고지를 비교하기 전에 검사가 중단될 수 있다. 최종 검사는 릴리스 대상 커밋의 깨끗한 체크아웃에서 수행한다.
+- 데스크톱 검사는 Git 추적 대상 중 현재 존재하는 Python 파일을 찾는다. 소스를 삭제하면 인벤토리를 다시 생성하고, 최종 검사는 릴리스 대상 커밋의 깨끗한 체크아웃에서 수행한다.
 - PySide6-Essentials만 사용하며 WebEngine·Pdf·Multimedia와 Chromium/FFmpeg를 포함하지 않는다. 출처 미확인 `PAL-relaxed.hex`, `PAL-relaxed_bright.hex`도 제외한다.
 - Windows 고지는 설치된 법률 원문과 공개 소스 안내로 연결되어야 한다. Windows에서 제외하는 내부 inventory·source 문서를 로컬 설치 경로로 안내하지 않는다.
 
@@ -110,9 +112,10 @@ MDLogger 소스는 해당 태그의 GitHub `Source code (zip/tar.gz)`로 제공�
 
 ### Windows
 
-PowerShell에서 실행한다. Inno Setup 6과 Windows 기본 .NET Framework compiler가 필요하다.
+PowerShell에서 실행한다. Windows 기본 .NET Framework compiler와 프로젝트가 검증한 Inno Setup 6.7.4가 필요하다. 아래 설치 스크립트가 정확한 컴파일러를 확인한다.
 
 ```powershell
+$env:UV_MANAGED_PYTHON = "true"
 uv sync --locked --group dev
 uv run python scripts/generate_build_config.py
 uv run python scripts/generate_desktop_licenses.py --check
@@ -142,6 +145,6 @@ flatpak run io.github.dusten45.MDLogger
 
 현재 웹의 멱등 생성과 전체 기록 조회에는 `0030_idempotent_game_creates.sql`, `0031_web_read_models.sql`이 필요하다. schema 1 / payload 2 계약과 기존 로컬 naive ISO `played_at` 의미를 유지한다.
 
-`0029_release_policy_v100.sql`은 최소 지원 버전을 변경하는 별도 정책이다. 적용 번호가 비었다는 이유로 실행하거나 실행하지 않은 migration을 적용된 것으로 표시하지 않는다. hosted 변경 전 `supabase migration list --linked`와 `supabase db push --linked --dry-run`으로 실제 대상과 정책 영향을 확인한다. 전체 migration 적용 명령을 무조건 운영 프로젝트에 실행하지 않는다.
+`0029_release_policy_v100.sql`은 최소 지원 버전을 변경하는 별도 정책이다. 적용 번호가 비었다는 이유로 실행하거나 실행하지 않은 migration을 적용된 것으로 표시하지 않는다. hosted 변경 전 [백엔드의 CLI 사전 확인 절차](backend.md#hosted-변경)로 검증한 대상의 이력과 정책 영향을 대조한다. 전체 migration 적용 명령을 무조건 운영 프로젝트에 실행하지 않는다.
 
 웹은 별도로 빌드·배포한다. `npm run test:i18n`은 [CI](../.github/workflows/ci.yml)에서 실행한다. [웹 배포 workflow](../.github/workflows/web-deploy.yml)는 production을 `main`에서만 허용하며, audit·배포 설정·라이선스 검사, 빌드·lint·번들 검증, source map 제거와 비밀값 검사를 거쳐 배포한다. 자세한 명령과 PWA의 온라인 사용 경계는 [웹 가이드](../docs/web.md)를 따른다.
