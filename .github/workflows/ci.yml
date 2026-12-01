@@ -73,6 +73,10 @@ jobs:
         name: Web build, lint and secret scan
         runs-on: ubuntu-latest
         timeout-minutes: 20
+        env:
+            VITE_SUPABASE_URL: https://example.supabase.co
+            VITE_SUPABASE_ANON_KEY: sb_publishable_test_not_a_secret_key_abcdefgh
+            VITE_BUILD_ID: ${{ github.sha }}
 
         defaults:
             run:
@@ -107,7 +111,7 @@ jobs:
                   fi
 
             - name: Build static assets
-              run: VITE_SUPABASE_URL=https://example.supabase.co VITE_SUPABASE_ANON_KEY=sb_publishable_test_not_a_secret_key_abcdefgh VITE_BUILD_ID=${{ github.sha }} npm run build
+              run: npm run build
 
             - name: Lint web source
               run: npm run lint
