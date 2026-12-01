@@ -64,11 +64,13 @@ REQUIRED_PLATFORM_TOOLS = {
 }
 REQUIRED_SOURCE_ARCHIVES = frozenset(
     {
-        "qt-everywhere-src-6.12.0.tar.xz",
-        "pyside-setup-everywhere-src-6.12.0.tar.xz",
+        "qt-everywhere-src-6.12.1.tar.xz",
+        "pyside-setup-everywhere-src-6.12.1.tar.xz",
         "cryptography-50.0.2.tar.gz",
         "openssl-4.0.3.tar.gz",
-        "numpy-2.5.4.tar.gz",
+        "numpy-2.5.5.tar.gz",
+        "OpenBLAS-1ad90fb122f1e5d06646c40d807c7d48f38f7d9b.tar.gz",
+        "openblas-libs-596ed7c42625e6a85b03cd1112b019d2e4c4b350.tar.gz",
     }
 )
 PACKAGING_INPUTS = (

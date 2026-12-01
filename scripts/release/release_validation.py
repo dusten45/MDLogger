@@ -5,13 +5,22 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
+import re
+import sys
 from pathlib import Path
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts import qt_wheel_sboms
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 WINDOWS_REQUIRED_FILES = (
     "MDLogger.exe",
     "LICENSE",
     "THIRD_PARTY_NOTICES.txt",
-    "licenses/desktop/qt-6.12.0/LICENSES/GPL-3.0-only.txt",
+    "licenses/desktop/qt-6.12.1/LICENSES/GPL-3.0-only.txt",
     "licenses/desktop/cryptography-50.0.2/licenses/LICENSE",
     "licenses/desktop/cryptography-50.0.2/licenses/LICENSE.APACHE",
     "licenses/desktop/cryptography-50.0.2/licenses/LICENSE.BSD",
@@ -29,6 +38,8 @@ WINDOWS_FORBIDDEN_FILES = (
     "_tkinter.pyd",
     "tcl86t.dll",
     "tk86t.dll",
+    "tcl90.dll",
+    "tcl9tk90.dll",
 )
 WINDOWS_FORBIDDEN_PATHS = (
     "licenses/inventory",
@@ -37,8 +48,8 @@ WINDOWS_FORBIDDEN_PATHS = (
     "licenses/desktop/icu-73.2",
     "licenses/desktop/jeepney-0.9.0",
     "licenses/desktop/secretstorage-3.5.0",
-    "licenses/desktop/qt-6.12.0/qtwebengine",
-    "licenses/desktop/qt-6.12.0/qtmultimedia",
+    "licenses/desktop/qt-6.12.1/qtwebengine",
+    "licenses/desktop/qt-6.12.1/qtmultimedia",
 )
 
 
@@ -107,6 +118,94 @@ def verify_windows_payload(root: Path) -> None:
             "Windows payload contains excluded pyqtgraph palettes or forbidden binaries: "
             + ", ".join(palettes)
         )
+
+    verify_windows_cpython_runtime(root)
+    verify_windows_qt_wheel_sboms(root)
+
+
+def verify_windows_cpython_runtime(root: Path) -> None:
+    """Check the actual payload against the policy-pinned manifest in the checkout."""
+
+    try:
+        version = (PROJECT_ROOT / ".python-version").read_text(encoding="ascii").strip()
+        match = re.fullmatch(r"3\.([0-9]+)\.[0-9]+", version)
+        if not match:
+            raise ReleaseValidationError(f"Expected an exact CPython 3 pin: {version}")
+        dll = f"python3{match[1]}.dll"
+        dll_path = Path("_internal", dll)
+        manifest_path = Path(f"licenses/desktop/cpython-{version}/VENDOR-MANIFEST.json")
+        canonical = (PROJECT_ROOT / manifest_path).read_bytes()
+        manifest_hash = hashlib.sha256(canonical).hexdigest()
+        policy = json.loads(
+            (PROJECT_ROOT / "scripts/desktop_license_policy.json").read_bytes()
+        )
+        pins = [
+            entry["sha256"]
+            for component in policy["components"]
+            if component["name"] == "CPython runtime and standard library"
+            for entry in component["license_files"]
+            if entry["path"] == manifest_path.as_posix()
+        ]
+        if pins != [manifest_hash]:
+            raise ReleaseValidationError(
+                f"Unpinned CPython vendor manifest: {manifest_path}"
+            )
+
+        manifest = json.loads(canonical)
+        binary = manifest["runtime_binary"]
+        if (
+            manifest["version"] != version
+            or not isinstance(binary, dict)
+            or binary.get("archive") != "install_only_stripped"
+            or binary.get("member") != f"python/{dll}"
+            or binary.get("path") != dll_path.as_posix()
+            or type(binary.get("size")) is not int
+            or binary["size"] <= 0
+            or not re.fullmatch(r"[a-f0-9]{64}", str(binary.get("sha256")))
+        ):
+            raise ReleaseValidationError(
+                f"Invalid CPython runtime pin in {manifest_path}"
+            )
+
+        # Never read a digest or choose a DLL path from the payload's own manifest.
+        for relative, size, digest in (
+            (manifest_path, len(canonical), manifest_hash),
+            (dll_path, binary["size"], binary["sha256"]),
+        ):
+            path = root / relative
+            if (
+                path.is_symlink()
+                or not path.is_file()
+                or not path.resolve().is_relative_to(root.resolve())
+            ):
+                raise ReleaseValidationError(
+                    f"Windows CPython file missing from payload: {path}"
+                )
+            if path.stat().st_size != size or sha256_file(path) != digest:
+                raise ReleaseValidationError(
+                    f"Windows CPython file differs from reviewed bytes: {path}"
+                )
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        raise ReleaseValidationError(
+            f"Cannot verify Windows CPython runtime: {error}"
+        ) from error
+
+
+def verify_windows_qt_wheel_sboms(root: Path) -> None:
+    # A frozen subset is not a wheel installation. Check the originals delivered
+    # to the user; the generator separately checks the build venv's dist-info.
+    try:
+        policy = json.loads(
+            (PROJECT_ROOT / "scripts/desktop_license_policy.json").read_bytes()
+        )
+        qt_wheel_sboms.validate_pins(policy, PROJECT_ROOT / "uv.lock")
+        qt_wheel_sboms.verify_copies(
+            policy, root / "licenses/desktop", platform="windows"
+        )
+    except (OSError, ValueError, qt_wheel_sboms.ComplianceError) as error:
+        raise ReleaseValidationError(
+            f"Windows Qt wheel SBOM validation failed: {error}"
+        ) from error
 
 
 def parse_args(arguments: list[str] | None = None) -> argparse.Namespace:

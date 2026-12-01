@@ -10,7 +10,7 @@ extra/missing wheel legal files, or hash drift.
 For installed Linux distributions, legal files are collected through
 `importlib.metadata.Distribution.files` from the wheels synchronized by the
 current `uv.lock`. Flatpak evidence targets Python 3.14, not the default
-Python 3.15.1 environment or Windows wheels. The manual policy records the
+Python 3.15.2 environment or Windows wheels. The manual policy records the
 exact Core Metadata license field or classifier reviewed; the selected license
 expression is a separate field, not automatic approval of package metadata.
 
@@ -27,45 +27,75 @@ from, or needed to supplement, the installed wheel evidence:
   <https://files.pythonhosted.org/packages/85/9f/01a1a99704853cb63f253eea009390c88e7131c67e66a0a02099a8c917cb/pywin32-ctypes-0.2.3.tar.gz>
   (`sha256:d162dc04946d704503b2edc4d55f3dba5c1d539ead017afa00142c38b9885755`)
 
-Qt/PySide6 6.12.0, cryptography 50.0.2, NumPy 2.5.4 and Windows CPython 3.15.1
+Qt/PySide6 6.12.1, cryptography 50.0.2, NumPy 2.5.5 and Windows CPython 3.15.2
 source/vendor URLs and verification hashes are recorded in
 [desktop-source-offer.md](desktop-source-offer.md).
 
 ## Current Qt evidence
 
-Only `PySide6-Essentials 6.12.0` and `shiboken6 6.12.0` are installed. The
-umbrella PySide6 package and Addons are absent; WebEngine, Pdf, Multimedia,
-Chromium and FFmpeg runtimes are not shipped. Shared PySide originals are under
-`licenses/desktop/qt-for-python-6.12.0/`. Windows commercial-license metadata
-is retained as evidence, not as the selected license; MDLogger selects
-`GPL-3.0-only` for Qt/PySide6.
+Only `PySide6-Essentials 6.12.1` and `shiboken6 6.12.1` are installed. Each
+Linux x86_64 and Windows amd64 wheel was checked against PyPI and `uv.lock`;
+its members were verified against `RECORD`. All four wheels declare
+`License-Expression: LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`. MDLogger
+selects `GPL-3.0-only` for the Qt code, not the commercial alternative. Only
+the two Windows wheels include `dist-info/licenses/LicenseRef-Qt-Commercial.txt`.
+`licenses/desktop/qt-for-python-6.12.1/` retains source license texts, COPYING
+files and the two shiboken attributions and notices for code adapted from Python
+3.7.0. These notices do not describe the application's installed interpreter.
 
-The verified `qt-everywhere-src-6.12.0.tar.xz` supplied 374 module-level
-`LICENSES` members with 69 distinct texts. Their source-member mappings and
-SHA256 values are in `licenses/desktop/qt-6.12.0/LICENSES-MANIFEST.json`.
-`QT-THIRD-PARTY-ATTRIBUTIONS.json` in that directory records 98 attributions
-and 61 referenced legal originals under `third-party-source-files/`.
-Its scope includes cross-platform records from the Essentials source modules,
-but excludes tests/examples and unused Addons, WebEngine, Pdf and Multimedia.
-It may over-disclose components absent from the publisher's actual build.
+The two platforms have different publisher build evidence: for each, six
+Essentials SBOM files describe the bindings and tools and three describe shiboken.
+All 18 SPDX tag/value, SPDX JSON and CycloneDX JSON originals have exact wheel
+member names, sizes of the enclosing wheels and SHA256 pins in the policy's
+`qt_for_python_wheel_sboms`. The SPDX documents reference separate native Qt
+module documents that are not in the wheels. They do not identify every
+third-party component in the shipped native Qt libraries or final application.
+
+The verified `qt-everywhere-src-6.12.1.tar.xz` supplied 373 `LICENSES/*.txt`
+members. Grouping by upstream filename and byte hash retains 69 files (68
+different byte sequences); the `GPL-2.0-only` and `GPL-2.0-or-later` names are
+preserved even though those texts are identical. Every member and digest is in
+`licenses/desktop/qt-6.12.1/LICENSES-MANIFEST.json`.
+
+`QT-THIRD-PARTY-ATTRIBUTIONS.json` in that directory was rebuilt from the
+verified archive's `qt_attribution.json` records, excluding tests and examples
+directories. Its 100 records reference 74 unmodified files. These include
+both libjpeg `LicenseFiles`, TIFF/WebP notices for the image-format plugins,
+WebP's authors and additional patent grant, and seven original attribution
+inputs with literal newlines or duplicate keys that a JSON rendering cannot
+reproduce byte-for-byte. Relative legal-file paths are resolved at the source
+record, including references shared by several records. This is a conservative
+cross-platform source superset, not a declaration that every item is linked.
 
 `licenses/inventory/qt-third-party-runtime-linux-flatpak.json` records the
 remaining Essentials ELF bindings, libraries, plugins and tools with exact
 wheel paths, sizes and hashes. ICU 73.2 is verified through `u_getVersion_73`;
 its full release license is retained under `licenses/desktop/icu-73.2/`.
-The Qt publisher's exact-build SBOM is unavailable. Neither source attributions
-nor binary inventories substitute for it; Windows requires separate inspection
-of its PyInstaller payload.
+The umbrella PySide6 package, Addons and the WebEngine, Pdf, Multimedia,
+Chromium and FFmpeg runtimes are excluded. Windows requires separate
+inspection of the final PyInstaller payload; neither the wheel SBOMs nor the
+source-derived index is that inventory.
 
 ## Windows runtime and build components
 
-Windows uses uv-managed python-build-standalone 20261021 CPython 3.15.1,
-not the python.org installer. `licenses/desktop/cpython-3.15.1/` retains the
-verified install-only archive's composite LICENSE, matching full-archive
-native-library originals and `PYTHON.json`, CPython's `Doc/license.rst`, and
-`VENDOR-MANIFEST.json`. These describe vendor build inputs, not an exact
-PyInstaller payload. Microsoft Distributable Code terms and native-library
-notices, including zstd introduced with Python 3.14, remain intact.
+For standard Windows x86_64, uv 0.13.10 selects python-build-standalone
+20261124 CPython 3.15.2, not the python.org installer. The stripped archive
+supplied `python/LICENSE.txt`, including the Microsoft Distributable Code terms.
+The matching full archive supplied its native notices and `python/PYTHON.json`,
+which reports `x86_64-pc-windows-msvc`, `pgo` and `Py_GIL_DISABLED=0`.
+`licenses/desktop/cpython-3.15.2/VENDOR-MANIFEST.json` records the source
+archive, member and SHA256 for each retained original.
+
+CPython's `Doc/license.rst` is retained beside the `Modules/expat/COPYING` it
+includes: the CPython copy credits the Expat maintainers through 2025, the
+vendor's separate notice through 2022. The documentation also preserves the
+Unicode License v3 for the Unicode data and the ISC notice for the profiling
+library's d3.js. The HACL* generated-code MIT notice comes from the exact
+revision in CPython's `Misc/sbom.spdx.json` and matches its vendored C header
+comment. The vendor's `_uuid` notice is retained because `PYTHON.json` names it;
+the Windows extension links the system RPC library, not a bundled libuuid DLL.
+These records describe inputs to the interpreter; the Windows PyInstaller TOC
+determines the application's payload.
 
 The policy also inventories distributed build components even though their
 packages are development dependencies:
@@ -75,8 +105,16 @@ packages are development dependencies:
 - pyinstaller-hooks-contrib 2026.9 runtime hooks: `Apache-2.0`, including
   `pyi_rth_pyqtgraph_multiprocess.py`.
 - Inno Setup 6 loader/uninstaller: `LicenseRef-Inno-Setup`.
-- Qt 6.12.0 Windows D3D12MemoryAllocator: `MIT`; Wintab:
+- Qt 6.12.1 Windows D3D12MemoryAllocator: `MIT`; Wintab:
   `LicenseRef-Lcs-Telegraphics`.
+- The two Windows Qt for Python wheels each carry six Microsoft Visual C++
+  runtime DLLs, all with PE file version `14.44.35211.0`. The filenames and
+  versions coincide, but each wheel has distinct bytes. See
+  `licenses/desktop/qt-for-python-6.12.1/WINDOWS-VC-RUNTIME-MANIFEST.json`
+  for the exact member paths, sizes and hashes. The policy also references the
+  Visual Studio 2022 REDIST list and the runtime EULA; neither proves that a
+  given wheel copy is an unmodified redistributable or that its distributor
+  meets the applicable license conditions.
 
 Their original texts remain in the corresponding versioned directories;
 the policy records every path and hash.
@@ -94,20 +132,22 @@ the policy records every path and hash.
 - `et_xmlfile 2.0.0`: the metadata says MIT, but `LICENCE.python` discloses
   Python standard-library-derived code. MIT and the Python Software Foundation
   license are both retained.
-- `NumPy 2.5.4`: all legal files reported by the Linux wheel plus the
-  Windows wheel's `LICENSE-windows.txt` are retained,
-  including libdivide, pythoncapi-compat, Highway, Dragon4, x86-simd-sort,
-  SVML, pocketfft, LAPACK, masked arrays, and random-generator components. The
-  actual Linux wheel also ships `numpy.libs/libscipy_openblas*.so`,
-  `libgfortran*.so`, and `libquadmath*.so`; its retained `LICENSE.txt` preserves
-  the OpenBLAS, LAPACK, GCC Runtime Library Exception/GPL-3.0-or-later, and
-  libquadmath LGPL-2.1-or-later notices. The locked Windows wheel ships
-  `numpy.libs/libscipy_openblas*.dll` with OpenBLAS, LAPACK, and statically
-  linked GCC `libgfortran` runtime code; its retained `LICENSE-windows.txt`
-  preserves those notices. Both Linux and Windows native runtime components are
-  listed in the policy rather than being hidden by NumPy's package-level
-  metadata expression. The exact OpenBLAS/GCC source revisions remain unknown;
-  generic upstream links are not verified corresponding-source snapshots.
+- `NumPy 2.5.5`: the Linux CPython 3.14 x86_64 wheel (SHA256
+  `c48960d420e90cf305cb1fde0d4e6082cc90512cda87a9acf0b6e04e91cf4abe`)
+  and Windows CPython 3.15 win_amd64 wheel (SHA256
+  `ae9cfe4e985139c5f2db69d4310de7348bd0abc02cfdc06991c4419065f6fdca`)
+  were downloaded and checked against PyPI and `uv.lock`. Each wheel declares
+  17 files in `METADATA` and includes three further legal files in the package
+  tree. All 20 per platform match their wheel `RECORD` digests. Under
+  `licenses/desktop/numpy-2.5.5/`, Linux originals follow the wheel paths with
+  the `.dist-info/` prefix removed; the Windows main notice is
+  `licenses/LICENSE-windows.txt`, and its other originals are under `windows/`.
+  The original line endings were preserved. Both main notices identify
+  OpenBLAS, LAPACK and **statically linked** `libgfortran`; the Linux wheel
+  no longer carries standalone `libgfortran` or `libquadmath` files. The
+  Windows wheel also carries a Microsoft C++ runtime DLL not described in the
+  wheel's NumPy license text. See the [source directions](desktop-source-offer.md#numpy-native-runtime-source)
+  for native build evidence and redistribution limitations.
 - `pyqtgraph 0.14.0`: the package MIT license, CC-BY-4.0 CET license,
   ColorCET/Peter Kovesi attribution, CC0 legal code, turbo Apache-2.0 marker and
   full Apache text are retained.

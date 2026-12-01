@@ -19,11 +19,11 @@ Linux Flatpak resolver closure: 17 third-party distributions (Python 3.14).
 Windows resolver closure: 16 third-party distributions (Python 3.15) plus the uv-managed CPython runtime, PyInstaller/hooks, NumPy native libraries, Qt Windows third-party code and Inno Setup; this is not an exact PyInstaller payload inventory.
 Qt/PySide6 selected license: GPL-3.0-only.
 Source instructions (upstream URLs, hashes and known limitations): https://github.com/dusten45/MDLogger/blob/main/licenses/sources/desktop-source-offer.md
-Qt license corpus: licenses/desktop/qt-6.12.0/LICENSES-MANIFEST.json (69 unique texts).
-Qt source attribution: 98 records and 61 legal files; conservative cross-platform Essentials superset, not an exact wheel-build SBOM.
-Only PySide6-Essentials and shiboken6 are installed. Addons, WebEngine, Pdf, Multimedia, Chromium and FFmpeg are absent; every Essentials ELF binary is inventoried.
-Binary evidence: licenses/inventory/qt-third-party-runtime-linux-flatpak.json.
-The PySide wheel publisher did not include an exact-build SBOM; no exact-build SBOM is claimed for PySide.
+Qt license corpus: licenses/desktop/qt-6.12.1/LICENSES-MANIFEST.json (69 license files).
+Qt source attribution: 100 records and 74 legal files; conservative cross-platform Essentials superset, not an exact wheel-build SBOM.
+Only PySide6-Essentials and shiboken6 are installed. Addons, WebEngine, Pdf, Multimedia, Chromium and FFmpeg are excluded.
+Repository inventory of retained Linux Essentials ELF files: licenses/inventory/qt-third-party-runtime-linux-flatpak.json.
+The PySide6-Essentials and shiboken6 wheels supply publisher SPDX and CycloneDX SBOMs for the bindings, tools and their build inputs. Each desktop package carries its platform's nine originals, under each distribution's linux/sboms or windows/sboms in the desktop license directory (/app/share/licenses/mdlogger/desktop in Flatpak, licenses/desktop on Windows). The referenced native Qt module SBOMs are not included. These are neither a complete exact-build native Qt library SBOM nor a list of components in the packaged application.
 Cryptography Linux Python 3.14 wheel SBOM evidence for OpenSSL and Rust build components: licenses/desktop/cryptography-50.0.2/sboms/; the Rust document is not an object-level linker map or Python 3.15/Windows evidence.
 Excluded unverified/unused assets: pyqtgraph/colors/maps/PAL-relaxed.hex, PAL-relaxed_bright.hex, and Windows opengl32sw.dll, qpdf.dll, Qt6Pdf.dll.
 
@@ -150,7 +150,7 @@ more-itertools 11.2.1
   Legal files: licenses/desktop/more-itertools-11.2.1/licenses/LICENSE
   Review note: No additional note.
 
-numpy 2.5.4
+numpy 2.5.5
   Platforms: linux, windows
   Dependency: direct
   Purpose: Numerical arrays used by pyqtgraph.
@@ -159,8 +159,8 @@ numpy 2.5.4
   Homepage: https://numpy.org/
   Source: https://github.com/numpy/numpy
   Local modifications: None
-  Legal files: licenses/desktop/numpy-2.5.4/licenses/LICENSE-windows.txt, licenses/desktop/numpy-2.5.4/licenses/LICENSE.txt, licenses/desktop/numpy-2.5.4/licenses/numpy/_core/include/numpy/libdivide/LICENSE.txt, licenses/desktop/numpy-2.5.4/licenses/numpy/_core/src/common/pythoncapi-compat/COPYING, licenses/desktop/numpy-2.5.4/licenses/numpy/_core/src/highway/LICENSE, licenses/desktop/numpy-2.5.4/licenses/numpy/_core/src/multiarray/dragon4_LICENSE.txt, licenses/desktop/numpy-2.5.4/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md, licenses/desktop/numpy-2.5.4/licenses/numpy/_core/src/umath/svml/LICENSE, licenses/desktop/numpy-2.5.4/licenses/numpy/fft/pocketfft/LICENSE.md, licenses/desktop/numpy-2.5.4/licenses/numpy/linalg/lapack_lite/LICENSE.txt, licenses/desktop/numpy-2.5.4/licenses/numpy/ma/LICENSE, licenses/desktop/numpy-2.5.4/licenses/numpy/random/LICENSE.md, licenses/desktop/numpy-2.5.4/licenses/numpy/random/src/distributions/LICENSE.md, licenses/desktop/numpy-2.5.4/licenses/numpy/random/src/mt19937/LICENSE.md, licenses/desktop/numpy-2.5.4/licenses/numpy/random/src/pcg64/LICENSE.md, licenses/desktop/numpy-2.5.4/licenses/numpy/random/src/philox/LICENSE.md, licenses/desktop/numpy-2.5.4/licenses/numpy/random/src/sfc64/LICENSE.md, licenses/desktop/numpy-2.5.4/licenses/numpy/random/src/splitmix64/LICENSE.md, licenses/desktop/numpy-2.5.4/numpy/_core/include/numpy/random/LICENSE.txt, licenses/desktop/numpy-2.5.4/numpy/ma/LICENSE, licenses/desktop/numpy-2.5.4/numpy/random/LICENSE.md
-  Review note: All legal files declared by the Linux wheel and the platform-specific Windows native-runtime notice are preserved.
+  Legal files: licenses/desktop/numpy-2.5.5/licenses/LICENSE-windows.txt, licenses/desktop/numpy-2.5.5/licenses/LICENSE.txt, licenses/desktop/numpy-2.5.5/licenses/numpy/_core/include/numpy/libdivide/LICENSE.txt, licenses/desktop/numpy-2.5.5/licenses/numpy/_core/src/common/pythoncapi-compat/COPYING, licenses/desktop/numpy-2.5.5/licenses/numpy/_core/src/highway/LICENSE, licenses/desktop/numpy-2.5.5/licenses/numpy/_core/src/multiarray/dragon4_LICENSE.txt, licenses/desktop/numpy-2.5.5/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md, licenses/desktop/numpy-2.5.5/licenses/numpy/_core/src/umath/svml/LICENSE, licenses/desktop/numpy-2.5.5/licenses/numpy/fft/pocketfft/LICENSE.md, licenses/desktop/numpy-2.5.5/licenses/numpy/linalg/lapack_lite/LICENSE.txt, licenses/desktop/numpy-2.5.5/licenses/numpy/ma/LICENSE, licenses/desktop/numpy-2.5.5/licenses/numpy/random/LICENSE.md, licenses/desktop/numpy-2.5.5/licenses/numpy/random/src/distributions/LICENSE.md, licenses/desktop/numpy-2.5.5/licenses/numpy/random/src/mt19937/LICENSE.md, licenses/desktop/numpy-2.5.5/licenses/numpy/random/src/pcg64/LICENSE.md, licenses/desktop/numpy-2.5.5/licenses/numpy/random/src/philox/LICENSE.md, licenses/desktop/numpy-2.5.5/licenses/numpy/random/src/sfc64/LICENSE.md, licenses/desktop/numpy-2.5.5/licenses/numpy/random/src/splitmix64/LICENSE.md, licenses/desktop/numpy-2.5.5/numpy/_core/include/numpy/random/LICENSE.txt, licenses/desktop/numpy-2.5.5/numpy/ma/LICENSE, licenses/desktop/numpy-2.5.5/numpy/random/LICENSE.md, licenses/desktop/numpy-2.5.5/windows/licenses/numpy/_core/include/numpy/libdivide/LICENSE.txt, licenses/desktop/numpy-2.5.5/windows/licenses/numpy/_core/src/common/pythoncapi-compat/COPYING, licenses/desktop/numpy-2.5.5/windows/licenses/numpy/_core/src/highway/LICENSE, licenses/desktop/numpy-2.5.5/windows/licenses/numpy/_core/src/multiarray/dragon4_LICENSE.txt, licenses/desktop/numpy-2.5.5/windows/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md, licenses/desktop/numpy-2.5.5/windows/licenses/numpy/_core/src/umath/svml/LICENSE, licenses/desktop/numpy-2.5.5/windows/licenses/numpy/fft/pocketfft/LICENSE.md, licenses/desktop/numpy-2.5.5/windows/licenses/numpy/linalg/lapack_lite/LICENSE.txt, licenses/desktop/numpy-2.5.5/windows/licenses/numpy/ma/LICENSE, licenses/desktop/numpy-2.5.5/windows/licenses/numpy/random/LICENSE.md, licenses/desktop/numpy-2.5.5/windows/licenses/numpy/random/src/distributions/LICENSE.md, licenses/desktop/numpy-2.5.5/windows/licenses/numpy/random/src/mt19937/LICENSE.md, licenses/desktop/numpy-2.5.5/windows/licenses/numpy/random/src/pcg64/LICENSE.md, licenses/desktop/numpy-2.5.5/windows/licenses/numpy/random/src/philox/LICENSE.md, licenses/desktop/numpy-2.5.5/windows/licenses/numpy/random/src/sfc64/LICENSE.md, licenses/desktop/numpy-2.5.5/windows/licenses/numpy/random/src/splitmix64/LICENSE.md, licenses/desktop/numpy-2.5.5/windows/numpy/_core/include/numpy/random/LICENSE.txt, licenses/desktop/numpy-2.5.5/windows/numpy/ma/LICENSE, licenses/desktop/numpy-2.5.5/windows/numpy/random/LICENSE.md
+  Review note: The locked Linux cp314 x86_64 and Windows cp315 amd64 wheels each supply 17 declared licenses and 3 additional package-tree originals. All 40 are retained byte-for-byte, including platform-specific native notices and Windows line endings. Native components are inventoried separately.
 
 openpyxl 3.1.5
   Platforms: linux, windows
@@ -198,7 +198,7 @@ pyqtgraph 0.14.0
   Legal files: licenses/desktop/pyqtgraph-0.14.0/Apache-2.0.txt, licenses/desktop/pyqtgraph-0.14.0/COLORCET-ATTRIBUTION.txt, licenses/desktop/pyqtgraph-0.14.0/colors/maps/CC-BY license - applies to CET color map data.txt, licenses/desktop/pyqtgraph-0.14.0/colors/maps/CC0 legal code - applies to virids, magma, plasma, inferno and cividis.txt, licenses/desktop/pyqtgraph-0.14.0/colors/maps/turbo.csv, licenses/desktop/pyqtgraph-0.14.0/licenses/LICENSE.txt
   Review note: MIT code, CC-BY-4.0 CET maps, CC0 maps, and Apache-2.0 turbo are preserved. PAL-relaxed files are excluded from both supported desktop distributions because their license and provenance could not be confirmed.
 
-PySide6-Essentials 6.12.0
+PySide6-Essentials 6.12.1
   Platforms: linux, windows
   Dependency: direct
   Purpose: Qt Core/Gui/Widgets/Svg and other essential Qt binaries.
@@ -207,8 +207,8 @@ PySide6-Essentials 6.12.0
   Homepage: https://pyside.org/
   Source: https://code.qt.io/cgit/pyside/pyside-setup.git/
   Local modifications: None
-  Legal files: licenses/desktop/pyside6-essentials-6.12.0/windows/licenses/LicenseRef-Qt-Commercial.txt, licenses/desktop/qt-for-python-6.12.0/LICENSES/Apache-2.0.txt, licenses/desktop/qt-for-python-6.12.0/LICENSES/BSD-3-Clause.txt, licenses/desktop/qt-for-python-6.12.0/LICENSES/GFDL-1.3-no-invariants-only.txt, licenses/desktop/qt-for-python-6.12.0/LICENSES/GPL-2.0-only.txt, licenses/desktop/qt-for-python-6.12.0/LICENSES/GPL-3.0-only.txt, licenses/desktop/qt-for-python-6.12.0/LICENSES/LGPL-3.0-only.txt, licenses/desktop/qt-for-python-6.12.0/LICENSES/LicenseRef-Qt-Commercial.txt, licenses/desktop/qt-for-python-6.12.0/LICENSES/Qt-GPL-exception-1.0.txt, licenses/desktop/qt-for-python-6.12.0/sources/pyside6/COPYING, licenses/desktop/qt-for-python-6.12.0/sources/pyside6/PySide6/licensecomment.txt, licenses/desktop/qt-for-python-6.12.0/sources/shiboken6/AUTHORS, licenses/desktop/qt-for-python-6.12.0/sources/shiboken6/COPYING, licenses/desktop/qt-for-python-6.12.0/sources/shiboken6/COPYING.libsample, licenses/desktop/qt-for-python-6.12.0/sources/shiboken6/COPYING.libshiboken
-  Review note: No additional note.
+  Legal files: licenses/desktop/pyside6-essentials-6.12.1/windows/licenses/LicenseRef-Qt-Commercial.txt, licenses/desktop/qt-for-python-6.12.1/LICENSES/Apache-2.0.txt, licenses/desktop/qt-for-python-6.12.1/LICENSES/BSD-3-Clause.txt, licenses/desktop/qt-for-python-6.12.1/LICENSES/GFDL-1.3-no-invariants-only.txt, licenses/desktop/qt-for-python-6.12.1/LICENSES/GPL-2.0-only.txt, licenses/desktop/qt-for-python-6.12.1/LICENSES/GPL-3.0-only.txt, licenses/desktop/qt-for-python-6.12.1/LICENSES/LGPL-3.0-only.txt, licenses/desktop/qt-for-python-6.12.1/LICENSES/LicenseRef-Qt-Commercial.txt, licenses/desktop/qt-for-python-6.12.1/LICENSES/Qt-GPL-exception-1.0.txt, licenses/desktop/qt-for-python-6.12.1/sources/pyside6/COPYING, licenses/desktop/qt-for-python-6.12.1/sources/pyside6/PySide6/licensecomment.txt, licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/AUTHORS, licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/COPYING, licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/COPYING.libsample, licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/COPYING.libshiboken
+  Review note: GPL-3.0-only is the selected alternative for Qt code. The publisher SBOMs also identify BSD-3-Clause package configuration and tools under GPL-3.0-only WITH Qt-GPL-exception-1.0; the corresponding source texts and platform-specific SBOM originals are retained.
 
 pywin32-ctypes 0.2.3
   Platforms: windows
@@ -234,7 +234,7 @@ SecretStorage 3.5.0
   Legal files: licenses/desktop/secretstorage-3.5.0/licenses/LICENSE
   Review note: No additional note.
 
-shiboken6 6.12.0
+shiboken6 6.12.1
   Platforms: linux, windows
   Dependency: indirect
   Purpose: Python/C++ binding runtime required by PySide6.
@@ -243,8 +243,8 @@ shiboken6 6.12.0
   Homepage: https://doc.qt.io/qtforpython/
   Source: https://code.qt.io/cgit/pyside/pyside-setup.git/
   Local modifications: None
-  Legal files: licenses/desktop/qt-for-python-6.12.0/LICENSES/Apache-2.0.txt, licenses/desktop/qt-for-python-6.12.0/LICENSES/BSD-3-Clause.txt, licenses/desktop/qt-for-python-6.12.0/LICENSES/GFDL-1.3-no-invariants-only.txt, licenses/desktop/qt-for-python-6.12.0/LICENSES/GPL-2.0-only.txt, licenses/desktop/qt-for-python-6.12.0/LICENSES/GPL-3.0-only.txt, licenses/desktop/qt-for-python-6.12.0/LICENSES/LGPL-3.0-only.txt, licenses/desktop/qt-for-python-6.12.0/LICENSES/LicenseRef-Qt-Commercial.txt, licenses/desktop/qt-for-python-6.12.0/LICENSES/Qt-GPL-exception-1.0.txt, licenses/desktop/qt-for-python-6.12.0/sources/pyside6/COPYING, licenses/desktop/qt-for-python-6.12.0/sources/pyside6/PySide6/licensecomment.txt, licenses/desktop/qt-for-python-6.12.0/sources/shiboken6/AUTHORS, licenses/desktop/qt-for-python-6.12.0/sources/shiboken6/COPYING, licenses/desktop/qt-for-python-6.12.0/sources/shiboken6/COPYING.libsample, licenses/desktop/qt-for-python-6.12.0/sources/shiboken6/COPYING.libshiboken, licenses/desktop/shiboken6-6.12.0/windows/licenses/LicenseRef-Qt-Commercial.txt
-  Review note: No additional note.
+  Legal files: licenses/desktop/qt-for-python-6.12.1/LICENSES/Apache-2.0.txt, licenses/desktop/qt-for-python-6.12.1/LICENSES/BSD-3-Clause.txt, licenses/desktop/qt-for-python-6.12.1/LICENSES/GFDL-1.3-no-invariants-only.txt, licenses/desktop/qt-for-python-6.12.1/LICENSES/GPL-2.0-only.txt, licenses/desktop/qt-for-python-6.12.1/LICENSES/GPL-3.0-only.txt, licenses/desktop/qt-for-python-6.12.1/LICENSES/LGPL-3.0-only.txt, licenses/desktop/qt-for-python-6.12.1/LICENSES/LicenseRef-Qt-Commercial.txt, licenses/desktop/qt-for-python-6.12.1/LICENSES/Qt-GPL-exception-1.0.txt, licenses/desktop/qt-for-python-6.12.1/sources/pyside6/COPYING, licenses/desktop/qt-for-python-6.12.1/sources/pyside6/PySide6/licensecomment.txt, licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/AUTHORS, licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/COPYING, licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/COPYING.libsample, licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/COPYING.libshiboken, licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/libshiboken/bufferprocs_py37.h, licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/libshiboken/qt_attribution.json, licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/shibokenmodule/files.dir/shibokensupport/signature/PSF-3.7.0.txt, licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/shibokenmodule/files.dir/shibokensupport/signature/qt_attribution.json, licenses/desktop/shiboken6-6.12.1/windows/licenses/LicenseRef-Qt-Commercial.txt
+  Review note: GPL-3.0-only is the selected alternative for Qt code. The source identifies parts of the buffer interface and signature support derived from Python 3.7.0. Both original attribution records and the PSF agreements they reference are retained, separately from the application interpreter. The publisher also identifies BSD-3-Clause package configuration.
 
 ADDITIONAL DISTRIBUTED COMPONENTS
 ---------------------------------
@@ -276,31 +276,22 @@ pyinstaller-hooks-contrib runtime hooks 2026.9
   Legal files: licenses/desktop/pyinstaller-hooks-contrib-2026.9/licenses/LICENSE
   Review note: Runtime hooks in _pyinstaller_hooks_contrib/rthooks/ are licensed under Apache-2.0 per upstream LICENSE.
 
-NumPy Linux OpenBLAS and LAPACK 2.5.4 wheel bundle
+NumPy Linux OpenBLAS and LAPACK 0.3.34.237.2 (scipy-openblas64)
   Platforms: linux
-  Purpose: Shared numerical library bundled in numpy.libs/libscipy_openblas64_-f48b354e.so.
+  Purpose: Shared numerical library bundled in numpy.libs/libscipy_openblas64_-4b78795a.so.
   License: BSD-3-Clause AND BSD-3-Clause-Open-MPI
   Copyright: Copyright (c) 2011-2014 The OpenBLAS Project; LAPACK contributors listed in NumPy LICENSE.txt
-  Source: https://github.com/OpenMathLib/OpenBLAS/
-  Legal files: licenses/desktop/numpy-2.5.4/licenses/LICENSE.txt
-  Review note: Known limitation: The exact OpenBLAS revision is not disclosed by the wheel; the retained NumPy LICENSE.txt identifies the bundled binary and notices.
+  Source: https://github.com/OpenMathLib/OpenBLAS/tree/1ad90fb122f1e5d06646c40d807c7d48f38f7d9b
+  Legal files: licenses/desktop/numpy-2.5.5/licenses/LICENSE.txt, licenses/desktop/numpy-2.5.5/scipy-openblas64-0.3.34.237.2/linux/LICENSE.txt
+  Review note: The wheel's numpy/__config__.py identifies the scipy-openblas version. The repaired ELF matches the vendor library's .text, .rodata, .data and GNU build ID, not its entire file hash. The vendor wheel's additional MacPython packaging notice is retained as build evidence.
 
-GNU libgfortran runtime from NumPy Linux wheel 5.0.0 (wheel file)
+GNU libgfortran runtime from NumPy Linux wheel 2.5.5 wheel bundle
   Platforms: linux
-  Purpose: Shared runtime library bundled as numpy.libs/libgfortran-83c28eba-468e71e5.so.5.0.0.
+  Purpose: GCC Fortran runtime statically linked in numpy.libs/libscipy_openblas64_-4b78795a.so, not a separate shared library.
   License: GPL-3.0-or-later WITH GCC-exception-3.1
   Copyright: Copyright (C) 2002-2017 Free Software Foundation, Inc.
   Source: https://gcc.gnu.org/git/?p=gcc.git;a=tree;f=libgfortran
-  Legal files: licenses/desktop/numpy-2.5.4/licenses/LICENSE.txt
-  Review note: Known limitation: The exact GCC revision is not disclosed by the wheel; the retained NumPy LICENSE.txt identifies the bundled runtime and notices.
-
-GNU libquadmath runtime from NumPy Linux wheel 0.0.0 (wheel file)
-  Platforms: linux
-  Purpose: Shared runtime library bundled as numpy.libs/libquadmath-2284e583-a9307bba.so.0.0.0.
-  License: LGPL-2.1-or-later
-  Copyright: Copyright (C) 2010-2019 Free Software Foundation, Inc.
-  Source: https://gcc.gnu.org/git/?p=gcc.git;a=tree;f=libquadmath
-  Legal files: licenses/desktop/numpy-2.5.4/licenses/LICENSE.txt
+  Legal files: licenses/desktop/numpy-2.5.5/licenses/LICENSE.txt
   Review note: Known limitation: The exact GCC revision is not disclosed by the wheel; the retained NumPy LICENSE.txt identifies the bundled runtime and notices.
 
 OpenSSL embedded in cryptography wheels 4.0.3
@@ -312,57 +303,75 @@ OpenSSL embedded in cryptography wheels 4.0.3
   Legal files: licenses/desktop/cryptography-50.0.2/licenses/LICENSE.APACHE
   Review note: Exact source URL, SHA256 and build flags are validated from the Linux wheel SBOM. This is not Windows build-provenance evidence; the Windows release gate checks the loaded OpenSSL version separately.
 
-NumPy Windows OpenBLAS and LAPACK 2.5.4 wheel bundle
+NumPy Windows OpenBLAS and LAPACK 0.3.34.237.2 (scipy-openblas64)
   Platforms: windows
-  Purpose: Shared numerical library bundled in numpy.libs/libscipy_openblas64_*.dll in the locked Windows wheel.
+  Purpose: Shared numerical library bundled in numpy.libs/libscipy_openblas64_-4e39871015dc1470c682dc512497ee22.dll.
   License: BSD-3-Clause AND BSD-3-Clause-Open-MPI
   Copyright: Copyright (c) 2011-2014 The OpenBLAS Project; LAPACK contributors listed in NumPy LICENSE-windows.txt
-  Source: https://github.com/OpenMathLib/OpenBLAS/
-  Legal files: licenses/desktop/numpy-2.5.4/licenses/LICENSE-windows.txt
-  Review note: Known limitation: The exact OpenBLAS revision is not disclosed by the Windows wheel; the retained NumPy LICENSE-windows.txt identifies the bundled binary and notices.
+  Source: https://github.com/OpenMathLib/OpenBLAS/tree/1ad90fb122f1e5d06646c40d807c7d48f38f7d9b
+  Legal files: licenses/desktop/numpy-2.5.5/licenses/LICENSE-windows.txt, licenses/desktop/numpy-2.5.5/scipy-openblas64-0.3.34.237.2/windows/LICENSE.txt
+  Review note: The wheel's numpy/__config__.py identifies the scipy-openblas build version. The DLL is byte-identical to the matching PyPI scipy-openblas64 Windows wheel library (SHA256 4e39871015dc1470c682dc512497ee22cc0dd189fc35aac1d6767605843f2a7a).
 
-GNU libgfortran runtime from NumPy Windows wheel 2.5.4 wheel bundle
+GNU libgfortran runtime from NumPy Windows wheel 2.5.5 wheel bundle
   Platforms: windows
   Purpose: GCC runtime library statically linked into numpy.libs/libscipy_openblas64_*.dll in the locked Windows wheel.
   License: GPL-3.0-or-later WITH GCC-exception-3.1
-  Copyright: Copyright (C) 2009 Free Software Foundation, Inc.
+  Copyright: Copyright (C) 2002-2017 Free Software Foundation, Inc.
   Source: https://gcc.gnu.org/git/?p=gcc.git;a=tree;f=libgfortran
-  Legal files: licenses/desktop/numpy-2.5.4/licenses/LICENSE-windows.txt
+  Legal files: licenses/desktop/numpy-2.5.5/licenses/LICENSE-windows.txt
   Review note: Known limitation: The exact GCC revision is not disclosed by the Windows wheel; the retained NumPy LICENSE-windows.txt identifies the statically linked runtime and GCC Runtime Library Exception 3.1 notices.
 
-CPython runtime and standard library 3.15.1 (python-build-standalone 20261021)
+Microsoft Visual C++ runtime from NumPy Windows wheel 14.40.33810.0
   Platforms: windows
-  Purpose: uv-managed Windows CPython 3.15.1 interpreter, standard library, Microsoft Visual C++ Distributable Code and bundled native libraries, including zstd added in Python 3.14. The matching vendor PYTHON.json describes build inputs; the Windows PyInstaller TOC remains the final payload authority.
-  License: PSF-2.0 AND 0BSD AND Apache-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND Zlib AND bzip2-1.0.6 AND blessing AND CC0-1.0 AND LicenseRef-Microsoft-Distributable-Code
-  Copyright: Python Software Foundation, Microsoft Corporation, and third-party authors identified in the retained vendor and CPython license originals.
-  Source: https://github.com/python/cpython
-  Legal files: licenses/desktop/cpython-3.15.1/Doc-license.rst, licenses/desktop/cpython-3.15.1/LICENSE.txt, licenses/desktop/cpython-3.15.1/licenses/LICENSE.bzip2.txt, licenses/desktop/cpython-3.15.1/licenses/LICENSE.cpython.txt, licenses/desktop/cpython-3.15.1/licenses/LICENSE.expat.txt, licenses/desktop/cpython-3.15.1/licenses/LICENSE.libffi.txt, licenses/desktop/cpython-3.15.1/licenses/LICENSE.liblzma.txt, licenses/desktop/cpython-3.15.1/licenses/LICENSE.mpdecimal.txt, licenses/desktop/cpython-3.15.1/licenses/LICENSE.openssl-3.txt, licenses/desktop/cpython-3.15.1/licenses/LICENSE.sqlite.txt, licenses/desktop/cpython-3.15.1/licenses/LICENSE.zlib-ng.txt, licenses/desktop/cpython-3.15.1/licenses/LICENSE.zlib.txt, licenses/desktop/cpython-3.15.1/licenses/LICENSE.zstd.txt, licenses/desktop/cpython-3.15.1/PYTHON.json, licenses/desktop/cpython-3.15.1/VENDOR-MANIFEST.json
-  Review note: Originals extracted from verified python-build-standalone 20261021 Windows install-only and matching pgo-full archives, plus CPython v3.15.1 Doc/license.rst. These are not python.org installer SPDX evidence. tkinter is excluded from the app bundle; unrelated vendor license files and pip build-tool notices are not represented as runtime components.
+  Purpose: C++ standard library in numpy.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll (575056 bytes, SHA256 a4c2229bdc2a2a630acdc095b4d86008e5c3e3bc7773174354f3da4f5beb9cde).
+  License: LicenseRef-Microsoft-Distributable-Code
+  Copyright: Copyright Microsoft Corporation. All rights reserved.
+  Source: https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution#visual-c-runtime-files
+  Legal files: licenses/desktop/numpy-2.5.5/windows/microsoft/Visual-C-Runtime-2015-2022-License.docx, licenses/desktop/numpy-2.5.5/windows/microsoft/VS-2022-REDIST.md
+  Review note: The renamed wheel DLL is byte-identical to msvcp140.dll_amd64 from Microsoft's matching x64 redistributable. The runtime EULA permits installation and use, not redistribution. The Visual Studio REDIST list requires a licensed user, covered unmodified binaries and the applicable edition's terms; those publisher originals are supplemental, not wheel notices or proof of the distributor's entitlement. Check the final Windows payload and rights before release.
 
-Qt Windows D3D12 Memory Allocator 6.12.0
+CPython runtime and standard library 3.15.2 (python-build-standalone 20261124)
+  Platforms: windows
+  Purpose: Windows x86_64 CPython interpreter and standard library selected by uv 0.13.10, including Microsoft Visual C++ Distributable Code and bundled native libraries. The PyInstaller TOC determines which runtime files ship with the app.
+  License: PSF-2.0 AND 0BSD AND Apache-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND ISC AND Unicode-3.0 AND Zlib AND bzip2-1.0.6 AND blessing AND CC0-1.0 AND LicenseRef-Microsoft-Distributable-Code
+  Copyright: Python Software Foundation, Microsoft Corporation, and third-party authors identified in the retained vendor and CPython license originals.
+  Source: https://github.com/python/cpython/tree/v3.15.2
+  Legal files: licenses/desktop/cpython-3.15.2/Doc/license.rst, licenses/desktop/cpython-3.15.2/LICENSE.txt, licenses/desktop/cpython-3.15.2/licenses/LICENSE.bzip2.txt, licenses/desktop/cpython-3.15.2/licenses/LICENSE.cpython.txt, licenses/desktop/cpython-3.15.2/licenses/LICENSE.expat.txt, licenses/desktop/cpython-3.15.2/licenses/LICENSE.hacl-star.txt, licenses/desktop/cpython-3.15.2/licenses/LICENSE.libffi.txt, licenses/desktop/cpython-3.15.2/licenses/LICENSE.liblzma.txt, licenses/desktop/cpython-3.15.2/licenses/LICENSE.libuuid.txt, licenses/desktop/cpython-3.15.2/licenses/LICENSE.mpdecimal.txt, licenses/desktop/cpython-3.15.2/licenses/LICENSE.openssl-3.txt, licenses/desktop/cpython-3.15.2/licenses/LICENSE.sqlite.txt, licenses/desktop/cpython-3.15.2/licenses/LICENSE.zlib-ng.txt, licenses/desktop/cpython-3.15.2/licenses/LICENSE.zlib.txt, licenses/desktop/cpython-3.15.2/licenses/LICENSE.zstd.txt, licenses/desktop/cpython-3.15.2/Modules/expat/COPYING, licenses/desktop/cpython-3.15.2/PYTHON.json, licenses/desktop/cpython-3.15.2/VENDOR-MANIFEST.json
+  Review note: VENDOR-MANIFEST.json maps originals to the verified stripped install, matching PGO build and sources. CPython's notices include the Unicode Character Database and d3.js in the profiling library. The vendor PYTHON.json describes build inputs, not the final payload or a python.org installer. tkinter is excluded; pip is not inventoried as an application component.
+
+Qt Windows D3D12 Memory Allocator 6.12.1
   Platforms: windows
   Purpose: Direct3D 12 memory allocation library bundled in QtGui on Windows.
   License: MIT
   Copyright: Copyright (c) 2019-2026 Advanced Micro Devices, Inc. All rights reserved.
   Source: https://github.com/GPUOpen-LibrariesAndSDKs/D3D12MemoryAllocator
-  Legal files: licenses/desktop/qt-6.12.0/windows-3rdparty/D3D12MemoryAllocator/LICENSE.txt
-  Review note: Windows-specific Qt 6.12.0 qtbase third-party component; opengl32sw.dll (Mesa/LLVM) and qpdf.dll/Qt6Pdf.dll are explicitly excluded in MDLogger.spec.
+  Legal files: licenses/desktop/qt-6.12.1/windows-3rdparty/D3D12MemoryAllocator/LICENSE.txt
+  Review note: Windows-specific Qt 6.12.1 qtbase third-party component; opengl32sw.dll (Mesa/LLVM) and qpdf.dll/Qt6Pdf.dll are explicitly excluded in MDLogger.spec.
 
-Qt Windows Wintab API 6.12.0
+Qt Windows Wintab API 6.12.1
   Platforms: windows
   Purpose: Wintab tablet interface headers used by the Qt Windows QPA plugin.
   License: LicenseRef-Lcs-Telegraphics
   Copyright: Copyright (c) 1991-1998 by LCS/Telegraphics.
-  Source: https://download.qt.io/official_releases/qt/6.12/6.12.0/single/qt-everywhere-src-6.12.0.tar.xz
-  Legal files: licenses/desktop/qt-6.12.0/LICENSES/LicenseRef-Lcs-Telegraphics.txt
-  Review note: Windows-specific Qt 6.12.0 qtbase third-party component.
+  Source: https://download.qt.io/official_releases/qt/6.12/6.12.1/single/qt-everywhere-src-6.12.1.tar.xz
+  Legal files: licenses/desktop/qt-6.12.1/LICENSES/LicenseRef-Lcs-Telegraphics.txt
+  Review note: Windows-specific Qt 6.12.1 qtbase third-party component.
 
-Inno Setup runtime loader and uninstaller 6
+Microsoft Visual C++ runtime from Qt for Python Windows wheels 14.44.35211.0 (PE file version)
   Platforms: windows
-  Purpose: Installer stub and uninstaller (unins000.exe) embedded in MDLogger-Setup.exe by Inno Setup 6.
+  Purpose: The Windows PySide6-Essentials and shiboken6 wheels each include six Microsoft C++ runtime DLLs. The per-wheel member paths, sizes and digests are recorded separately; identical basenames do not have identical bytes.
+  License: LicenseRef-Microsoft-Distributable-Code
+  Copyright: Microsoft Corporation. All rights reserved.
+  Source: https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution
+  Legal files: licenses/desktop/numpy-2.5.5/windows/microsoft/Visual-C-Runtime-2015-2022-License.docx, licenses/desktop/numpy-2.5.5/windows/microsoft/VS-2022-REDIST.md, licenses/desktop/qt-for-python-6.12.1/WINDOWS-VC-RUNTIME-MANIFEST.json
+  Review note: The upstream Visual Studio 2022 REDIST list is subject to the applicable edition license, licensed-user eligibility and distribution of covered files unmodified. The runtime EULA does not independently grant redistribution rights. Check which copies the final Windows payload takes, their provenance and the applicable permission before release. Inclusion in a wheel is not an entitlement finding.
+
+Inno Setup runtime loader and uninstaller 6.7.4
+  Platforms: windows
+  Purpose: Installer stub and uninstaller (unins000.exe) embedded in the MDLogger Windows installer.
   License: LicenseRef-Inno-Setup
   Copyright: Copyright (C) 1997-2026 Jordan Russell. All rights reserved. Portions Copyright (C) 2000-2026 Martijn Laan. All rights reserved.
-  Source: https://github.com/jrsoftware/issrc
+  Source: https://github.com/jrsoftware/issrc/tree/is-6_7_4
   Legal files: licenses/desktop/innosetup-6/LICENSE.txt
-  Review note: Reviewed permissive BSD-style Inno Setup license covering the setup loader and uninstaller.
+  Review note: The retained license.txt matches both the publisher's 6.7.4 installer and its is-6_7_4 source tag byte-for-byte. The license requires retaining existing copyright notices and website addresses in binary redistributions.
 ===== END GENERATED DESKTOP THIRD-PARTY NOTICES =====

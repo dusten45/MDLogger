@@ -1,16 +1,16 @@
 {
   "archives": [
     {
-      "filename": "qt-everywhere-src-6.12.0.tar.xz",
-      "sha256": "98ff4f44bac6ec3e1e62ee2a4316ae0e3d15badb015d753cc0268a20db52f165",
-      "size_bytes": 443394020,
-      "url": "https://download.qt.io/official_releases/qt/6.12/6.12.0/single/qt-everywhere-src-6.12.0.tar.xz"
+      "filename": "qt-everywhere-src-6.12.1.tar.xz",
+      "sha256": "cedb7a6dd4aec5d1c9d03df46028a523c9a274869528a6f3041667f47d14966f",
+      "size_bytes": 444372928,
+      "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/single/qt-everywhere-src-6.12.1.tar.xz"
     },
     {
-      "filename": "pyside-setup-everywhere-src-6.12.0.tar.xz",
-      "sha256": "099c1a597cf33c1b000e11cf68a0b82d216fb802bf81726efc720394f10c7751",
-      "size_bytes": 18211772,
-      "url": "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.0-src/pyside-setup-everywhere-src-6.12.0.tar.xz"
+      "filename": "pyside-setup-everywhere-src-6.12.1.tar.xz",
+      "sha256": "0aa1cc6fccad1a3d326c01a793597d2c7cc9c81a9da2c2dd37e5d0bab04f2300",
+      "size_bytes": 18260624,
+      "url": "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.1-src/pyside-setup-everywhere-src-6.12.1.tar.xz"
     },
     {
       "filename": "cryptography-50.0.2.tar.gz",
@@ -25,10 +25,22 @@
       "url": "https://github.com/openssl/openssl/releases/download/openssl-4.0.3/openssl-4.0.3.tar.gz"
     },
     {
-      "filename": "numpy-2.5.4.tar.gz",
-      "sha256": "9a94cf751c9ad8ebaa835bcd3d40dacf8534ad086b88c38029b65123c7999d2a",
-      "size_bytes": 20866315,
-      "url": "https://files.pythonhosted.org/packages/95/b0/c7453d0b6e2073c3264468b106ee1563750cecc910965e67357e3698c83e/numpy-2.5.4.tar.gz"
+      "filename": "numpy-2.5.5.tar.gz",
+      "sha256": "5cddc243c75114ba845f01b1f87aca1572dbf7b6c2d88636ed3e1d2bccd7f1bf",
+      "size_bytes": 20873892,
+      "url": "https://files.pythonhosted.org/packages/4e/3a/8770c288c47f0b5c2a786d3c20e79f66fd245f2d42cd232d7cd5e00e83e5/numpy-2.5.5.tar.gz"
+    },
+    {
+      "filename": "OpenBLAS-1ad90fb122f1e5d06646c40d807c7d48f38f7d9b.tar.gz",
+      "sha256": "416fb9c60c551ae2dc36124e092948274931acf6af49e9d64e9fdf558d51be93",
+      "size_bytes": 25578277,
+      "url": "https://github.com/OpenMathLib/OpenBLAS/archive/1ad90fb122f1e5d06646c40d807c7d48f38f7d9b.tar.gz"
+    },
+    {
+      "filename": "openblas-libs-596ed7c42625e6a85b03cd1112b019d2e4c4b350.tar.gz",
+      "sha256": "2b5c5ce203fa20a6f70931a87c112e721b8563f960847362cbe066cb4dcee94f",
+      "size_bytes": 406948,
+      "url": "https://github.com/MacPython/openblas-libs/archive/596ed7c42625e6a85b03cd1112b019d2e4c4b350.tar.gz"
     }
   ],
   "delivery": {

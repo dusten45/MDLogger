@@ -1,0 +1,145 @@
+{
+  "build": "20261124",
+  "build_source": {
+    "commit": "48d61fcd7d85d7013b95576f62f779008c316a63",
+    "sha256": "ca344c08ea7717d1b81fc915f4545098e0c60483137dbc47ce3c3588389e53dc",
+    "size": 418075,
+    "url": "https://github.com/astral-sh/python-build-standalone/archive/48d61fcd7d85d7013b95576f62f779008c316a63.tar.gz"
+  },
+  "cpython_source": {
+    "sha256": "8b5536d280142ecf6cdfe15d12a21ba1c65e300bbf7b28a8d0cdb849575797de",
+    "size": 27960396,
+    "url": "https://www.python.org/ftp/python/3.15.2/Python-3.15.2.tar.xz"
+  },
+  "full_archive": {
+    "sha256": "853c4d96e7af51762b7f060d3fc5431faef56597bc9c462123ce5c236b811ced",
+    "size": 53338101,
+    "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261124/cpython-3.15.2%2B20261124-x86_64-pc-windows-msvc-pgo-full.tar.zst"
+  },
+  "hacl_source": {
+    "sha256": "61e48893f37cb2280d106cefacf6fb5afe84edf625fec39572d0ee94e1018f26",
+    "size": 13091579,
+    "url": "https://github.com/hacl-star/hacl-star/archive/8ba599b2f6c9701b3dc961db895b0856a2210f76.zip"
+  },
+  "license_files": [
+    {
+      "archive": "cpython_source",
+      "member": "Python-3.15.2/Doc/license.rst",
+      "path": "licenses/desktop/cpython-3.15.2/Doc/license.rst",
+      "sha256": "0d4c04850f7320219853c3c9d20cf9d2c6916524030e147f220f2b96b5ae8aeb"
+    },
+    {
+      "archive": "install_only_stripped",
+      "member": "python/LICENSE.txt",
+      "path": "licenses/desktop/cpython-3.15.2/LICENSE.txt",
+      "sha256": "e745807dbaab26bb1050dc9d12e655ca8d946c38d6cb59a593c2d9557830250c"
+    },
+    {
+      "archive": "full_archive",
+      "member": "python/licenses/LICENSE.bzip2.txt",
+      "path": "licenses/desktop/cpython-3.15.2/licenses/LICENSE.bzip2.txt",
+      "sha256": "bd5628cc76fb0ebf9c657d1dd4d1a240a1a7b216c31663e7bbf1131c0b70a910"
+    },
+    {
+      "archive": "full_archive",
+      "member": "python/licenses/LICENSE.cpython.txt",
+      "path": "licenses/desktop/cpython-3.15.2/licenses/LICENSE.cpython.txt",
+      "sha256": "8fe98bf9822926d854f56ffd8d97877d8b942617aa44eb7ea77fd99e22f2537e"
+    },
+    {
+      "archive": "full_archive",
+      "member": "python/licenses/LICENSE.expat.txt",
+      "path": "licenses/desktop/cpython-3.15.2/licenses/LICENSE.expat.txt",
+      "sha256": "8a9cfe4b5924f4b25881aa0c9f5e4561c5f31065d0c4a13cdcdbcf917edf39aa"
+    },
+    {
+      "archive": "hacl_source",
+      "member": "hacl-star-8ba599b2f6c9701b3dc961db895b0856a2210f76/dist/LICENSE.txt",
+      "path": "licenses/desktop/cpython-3.15.2/licenses/LICENSE.hacl-star.txt",
+      "sha256": "998ce04fb8ad9dedb0bc1b44938f8c3dcf1089780fa105ce1c8c30fb5554d78c"
+    },
+    {
+      "archive": "full_archive",
+      "member": "python/licenses/LICENSE.libffi.txt",
+      "path": "licenses/desktop/cpython-3.15.2/licenses/LICENSE.libffi.txt",
+      "sha256": "9afb8970cd29fc1031fa647278e4bef613399e2e3468a1e3a397f4d158c6101c"
+    },
+    {
+      "archive": "full_archive",
+      "member": "python/licenses/LICENSE.liblzma.txt",
+      "path": "licenses/desktop/cpython-3.15.2/licenses/LICENSE.liblzma.txt",
+      "sha256": "d87d218dd908b3243ec4cbc72af400e5b7437513ea9d9229291d0812b8464fec"
+    },
+    {
+      "archive": "full_archive",
+      "member": "python/licenses/LICENSE.libuuid.txt",
+      "path": "licenses/desktop/cpython-3.15.2/licenses/LICENSE.libuuid.txt",
+      "sha256": "cbccaa3efe07a9a602751375085be572d4410a250b996716fbe8c5255c7ec6f2"
+    },
+    {
+      "archive": "full_archive",
+      "member": "python/licenses/LICENSE.mpdecimal.txt",
+      "path": "licenses/desktop/cpython-3.15.2/licenses/LICENSE.mpdecimal.txt",
+      "sha256": "f094277cd46e1f6e4d87916cc4b51e22f613d45eb81f48231c3cb7caf8fc8a6a"
+    },
+    {
+      "archive": "full_archive",
+      "member": "python/licenses/LICENSE.openssl-3.txt",
+      "path": "licenses/desktop/cpython-3.15.2/licenses/LICENSE.openssl-3.txt",
+      "sha256": "ed72ce2b51ee58f117e5a021e2e04af158857f40269fbc03491f0b2a99dbcc96"
+    },
+    {
+      "archive": "full_archive",
+      "member": "python/licenses/LICENSE.sqlite.txt",
+      "path": "licenses/desktop/cpython-3.15.2/licenses/LICENSE.sqlite.txt",
+      "sha256": "d8eb9aba7ef6b5ed06cb3ec19a7242316af2e5933c638eb67fb781c13884e01d"
+    },
+    {
+      "archive": "full_archive",
+      "member": "python/licenses/LICENSE.zlib-ng.txt",
+      "path": "licenses/desktop/cpython-3.15.2/licenses/LICENSE.zlib-ng.txt",
+      "sha256": "608fa5505ed17a5353e71ce74abec88569c3dc69515ff9a6f286f53bce4393cd"
+    },
+    {
+      "archive": "full_archive",
+      "member": "python/licenses/LICENSE.zlib.txt",
+      "path": "licenses/desktop/cpython-3.15.2/licenses/LICENSE.zlib.txt",
+      "sha256": "439c75ab12b340c5362b9d4b08ff05ec3a4d0eb7667a6fff49a9b16d8795c78e"
+    },
+    {
+      "archive": "full_archive",
+      "member": "python/licenses/LICENSE.zstd.txt",
+      "path": "licenses/desktop/cpython-3.15.2/licenses/LICENSE.zstd.txt",
+      "sha256": "d3baadc2e1dd7a7e0b483633e6b39743c16a16f28d696baff507fcd451f3d4ad"
+    },
+    {
+      "archive": "cpython_source",
+      "member": "Python-3.15.2/Modules/expat/COPYING",
+      "path": "licenses/desktop/cpython-3.15.2/Modules/expat/COPYING",
+      "sha256": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87"
+    },
+    {
+      "archive": "full_archive",
+      "member": "python/PYTHON.json",
+      "path": "licenses/desktop/cpython-3.15.2/PYTHON.json",
+      "sha256": "dd3cd642b61f2226ede4fe86e908ba93e3a9f0f4cca6642688f2118533af8e35"
+    }
+  ],
+  "runtime_binary": {
+    "archive": "install_only_stripped",
+    "member": "python/python315.dll",
+    "path": "_internal/python315.dll",
+    "sha256": "5fb5572eb1574954ebf480e4dca7a30edb392ab9b3220e5f26ec669f55ef0671",
+    "size": 7283200
+  },
+  "sha256": "547cdbb844edc425b235513fdf0267f64e8e59c8f484527bb7ef92d3aad91dd9",
+  "size": 24832982,
+  "url": "https://releases.astral.sh/github/python-build-standalone/releases/download/20261124/cpython-3.15.2%2B20261124-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+  "uv": {
+    "catalog_url": "https://raw.githubusercontent.com/astral-sh/uv/e3e7c1eacb980339352a5ad69affcd3b6c206c92/crates/uv-python-managed/download-metadata.json",
+    "key": "cpython-3.15.2-windows-x86_64-none",
+    "version": "0.13.10"
+  },
+  "vendor": "astral-sh/python-build-standalone",
+  "version": "3.15.2"
+}

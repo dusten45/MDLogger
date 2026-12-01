@@ -37,16 +37,17 @@ Edge Function은 **4개**이며 [`config.toml`](config.toml)에 모두 JWT 검�
 
 ## 로컬 개발
 
-Supabase CLI와 로컬 컨테이너 런타임이 필요하다. **폐기 가능한 로컬 개발 DB**만
-대상으로 루트에서 실행한다. `db reset`은 로컬 데이터도 지운다.
+아래 명령은 [Supabase CLI 3.4.0](https://github.com/supabase/cli/releases/tag/v3.4.0) 기준이다.
+`supabase --version`으로 확인한 뒤 로컬 컨테이너 런타임과 **폐기 가능한 로컬 개발 DB**에서만 실행한다.
+3.x의 `db reset`은 기본 대상인 로컬 DB의 데이터도 지운다.
 
 ```sh
 supabase start
-supabase db reset --local
+supabase db reset
 supabase functions serve
 ```
 
-`--linked`나 원격 `--db-url`을 로컬 검사에 추가하지 않는다. 함수 환경 파일도
+로컬 검사에는 `--remote`나 구버전의 `--linked`, `--db-url`을 추가하지 않는다. 함수 환경 파일도
 로컬 URL·키만 사용한다. 함수 실행에는 외부 Gist 조회가 있을 수 있으므로
 로컬 DB 사용과 완전한 네트워크 격리는 별개다. 테스트·기능 확인을 위해
 hosted 사용자 데이터를 조회하거나 소스 앱을 운영 서버에 자동 연결하지 않는다.
@@ -58,8 +59,9 @@ hosted 사용자 데이터를 조회하거나 소스 앱을 운영 서버에 자
 다음은 **적용하지 않는 사전 확인**이다.
 
 ```sh
-supabase migration list --linked
-supabase db push --linked --dry-run
+: "${VERIFIED_PROJECT_REF:?set the verified project ref first}"
+supabase migration list --remote="$VERIFIED_PROJECT_REF"
+supabase db push --remote="$VERIFIED_PROJECT_REF" --dry-run --skip-vault
 ```
 
 **`0029_release_policy_v100.sql`의 의도적인 적용 공백을 자동으로 메우지 않는다.**
@@ -69,7 +71,7 @@ supabase db push --linked --dry-run
 전체 `db push`, `--include-all`, 이력 repair로 우회하지 않는다.
 
 함수 배포도 별도 변경이다. 승인된 함수와 확인한 프로젝트만
-`supabase functions deploy <function-name> --project-ref <verified-project-ref>`로
+`supabase functions deploy <function-name> --remote=<verified-project-ref>`로
 지정한다. 이미 적용된 SQL은 수정하지 않고 새 migration으로 forward-fix한다.
 DB 복원과 릴리스 정책 상향은 일반 기능 배포에 묶지 않는다.
 [릴리스 문서](../docs/release.md)를 운영 기준으로 사용한다.

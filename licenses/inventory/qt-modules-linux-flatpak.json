@@ -34,9 +34,9 @@
   ],
   "distributions": [
     {
-      "installed_file_count": 2454,
+      "installed_file_count": 2455,
       "name": "PySide6_Essentials",
-      "version": "6.12.0"
+      "version": "6.12.1"
     }
   ],
   "excluded_files": [
@@ -152,6 +152,7 @@
     "libQt6Designer.so.6",
     "libQt6DesignerComponents.so.6",
     "libQt6EglFSDeviceIntegration.so.6",
+    "libQt6EglFsKmsGbmSupport.so.6",
     "libQt6EglFsKmsSupport.so.6",
     "libQt6Gui.so.6",
     "libQt6Help.so.6",
@@ -229,6 +230,6 @@
   ],
   "resource_file_count": 0,
   "schema_version": 1,
-  "scope": "Files installed by the complete locked PySide6-Essentials wheel; this is broader than modules imported by MDLogger. Addons, WebEngine, Pdf and Multimedia are not installed.",
+  "scope": "Selected module, library and plugin lists and counts under PySide6/ from the locked Essentials wheel, after the listed Flatpak exclusions. This is broader than the modules imported by MDLogger.",
   "translation_file_count": 200
 }
