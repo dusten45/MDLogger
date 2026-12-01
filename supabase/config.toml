@@ -4,6 +4,11 @@
 
 project_id = "mdlogger"
 
+# 로컬 관리자 기록 조회 앱에서 인증 앱 등록과 코드 검증을 사용한다.
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
 [functions.guest-ingest]
 # 게스트 클라이언트는 publishable(anon) key를 Bearer로 보낸다.
 # 사용자 로그인 JWT는 요구하지 않는다(로드맵 8.3).

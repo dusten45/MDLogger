@@ -17,6 +17,7 @@ dependencies = [
 [project.scripts]
 mdlogger = "mdlogger.app:main"
 mdlogger-admin = "mdlogger.admin_app:main"
+mdlogger-records-admin = "mdlogger.admin_records_app:main"
 
 [dependency-groups]
 dev = [

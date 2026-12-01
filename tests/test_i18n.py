@@ -43,7 +43,8 @@ from mdlogger.updater import UpdateError, UpdateErrorKind
 class LocalizationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.app = QApplication([])
+        app = QApplication.instance()
+        cls.app = app if isinstance(app, QApplication) else QApplication([])
 
     def tearDown(self) -> None:
         # 앱보다 창을 먼저 정리하고, 그동안 파이썬 래퍼를 유지한다.

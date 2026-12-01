@@ -64,10 +64,10 @@ jobs:
                   sudo apt-get update
                   sudo apt-get install --yes libegl1 fonts-noto-cjk
 
-            - name: Desktop localization regressions
+            - name: Desktop regressions
               env:
                   QT_QPA_PLATFORM: offscreen
-              run: uv run python -m unittest discover -s tests -p test_i18n.py
+              run: uv run python -m unittest discover -s tests
 
     web:
         name: Web build, lint and secret scan
