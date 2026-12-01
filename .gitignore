@@ -70,6 +70,15 @@ supabase/functions/**/.env.local
 /.env
 /.env.local
 
+# Local-only administration tools and their dedicated tests and migrations.
+/src/mdlogger/admin_*.py
+/src/mdlogger/ui/admin_*.py
+/scripts/manage_game_modes.py
+/tests/test_admin_*.py
+/local-admin/
+/supabase/migrations/*_admin_records*.sql
+/supabase/tests/database/*_admin_records*.sql
+
 # ---- AI agents & assistants (1인 개발 로컬 전용 설정 및 지침) ----
 AGENTS.md
 AGENTS.*.md

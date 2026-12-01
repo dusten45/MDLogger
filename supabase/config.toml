@@ -4,7 +4,6 @@
 
 project_id = "mdlogger"
 
-# 로컬 관리자 기록 조회 앱에서 인증 앱 등록과 코드 검증을 사용한다.
 [auth.mfa.totp]
 enroll_enabled = true
 verify_enabled = true

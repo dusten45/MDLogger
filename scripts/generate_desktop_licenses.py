@@ -14,6 +14,7 @@ import ctypes
 import hashlib
 import importlib.metadata
 import json
+import os
 import re
 import subprocess
 import sys
@@ -985,7 +986,12 @@ def render_flatpak_qt_inventory(*, project_root: Path = PROJECT_ROOT) -> str:
 
     source_imports: set[str] = set()
     import_pattern = re.compile(r"PySide6\.(Qt[A-Za-z0-9_]+)")
-    for source_path in sorted((project_root / "src").rglob("*.py")):
+    # Ignored local admin tools are not part of the shipped desktop sources.
+    tracked_sources = subprocess.check_output(
+        ["git", "ls-files", "-z", "--", "src/*.py"], cwd=project_root
+    )
+    for relative in os.fsdecode(tracked_sources).split("\0")[:-1]:
+        source_path = project_root / relative
         source_imports.update(
             import_pattern.findall(source_path.read_text(encoding="utf-8"))
         )
