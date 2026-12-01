@@ -14,7 +14,7 @@
 //   철회가 아니므로 withdrawn_at을 설정하지 않는다, 로드맵 9.3).
 // - 요청한 사용자와 대상 사용자가 일치해야만 삭제를 수행한다.
 
-import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.118.0";
+import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 
 const MAX_BODY_BYTES = 4 * 1024;
 

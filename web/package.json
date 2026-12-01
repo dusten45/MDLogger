@@ -6,7 +6,7 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
-        "build": "tsc -b && vite build --sourcemap",
+        "build": "node node_modules/typescript-compiler/bin/tsc -b && vite build --sourcemap",
         "lint": "eslint .",
         "test:i18n": "node --test scripts/check-i18n.test.mjs",
         "generate:icons": "node scripts/generate-pwa-icons.mjs",
@@ -21,33 +21,31 @@
         "deploy": "npm audit && npm run check:deploy-env && npm run check:licenses && npm run check:license-artifacts && npm run build && npm run check:license-bundle && npm run strip:source-maps && npm run check:secrets && wrangler deploy"
     },
     "dependencies": {
-        "@supabase/supabase-js": "^2.118.0",
+        "@supabase/supabase-js": "^2.120.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
-        "react-router-dom": "^7.18.4"
+        "react-router-dom": "^7.18.7"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
-        "@types/node": "^26.6.5",
-        "@types/react": "^19.3.0",
+        "@types/node": "^26.6.11",
+        "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
-        "@vitejs/plugin-react": "^6.1.2",
-        "eslint": "^10.13.0",
+        "@vitejs/plugin-react": "^6.3.0",
+        "eslint": "^10.16.0",
         "eslint-plugin-react-hooks": "^7.1.1",
-        "eslint-plugin-react-refresh": "^0.5.7",
-        "globals": "^17.13.0",
-        "sharp": "^0.35.5",
-        "typescript": "~6.0.3",
-        "typescript-eslint": "^8.72.0",
-        "vite": "^8.3.5",
+        "eslint-plugin-react-refresh": "^0.5.8",
+        "globals": "^17.15.0",
+        "sharp": "^0.35.6",
+        "typescript": "npm:@typescript/typescript6@6.0.2",
+        "typescript-compiler": "npm:typescript@~7.0.2",
+        "typescript-eslint": "^8.74.0",
+        "vite": "^8.4.0",
         "vite-plugin-pwa": "^2.0.0",
-        "wrangler": "^4.152.0"
+        "wrangler": "^4.170.0"
     },
     "overrides": {
         "minimatch@>=7.0.0 <11.0.1": "11.0.9",
-        "miniflare@5.20261019.2-beta": {
-            "undici": "7.30.1"
-        },
         "workbox-build@7.4.1": {
             "glob": "15.0.0"
         }
