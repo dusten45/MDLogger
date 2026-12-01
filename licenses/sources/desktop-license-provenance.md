@@ -50,6 +50,9 @@ member names, sizes of the enclosing wheels and SHA256 pins in the policy's
 `qt_for_python_wheel_sboms`. The SPDX documents reference separate native Qt
 module documents that are not in the wheels. They do not identify every
 third-party component in the shipped native Qt libraries or final application.
+One module was traced further: the Linux Qt Declarative SDK's SPDX matches
+the wheel's external checksum, and its library and paired module sources were
+compared against the wheel and source offer. See the [Qt Declarative comparison](desktop-source-offer.md#qt-declarative-on-linux).
 
 The verified `qt-everywhere-src-6.12.1.tar.xz` supplied 373 `LICENSES/*.txt`
 members. Grouping by upstream filename and byte hash retains 69 files (68

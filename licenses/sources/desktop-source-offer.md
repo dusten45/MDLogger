@@ -71,6 +71,22 @@ records are pinned in `scripts/desktop_license_policy.json`. The bindings' SPDX
 specifies external native Qt module documents that the wheels do not include;
 neither those references nor the source index is a complete native Qt SBOM.
 
+### Qt Declarative on Linux
+
+The x86_64 wheel's external SPDX checksum matches
+`sbom/qtdeclarative-6.12.1.spdx` in Qt's [matching SDK package](https://download.qt.io/online/qtsdkrepository/linux_x64/desktop/qt6_6121/qt6_6121/qt.qt6.6121.linux_gcc_64/6.12.1-0-202611180427qtdeclarative-Linux-RHEL_9_6-GCC-Linux-RHEL_9_6-X86_64.7z)
+(archive SHA256 `f1099a9debf5c610ea4d59504dda85b62536febc62e68f47e47cb65c870f08d5`).
+The SDK and wheel copies of `libQt6Qml.so.6` have the same SHA256:
+`3b449c1eefd3a82e745c5c122b847f86182ef2d2e4202ee37227f6b43fda646f`.
+The SDK SPDX identifies build revision `c0200bd58c47fbd757481c35349302f49a8a09fc`.
+Every one of the 56,412 regular files in the [paired SDK source archive](https://download.qt.io/online/qtsdkrepository/all_os/qt/qt6_6121_unix_line_endings_src/qt.qt6.6121.src/6.12.1-0-202611180426qtdeclarative-everywhere-src-6.12.1.tar.xz)
+(SHA256 `ab5ba4e72463af4ee2fdd5974f363c23011589c44481f2328bc44d2105d0aba6`)
+is byte-identical to its counterpart in the aggregate archive offered above.
+Of 24,011 file checksums in the SDK's accompanying source SPDX, 23,997 match
+the export. The only exceptions are the generated `.tag` and 13 Git control
+files (`.gitignore` and `.gitattributes`) omitted from the source exports.
+This comparison covers this Linux module, not the entire wheel or Windows.
+
 The Linux Essentials wheel also bundles **ICU 73.2**, verified directly using
 `u_getVersion_73`, rather than a version inferred from Qt's source configuration.
 Its exact release license, including dictionary and time-zone notices, is
