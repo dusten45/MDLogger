@@ -98,7 +98,8 @@ def scan_bytes(data: bytes) -> list[str]:
         if jwt_role(token) == "service_role":
             issues.append("role='service_role' JWT(service-role key) 발견")
     # URL authority부의 user:pass 자격 증명(웹 주소 형태의 토큰 회피용).
-    for match in re.findall(r"https?://[^\s\"']+", text):
+    # Native binaries can store unrelated NUL-terminated strings next to a URL.
+    for match in re.findall(r"https?://[^\x00\s\"']+", text, re.IGNORECASE):
         rest = match.split("://", 1)[1].split("/", 1)[0]
         if "@" in rest:
             issues.append("URL에 임베드된 자격 증명 발견")

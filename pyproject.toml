@@ -6,9 +6,9 @@ readme = "README.md"
 license = { text = "GPL-3.0-or-later" }
 requires-python = ">=3.14,<3.16"
 dependencies = [
-    "PySide6-Essentials>=6.12.0,<7",
+    "PySide6-Essentials>=6.12.1,<7",
     "pyqtgraph>=0.14.0,<1",
-    "numpy>=2.5.4,<3",  # NumPy 1→2 ABI 경계를 넘지 않는다(하드닝 N-6)
+    "numpy>=2.5.5,<3",  # NumPy 1→2 ABI 경계를 넘지 않는다(하드닝 N-6)
     "openpyxl>=3.1.5,<4",
     "keyring>=25.7.0,<27",
     "cryptography>=50.0.2",
@@ -20,13 +20,13 @@ mdlogger = "mdlogger.app:main"
 [dependency-groups]
 dev = [
     "pyinstaller==6.22.3",  # keyring 번들링은 내장 hook-keyring.py에 의존(N-6)
-    "ruff>=0.17.2",
+    "ruff>=0.17.6",
     "setuptools>=84.2.1",
-    "ty>=0.0.91",
+    "ty>=0.0.115",
 ]
 
 [build-system]
-requires = ["hatchling>=1.32.4,<2"]
+requires = ["hatchling>=1.33.0,<2"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]

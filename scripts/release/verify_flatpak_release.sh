@@ -81,6 +81,10 @@ uv run python -m mdlogger.checksum "$BUNDLE"
 # that user repository validates the generated bundle rather than the builder tree.
 flatpak install --user --noninteractive --assumeyes "$BUNDLE"
 INSTALLED=1
+installed_root="$(flatpak info --user --show-location "$APP_ID")"
+uv run python scripts/verify_flatpak_license_payload.py \
+  --app-root "$installed_root/files" \
+  --payload-phase final_image
 flatpak run --user --command=sh "$APP_ID" -c '
   test -x /app/bin/mdlogger && \
   test -f /app/share/licenses/mdlogger/LICENSE && \

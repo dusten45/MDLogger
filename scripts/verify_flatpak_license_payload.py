@@ -7,21 +7,23 @@ import argparse
 import hashlib
 import json
 import re
+import sys
 from collections.abc import Mapping, Sequence
 from email.parser import BytesParser
 from email.policy import compat32
 from pathlib import Path
 from typing import Any
 
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts import qt_wheel_sboms
+from scripts.qt_wheel_sboms import ComplianceError
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 POLICY_PATH = PROJECT_ROOT / "scripts" / "desktop_license_policy.json"
 SITE_PACKAGES = "venv/lib/python3.14/site-packages"
 NORMALIZE_PATTERN = re.compile(r"[-_.]+")
 INVENTORY_DIRECTORY = "share/licenses/mdlogger/inventory"
-
-
-class ComplianceError(RuntimeError):
-    """Raised when a Flatpak final image differs from its reviewed policy."""
 
 
 def normalize_name(value: str) -> str:
@@ -289,8 +291,12 @@ def verify_qt_runtime_inventory(
         app_root, "qt-third-party-runtime-linux-flatpak.json"
     )
     runtime = policy["qt_runtime_attributions"]
-    if inventory.get("exact_build_sbom_available") is not False:
-        raise ComplianceError("Flatpak Qt runtime exact-build SBOM status drift")
+    if (
+        runtime.get("exact_build_sbom_available") is not False
+        or inventory.get("exact_build_sbom_available") is not False
+        or inventory.get("exact_build_sbom_scope") != qt_wheel_sboms.NATIVE_SBOM_SCOPE
+    ):
+        raise ComplianceError("Flatpak native Qt library exact-build SBOM status drift")
 
     distribution = inventory.get("distribution", {})
     if (
@@ -385,6 +391,21 @@ def verify_cryptography_wheel_evidence(app_root: Path, policy: dict[str, Any]) -
             raise ComplianceError(
                 f"Flatpak copied cryptography SBOM hash drift: {record['path']}"
             )
+
+
+def verify_qt_wheel_sboms(app_root: Path, policy: dict[str, Any]) -> None:
+    """Verify the Linux inventory, installed wheel members and shipped originals."""
+
+    qt_wheel_sboms.validate_pins(policy, PROJECT_ROOT / "uv.lock")
+    expected = qt_wheel_sboms.platform_evidence(policy, "linux")
+    inventory = load_deployed_inventory(app_root, "desktop-linux.json")
+    if inventory.get(qt_wheel_sboms.KEY) != expected:
+        raise ComplianceError("Flatpak Qt for Python wheel SBOM inventory drift")
+    qt_wheel_sboms.verify_copies(
+        policy, app_root / "share/licenses/mdlogger/desktop", platform="linux"
+    )
+    for wheel in expected["wheels"]:
+        qt_wheel_sboms.verify_installed(wheel, app_root / SITE_PACKAGES)
 
 
 def verify_native_payload(
@@ -504,6 +525,7 @@ def verify(
     verify_qt_module_inventory(app_root)
     verify_qt_runtime_inventory(app_root, policy, payload_phase=payload_phase)
     verify_qt_attributions(app_root, policy)
+    verify_qt_wheel_sboms(app_root, policy)
     verify_cryptography_wheel_evidence(app_root, policy)
 
 

@@ -4,7 +4,7 @@
     // (Wrangler v3+ Workers Builds는 WRANGLER_CI_OVERRIDE_NAME으로 자동 보정하지만,
     //  일관성을 위해 동일하게 유지한다.)
     "name": "mdlogger-web",
-    // Cloudflare Workers 런타임 호환 날짜. 최신 날짜로 설정한다.
+    // Cloudflare Workers 호환 날짜는 Wrangler 버전과 별개이며, 런타임 변경을 검증한 뒤 올린다.
     "compatibility_date": "2026-08-19",
     "assets": {
         // Vite 빌드 산출물 디렉터리.

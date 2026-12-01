@@ -20,14 +20,14 @@ const WEB_ROOT = path.resolve(SCRIPT_DIR, "..");
 export const REVIEWED_PACKAGES = Object.freeze([
     reviewed(
         "@supabase/auth-js",
-        "2.118.0",
+        "2.120.0",
         "MIT",
         "main-sourcemap",
         "LICENSE",
     ),
     reviewed(
         "@supabase/functions-js",
-        "2.118.0",
+        "2.120.0",
         "MIT",
         "main-sourcemap",
         "LICENSE",
@@ -41,28 +41,28 @@ export const REVIEWED_PACKAGES = Object.freeze([
     ),
     reviewed(
         "@supabase/postgrest-js",
-        "2.118.0",
+        "2.120.0",
         "MIT",
         "main-sourcemap",
         "LICENSE",
     ),
     reviewed(
         "@supabase/realtime-js",
-        "2.118.0",
+        "2.120.0",
         "MIT",
         "main-sourcemap",
         "LICENSE",
     ),
     reviewed(
         "@supabase/storage-js",
-        "2.118.0",
+        "2.120.0",
         "MIT",
         "main-sourcemap",
         "LICENSE",
     ),
     reviewed(
         "@supabase/supabase-js",
-        "2.118.0",
+        "2.120.0",
         "MIT",
         "main-sourcemap",
         "LICENSE",
@@ -70,17 +70,17 @@ export const REVIEWED_PACKAGES = Object.freeze([
     reviewed("iceberg-js", "0.8.1", "MIT", "main-sourcemap", "LICENSE"),
     reviewed("react", "19.3.1", "MIT", "main-sourcemap", "LICENSE"),
     reviewed("react-dom", "19.3.1", "MIT", "main-sourcemap", "LICENSE"),
-    reviewed("react-router", "7.18.4", "MIT", "main-sourcemap", "LICENSE.md"),
+    reviewed("react-router", "7.18.7", "MIT", "main-sourcemap", "LICENSE.md"),
     reviewed(
         "react-router-dom",
-        "7.18.4",
+        "7.18.7",
         "MIT",
         "tree-shaken-facade",
         "LICENSE.md",
     ),
     reviewed(
         "rolldown",
-        "1.2.15",
+        "1.3.4",
         "MIT",
         "rolldown-generated-helper",
         "LICENSE",
@@ -130,15 +130,25 @@ export const REVIEWED_PACKAGES = Object.freeze([
         "pwa-window-sourcemap",
         "LICENSE",
     ),
-    reviewed("vite", "8.3.5", "MIT", "vite-generated-helper", "LICENSE.md"),
+    reviewed("vite", "8.4.0", "MIT", "vite-generated-helper", "LICENSE.md"),
 ]);
 
-const VITE_BUNDLED_DEPENDENCY_LICENSE_EXPRESSIONS = Object.freeze([
-    "BSD-2-Clause",
-    "CC0-1.0",
-    "ISC",
-    "MIT",
-]);
+// These are composite notices, not just the MIT licenses of the packages.
+// Pin the upstream bytes so regenerating artifacts cannot silently bless new terms.
+const BUNDLED_NOTICES = Object.freeze({
+    vite: {
+        file: "LICENSE.md",
+        source: "https://github.com/vitejs/vite/blob/841132ea38d02036bf436375357779af51a68ce5/packages/vite/LICENSE.md",
+        sha256: "2766dec1874ab68acb200d6dd68c846482250d7fa245710eced29f6348c51d44",
+        licenses: ["BSD-2-Clause", "CC0-1.0", "ISC", "MIT"],
+    },
+    rolldown: {
+        file: "THIRD-PARTY-LICENSE",
+        source: "https://github.com/rolldown/rolldown/blob/7b6091df36258c6c908243ec15549872275e4413/THIRD-PARTY-LICENSE",
+        sha256: "06ca95d152cebd84d9b67ca6db331a35918fc6a4958f7fb4c6f235a86f74f8e0",
+        licenses: ["0BSD", "Apache-2.0", "BSD-3-Clause", "MIT"],
+    },
+});
 
 const EXPECTED_BUILD_INPUTS = Object.freeze([
     {
@@ -148,12 +158,12 @@ const EXPECTED_BUILD_INPUTS = Object.freeze([
     },
     {
         name: "sharp",
-        version: "0.35.5",
+        version: "0.35.6",
         reason: "Development-only PWA icon generator, including its optional @img/sharp-* and libvips binaries; absent from production sourcemaps.",
     },
     {
         name: "@img/sharp-wasm32",
-        version: "0.35.5",
+        version: "0.35.6",
         reason: "Optional development-only Sharp backend used for icon generation; absent from production sourcemaps.",
     },
     {
@@ -345,6 +355,14 @@ function collectPackage(root, lockfile, policy) {
             sha256: createHash("sha256").update(content).digest("hex"),
         };
     });
+    const notice = BUNDLED_NOTICES[policy.name];
+    if (notice) {
+        assert.equal(
+            files.find((file) => file.name === notice.file)?.sha256,
+            notice.sha256,
+            `${policy.name}/${notice.file}: bundled notice differs from reviewed upstream bytes`,
+        );
+    }
 
     return {
         name: policy.name,
@@ -427,9 +445,9 @@ function renderNotices(packages, excludedBuildInputs) {
         "",
         `Runtime package count: ${packages.length}`,
         "Reviewed top-level runtime package license expressions: 0BSD, MIT",
-        "Vite's retained bundled-dependency notice additionally contains: BSD-2-Clause, CC0-1.0, ISC, MIT.",
-        "The full bundled-dependency notice is copied at /licenses/vite/LICENSE.md.",
-        "Rolldown's generated CommonJS helpers retain upstream MIT notices at /licenses/rolldown/THIRD-PARTY-LICENSE.",
+        ...Object.entries(BUNDLED_NOTICES).map(([name, notice]) =>
+            `The complete ${name} bundled-dependency notice (${notice.licenses.join(", ")}) is retained at /licenses/${name}/${notice.file}.`
+        ),
         "",
         "Build-time evidence (not runtime packages):",
         ...excludedBuildInputs.map(
@@ -468,8 +486,10 @@ function inventoryForJson(packages, excludedBuildInputs) {
         },
         reviewPolicy: {
             allowedTopLevelPackageLicenseExpressions: ["0BSD", "MIT"],
-            retainedBundledDependencyLicenseExpressions:
-                VITE_BUNDLED_DEPENDENCY_LICENSE_EXPRESSIONS,
+            retainedBundledDependencyLicenseExpressions: [...new Set(
+                Object.values(BUNDLED_NOTICES).flatMap((notice) => notice.licenses),
+            )].sort(),
+            retainedBundledNotices: BUNDLED_NOTICES,
             exactPackageVersionReview: true,
             rejectMissingLicense: true,
             rejectUnknownLicense: true,

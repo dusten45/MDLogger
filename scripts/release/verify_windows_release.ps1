@@ -131,6 +131,9 @@ if ((Split-Path -Leaf $Installer) -cne $expectedInstaller) {
     throw "Unexpected installer filename: $Installer"
 }
 
+# Observe the compiler used by the build; never provision a replacement to create the record.
+$innoVersion = & (Join-Path $PSScriptRoot '../ensure_inno_setup.ps1') -VerifyOnly
+
 & uv run python scripts/release/release_validation.py windows-payload --root $Onedir
 if ($LASTEXITCODE -ne 0) {
     throw "Windows onedir payload validation failed"
@@ -228,8 +231,6 @@ if ($LASTEXITCODE -ne 0) {
     throw "Installer checksum generation failed"
 }
 
-$innoCompiler = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
-$innoVersion = (Get-Item -LiteralPath $innoCompiler).VersionInfo.ProductVersion
 $pythonVersion = (& uv run python --version).Trim()
 $uvVersion = (& uv --version).Trim()
 $pyInstallerVersion = (& uv run pyinstaller --version).Trim()

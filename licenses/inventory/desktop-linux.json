@@ -5,37 +5,19 @@
       "copyright": "Copyright (C) 2002-2017 Free Software Foundation, Inc.",
       "license_files": [
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/LICENSE.txt",
-          "sha256": "4860083caa0de2ac3292ca98bd074bd8f45d8b32624e37b1e70a240bff61e488"
+          "path": "licenses/desktop/numpy-2.5.5/licenses/LICENSE.txt",
+          "sha256": "8c3433f4b8b93e30a2b54a376ef8d0576a3e1e8d14b14eb288da0a75e0c99627"
         }
       ],
       "name": "GNU libgfortran runtime from NumPy Linux wheel",
       "platforms": [
         "linux"
       ],
-      "purpose": "Shared runtime library bundled as numpy.libs/libgfortran-83c28eba-468e71e5.so.5.0.0.",
+      "purpose": "GCC Fortran runtime statically linked in numpy.libs/libscipy_openblas64_-4b78795a.so, not a separate shared library.",
       "review_notes": "Known limitation: The exact GCC revision is not disclosed by the wheel; the retained NumPy LICENSE.txt identifies the bundled runtime and notices.",
       "selected_license_expression": "GPL-3.0-or-later WITH GCC-exception-3.1",
       "source_repository": "https://gcc.gnu.org/git/?p=gcc.git;a=tree;f=libgfortran",
-      "version": "5.0.0 (wheel file)"
-    },
-    {
-      "copyright": "Copyright (C) 2010-2019 Free Software Foundation, Inc.",
-      "license_files": [
-        {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/LICENSE.txt",
-          "sha256": "4860083caa0de2ac3292ca98bd074bd8f45d8b32624e37b1e70a240bff61e488"
-        }
-      ],
-      "name": "GNU libquadmath runtime from NumPy Linux wheel",
-      "platforms": [
-        "linux"
-      ],
-      "purpose": "Shared runtime library bundled as numpy.libs/libquadmath-2284e583-a9307bba.so.0.0.0.",
-      "review_notes": "Known limitation: The exact GCC revision is not disclosed by the wheel; the retained NumPy LICENSE.txt identifies the bundled runtime and notices.",
-      "selected_license_expression": "LGPL-2.1-or-later",
-      "source_repository": "https://gcc.gnu.org/git/?p=gcc.git;a=tree;f=libquadmath",
-      "version": "0.0.0 (wheel file)"
+      "version": "2.5.5 wheel bundle"
     },
     {
       "copyright": "Copyright 1991-2023 Unicode, Inc.; International Business Machines Corporation and dictionary/data authors named in the retained ICU license.",
@@ -59,19 +41,23 @@
       "copyright": "Copyright (c) 2011-2014 The OpenBLAS Project; LAPACK contributors listed in NumPy LICENSE.txt",
       "license_files": [
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/LICENSE.txt",
-          "sha256": "4860083caa0de2ac3292ca98bd074bd8f45d8b32624e37b1e70a240bff61e488"
+          "path": "licenses/desktop/numpy-2.5.5/licenses/LICENSE.txt",
+          "sha256": "8c3433f4b8b93e30a2b54a376ef8d0576a3e1e8d14b14eb288da0a75e0c99627"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/scipy-openblas64-0.3.34.237.2/linux/LICENSE.txt",
+          "sha256": "ae4ffec9674aa3bb78512489f8fb89a7ebe5dfc0e138e22e8603cb0f82ce3254"
         }
       ],
       "name": "NumPy Linux OpenBLAS and LAPACK",
       "platforms": [
         "linux"
       ],
-      "purpose": "Shared numerical library bundled in numpy.libs/libscipy_openblas64_-f48b354e.so.",
-      "review_notes": "Known limitation: The exact OpenBLAS revision is not disclosed by the wheel; the retained NumPy LICENSE.txt identifies the bundled binary and notices.",
+      "purpose": "Shared numerical library bundled in numpy.libs/libscipy_openblas64_-4b78795a.so.",
+      "review_notes": "The wheel's numpy/__config__.py identifies the scipy-openblas version. The repaired ELF matches the vendor library's .text, .rodata, .data and GNU build ID, not its entire file hash. The vendor wheel's additional MacPython packaging notice is retained as build evidence.",
       "selected_license_expression": "BSD-3-Clause AND BSD-3-Clause-Open-MPI",
-      "source_repository": "https://github.com/OpenMathLib/OpenBLAS/",
-      "version": "2.5.4 wheel bundle"
+      "source_repository": "https://github.com/OpenMathLib/OpenBLAS/tree/1ad90fb122f1e5d06646c40d807c7d48f38f7d9b",
+      "version": "0.3.34.237.2 (scipy-openblas64)"
     },
     {
       "copyright": "Copyright 1998-2026 The OpenSSL Project Authors. All Rights Reserved.",
@@ -95,7 +81,7 @@
   ],
   "distribution_count": 17,
   "generated_by": "scripts/generate_desktop_licenses.py",
-  "lockfile_sha256": "83e63e6f542530c0907cfc38d21571b84ac6ac152bc9efaf14460e7a267e18dd",
+  "lockfile_sha256": "1d78b30ef739e5cab0c259bff7f4928967b92b5f68cb5bbe56e8480f8f27ecc6",
   "packages": [
     {
       "copyright": "Armin Rigo, Maciej Fijalkowski and contributors",
@@ -339,88 +325,164 @@
       "homepage": "https://numpy.org/",
       "license_files": [
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/LICENSE-windows.txt",
+          "path": "licenses/desktop/numpy-2.5.5/licenses/LICENSE-windows.txt",
           "sha256": "a804dff0ead9fadc5293456410bcbfc32bf024be9c4513459663fb7b442d2341"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/LICENSE.txt",
-          "sha256": "4860083caa0de2ac3292ca98bd074bd8f45d8b32624e37b1e70a240bff61e488"
+          "path": "licenses/desktop/numpy-2.5.5/licenses/LICENSE.txt",
+          "sha256": "8c3433f4b8b93e30a2b54a376ef8d0576a3e1e8d14b14eb288da0a75e0c99627"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/numpy/_core/include/numpy/libdivide/LICENSE.txt",
+          "path": "licenses/desktop/numpy-2.5.5/licenses/numpy/_core/include/numpy/libdivide/LICENSE.txt",
           "sha256": "fbc539f47d0cf83bc61378080fb873d5c14630126cacbfe754035c3926daa5ec"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/numpy/_core/src/common/pythoncapi-compat/COPYING",
+          "path": "licenses/desktop/numpy-2.5.5/licenses/numpy/_core/src/common/pythoncapi-compat/COPYING",
           "sha256": "3f2c1ffa76383a55ae0aac01c9737cd70050dff63e1f026694fbe9d662573c98"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/numpy/_core/src/highway/LICENSE",
+          "path": "licenses/desktop/numpy-2.5.5/licenses/numpy/_core/src/highway/LICENSE",
           "sha256": "e340270d4f64384569a91d546acb5b094d69ce47f0c015db77abb74dc6f815af"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/numpy/_core/src/multiarray/dragon4_LICENSE.txt",
+          "path": "licenses/desktop/numpy-2.5.5/licenses/numpy/_core/src/multiarray/dragon4_LICENSE.txt",
           "sha256": "f7b14309e5f54e5022b26448eefd419988ada2aec01d3c1162d84a0ea8f21f2c"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md",
+          "path": "licenses/desktop/numpy-2.5.5/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md",
           "sha256": "211e7d737d6179a08f791ebb0a99897ce7cd2457410c542876d125576edfe910"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/numpy/_core/src/umath/svml/LICENSE",
+          "path": "licenses/desktop/numpy-2.5.5/licenses/numpy/_core/src/umath/svml/LICENSE",
           "sha256": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/numpy/fft/pocketfft/LICENSE.md",
+          "path": "licenses/desktop/numpy-2.5.5/licenses/numpy/fft/pocketfft/LICENSE.md",
           "sha256": "a85ca13fdf90160b64a0698215868c13b74d835ad0a4e2ba44713b8c5058a056"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/numpy/linalg/lapack_lite/LICENSE.txt",
+          "path": "licenses/desktop/numpy-2.5.5/licenses/numpy/linalg/lapack_lite/LICENSE.txt",
           "sha256": "a14cc25e10d40a3aa705b7de2fb764a6535d8ee9b2db4e1724900585457dfd55"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/numpy/ma/LICENSE",
+          "path": "licenses/desktop/numpy-2.5.5/licenses/numpy/ma/LICENSE",
           "sha256": "05f3b88351988ecfad10abe92c0c50e5875c6452d5009a0084cc291551ffcca6"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/numpy/random/LICENSE.md",
+          "path": "licenses/desktop/numpy-2.5.5/licenses/numpy/random/LICENSE.md",
           "sha256": "103166b62b80443afb9eb3488e052ea06be0cff566b908f199e561fde49af19f"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/numpy/random/src/distributions/LICENSE.md",
+          "path": "licenses/desktop/numpy-2.5.5/licenses/numpy/random/src/distributions/LICENSE.md",
           "sha256": "469778be8f33d54e1bcaab28c281cc472916d2d273f835e55bc487d30503face"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/numpy/random/src/mt19937/LICENSE.md",
+          "path": "licenses/desktop/numpy-2.5.5/licenses/numpy/random/src/mt19937/LICENSE.md",
           "sha256": "0e111337b25494a773106695f0e799f642b8567aaacca4f116a74a8177179156"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/numpy/random/src/pcg64/LICENSE.md",
+          "path": "licenses/desktop/numpy-2.5.5/licenses/numpy/random/src/pcg64/LICENSE.md",
           "sha256": "e7d4f4fb20358f314210a892ae17351e04993813646f697ec387385ca2a36918"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/numpy/random/src/philox/LICENSE.md",
+          "path": "licenses/desktop/numpy-2.5.5/licenses/numpy/random/src/philox/LICENSE.md",
           "sha256": "6f5828a57223d4cc7f8ea505a2623e7b978b242752c1515e355f46ba2cec1800"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/numpy/random/src/sfc64/LICENSE.md",
+          "path": "licenses/desktop/numpy-2.5.5/licenses/numpy/random/src/sfc64/LICENSE.md",
           "sha256": "9d4098846018319cd68e228ee6220361787f73bccbf00237a85e4fc9621b998f"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/licenses/numpy/random/src/splitmix64/LICENSE.md",
+          "path": "licenses/desktop/numpy-2.5.5/licenses/numpy/random/src/splitmix64/LICENSE.md",
           "sha256": "268b0ca06759d31ea3ca68dd35f20e877916e927b1c2a835e4592a3c4354b1f9"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/numpy/_core/include/numpy/random/LICENSE.txt",
+          "path": "licenses/desktop/numpy-2.5.5/numpy/_core/include/numpy/random/LICENSE.txt",
           "sha256": "fbc539f47d0cf83bc61378080fb873d5c14630126cacbfe754035c3926daa5ec"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/numpy/ma/LICENSE",
+          "path": "licenses/desktop/numpy-2.5.5/numpy/ma/LICENSE",
           "sha256": "05f3b88351988ecfad10abe92c0c50e5875c6452d5009a0084cc291551ffcca6"
         },
         {
-          "path": "licenses/desktop/numpy-2.5.4/numpy/random/LICENSE.md",
+          "path": "licenses/desktop/numpy-2.5.5/numpy/random/LICENSE.md",
           "sha256": "103166b62b80443afb9eb3488e052ea06be0cff566b908f199e561fde49af19f"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/windows/licenses/numpy/_core/include/numpy/libdivide/LICENSE.txt",
+          "sha256": "d544761558b510866c21f7e8a2d5716fca76e0b98117e3b6b86314db7244d150"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/windows/licenses/numpy/_core/src/common/pythoncapi-compat/COPYING",
+          "sha256": "aea41976c720f91bd19725c16916a1ace40eb1ea42620d340e587a5de4bbcea0"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/windows/licenses/numpy/_core/src/highway/LICENSE",
+          "sha256": "d208152e2777ffd0126eacc1bd21c0320d69e4e6b622d21a2a12a47e8ef73763"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/windows/licenses/numpy/_core/src/multiarray/dragon4_LICENSE.txt",
+          "sha256": "b0fd592d4ead563148e3977e7b589169d46a5ef2ff133c755a81af880a3fc919"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/windows/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md",
+          "sha256": "a732977853530066790c42817087f4829b518dd98d340c916acbfd227e39d3cb"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/windows/licenses/numpy/_core/src/umath/svml/LICENSE",
+          "sha256": "585483905b13d4b42f800c55ba99e89d6e2e33ccd5f503e201c07531d148ff41"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/windows/licenses/numpy/fft/pocketfft/LICENSE.md",
+          "sha256": "8db000e158c162e7249787852d8c69764706502ccee725c06641b31c1e95c8af"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/windows/licenses/numpy/linalg/lapack_lite/LICENSE.txt",
+          "sha256": "19060ef465e1797d682ee0fc3081bd25ab1395e995e43d25c9d13c95d9a3cd6b"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/windows/licenses/numpy/ma/LICENSE",
+          "sha256": "d78dbb208b80d92b4d333e41a4baae50d12444f46e53199fa7726a91de6e2da7"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/windows/licenses/numpy/random/LICENSE.md",
+          "sha256": "b4bc2f4fa1c95778f1ed3dd8f14706bece399475b978f9f34b5d3cd72521b48a"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/windows/licenses/numpy/random/src/distributions/LICENSE.md",
+          "sha256": "cf5619f25b112d5ce7c896efffc8e610bcb345dfadcc19f2c1460aa48fff2c9e"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/windows/licenses/numpy/random/src/mt19937/LICENSE.md",
+          "sha256": "92c10699884321f1c2947fe2a70ab23b0fbf1507f756d89dd08f38c61fc3d4fa"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/windows/licenses/numpy/random/src/pcg64/LICENSE.md",
+          "sha256": "41190663b77bee5302386495a07b7eabfbfa571aa0ae2f11da6764162062fc4f"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/windows/licenses/numpy/random/src/philox/LICENSE.md",
+          "sha256": "322ac46d870c8aeead6c53adcccc839296fb3c8e456eae155081297daf7f8013"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/windows/licenses/numpy/random/src/sfc64/LICENSE.md",
+          "sha256": "28cad82ce1379dc529df30da78ec012d7d0d1d576b03ddcb93388aee53659f59"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/windows/licenses/numpy/random/src/splitmix64/LICENSE.md",
+          "sha256": "454ec7350e478e037061850b67395753b425b1cb0a34bbc26290b020bf89d763"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/windows/numpy/_core/include/numpy/random/LICENSE.txt",
+          "sha256": "d544761558b510866c21f7e8a2d5716fca76e0b98117e3b6b86314db7244d150"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/windows/numpy/ma/LICENSE",
+          "sha256": "d78dbb208b80d92b4d333e41a4baae50d12444f46e53199fa7726a91de6e2da7"
+        },
+        {
+          "path": "licenses/desktop/numpy-2.5.5/windows/numpy/random/LICENSE.md",
+          "sha256": "b4bc2f4fa1c95778f1ed3dd8f14706bece399475b978f9f34b5d3cd72521b48a"
         }
       ],
       "local_modifications": "None",
@@ -430,10 +492,10 @@
       },
       "name": "numpy",
       "purpose": "Numerical arrays used by pyqtgraph.",
-      "review_notes": "All legal files declared by the Linux wheel and the platform-specific Windows native-runtime notice are preserved.",
+      "review_notes": "The locked Linux cp314 x86_64 and Windows cp315 amd64 wheels each supply 17 declared licenses and 3 additional package-tree originals. All 40 are retained byte-for-byte, including platform-specific native notices and Windows line endings. Native components are inventoried separately.",
       "selected_license_expression": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
       "source_repository": "https://github.com/numpy/numpy",
-      "version": "2.5.4"
+      "version": "2.5.5"
     },
     {
       "copyright": "Copyright (c) 2010 openpyxl; Eric Gazoni, Charlie Clark and contributors",
@@ -531,77 +593,77 @@
       "homepage": "https://pyside.org/",
       "license_files": [
         {
-          "path": "licenses/desktop/pyside6-essentials-6.12.0/windows/licenses/LicenseRef-Qt-Commercial.txt",
+          "path": "licenses/desktop/pyside6-essentials-6.12.1/windows/licenses/LicenseRef-Qt-Commercial.txt",
           "sha256": "4f54763ac0fe2abd8f7f8d8fe370a94a08ebf84786aa0b91045bd6628deb08a3"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/LICENSES/Apache-2.0.txt",
+          "path": "licenses/desktop/qt-for-python-6.12.1/LICENSES/Apache-2.0.txt",
           "sha256": "e3ba223bb1423f0aad8c3dfce0fe3148db48926d41e6fbc3afbbf5ff9e1c89cb"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/LICENSES/BSD-3-Clause.txt",
+          "path": "licenses/desktop/qt-for-python-6.12.1/LICENSES/BSD-3-Clause.txt",
           "sha256": "62803a6fcceef9091a129d7293d2469ea332b35d30f5e1bc4c628a9f35f3d29c"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/LICENSES/GFDL-1.3-no-invariants-only.txt",
+          "path": "licenses/desktop/qt-for-python-6.12.1/LICENSES/GFDL-1.3-no-invariants-only.txt",
           "sha256": "110535522396708cea37c72a802c5e7e81391139f5f7985631c93ef242b206a4"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/LICENSES/GPL-2.0-only.txt",
+          "path": "licenses/desktop/qt-for-python-6.12.1/LICENSES/GPL-2.0-only.txt",
           "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/LICENSES/GPL-3.0-only.txt",
+          "path": "licenses/desktop/qt-for-python-6.12.1/LICENSES/GPL-3.0-only.txt",
           "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/LICENSES/LGPL-3.0-only.txt",
+          "path": "licenses/desktop/qt-for-python-6.12.1/LICENSES/LGPL-3.0-only.txt",
           "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/LICENSES/LicenseRef-Qt-Commercial.txt",
+          "path": "licenses/desktop/qt-for-python-6.12.1/LICENSES/LicenseRef-Qt-Commercial.txt",
           "sha256": "9b1f50aae6267f9d5e0ceb6775ee86450262c25ec7c0573e151fe5d3f18a4700"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/LICENSES/Qt-GPL-exception-1.0.txt",
+          "path": "licenses/desktop/qt-for-python-6.12.1/LICENSES/Qt-GPL-exception-1.0.txt",
           "sha256": "40678d338ce53cd93f8b22b281a2ecbcaa3ee65ce60b25ffb0c462b0530846b2"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/sources/pyside6/COPYING",
+          "path": "licenses/desktop/qt-for-python-6.12.1/sources/pyside6/COPYING",
           "sha256": "3700b1c56fae3813dfaaef1cba101b6ec108167f36b19f4b2cc8824cc829aa2b"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/sources/pyside6/PySide6/licensecomment.txt",
+          "path": "licenses/desktop/qt-for-python-6.12.1/sources/pyside6/PySide6/licensecomment.txt",
           "sha256": "dd6a83da77d0b6a113a574154c12cb009751c2b0dfe5c22e288cd86ebc2a1f13"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/sources/shiboken6/AUTHORS",
+          "path": "licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/AUTHORS",
           "sha256": "c8c34b3908d064357783424b12b818a6ac98fde49d556866335bc412ceb93931"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/sources/shiboken6/COPYING",
+          "path": "licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/COPYING",
           "sha256": "9bf82b3636570e28118ee558ddab479b8f183d3e20327b7685a7479df52d6493"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/sources/shiboken6/COPYING.libsample",
+          "path": "licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/COPYING.libsample",
           "sha256": "902847d35abac99283b01c6bdd6f358d361de6bb1473c931756af8d68b890b2b"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/sources/shiboken6/COPYING.libshiboken",
+          "path": "licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/COPYING.libshiboken",
           "sha256": "902847d35abac99283b01c6bdd6f358d361de6bb1473c931756af8d68b890b2b"
         }
       ],
       "local_modifications": "None",
       "metadata_license": {
-        "source": "License",
+        "source": "License-Expression",
         "value": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"
       },
       "name": "PySide6-Essentials",
       "purpose": "Qt Core/Gui/Widgets/Svg and other essential Qt binaries.",
-      "review_notes": "",
+      "review_notes": "GPL-3.0-only is the selected alternative for Qt code. The publisher SBOMs also identify BSD-3-Clause package configuration and tools under GPL-3.0-only WITH Qt-GPL-exception-1.0; the corresponding source texts and platform-specific SBOM originals are retained.",
       "selected_license_expression": "GPL-3.0-only",
       "source_repository": "https://code.qt.io/cgit/pyside/pyside-setup.git/",
-      "version": "6.12.0"
+      "version": "6.12.1"
     },
     {
       "copyright": "Copyright 2012-2025 Dmitry Shachnev",
@@ -631,81 +693,169 @@
       "homepage": "https://doc.qt.io/qtforpython/",
       "license_files": [
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/LICENSES/Apache-2.0.txt",
+          "path": "licenses/desktop/qt-for-python-6.12.1/LICENSES/Apache-2.0.txt",
           "sha256": "e3ba223bb1423f0aad8c3dfce0fe3148db48926d41e6fbc3afbbf5ff9e1c89cb"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/LICENSES/BSD-3-Clause.txt",
+          "path": "licenses/desktop/qt-for-python-6.12.1/LICENSES/BSD-3-Clause.txt",
           "sha256": "62803a6fcceef9091a129d7293d2469ea332b35d30f5e1bc4c628a9f35f3d29c"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/LICENSES/GFDL-1.3-no-invariants-only.txt",
+          "path": "licenses/desktop/qt-for-python-6.12.1/LICENSES/GFDL-1.3-no-invariants-only.txt",
           "sha256": "110535522396708cea37c72a802c5e7e81391139f5f7985631c93ef242b206a4"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/LICENSES/GPL-2.0-only.txt",
+          "path": "licenses/desktop/qt-for-python-6.12.1/LICENSES/GPL-2.0-only.txt",
           "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/LICENSES/GPL-3.0-only.txt",
+          "path": "licenses/desktop/qt-for-python-6.12.1/LICENSES/GPL-3.0-only.txt",
           "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/LICENSES/LGPL-3.0-only.txt",
+          "path": "licenses/desktop/qt-for-python-6.12.1/LICENSES/LGPL-3.0-only.txt",
           "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/LICENSES/LicenseRef-Qt-Commercial.txt",
+          "path": "licenses/desktop/qt-for-python-6.12.1/LICENSES/LicenseRef-Qt-Commercial.txt",
           "sha256": "9b1f50aae6267f9d5e0ceb6775ee86450262c25ec7c0573e151fe5d3f18a4700"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/LICENSES/Qt-GPL-exception-1.0.txt",
+          "path": "licenses/desktop/qt-for-python-6.12.1/LICENSES/Qt-GPL-exception-1.0.txt",
           "sha256": "40678d338ce53cd93f8b22b281a2ecbcaa3ee65ce60b25ffb0c462b0530846b2"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/sources/pyside6/COPYING",
+          "path": "licenses/desktop/qt-for-python-6.12.1/sources/pyside6/COPYING",
           "sha256": "3700b1c56fae3813dfaaef1cba101b6ec108167f36b19f4b2cc8824cc829aa2b"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/sources/pyside6/PySide6/licensecomment.txt",
+          "path": "licenses/desktop/qt-for-python-6.12.1/sources/pyside6/PySide6/licensecomment.txt",
           "sha256": "dd6a83da77d0b6a113a574154c12cb009751c2b0dfe5c22e288cd86ebc2a1f13"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/sources/shiboken6/AUTHORS",
+          "path": "licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/AUTHORS",
           "sha256": "c8c34b3908d064357783424b12b818a6ac98fde49d556866335bc412ceb93931"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/sources/shiboken6/COPYING",
+          "path": "licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/COPYING",
           "sha256": "9bf82b3636570e28118ee558ddab479b8f183d3e20327b7685a7479df52d6493"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/sources/shiboken6/COPYING.libsample",
+          "path": "licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/COPYING.libsample",
           "sha256": "902847d35abac99283b01c6bdd6f358d361de6bb1473c931756af8d68b890b2b"
         },
         {
-          "path": "licenses/desktop/qt-for-python-6.12.0/sources/shiboken6/COPYING.libshiboken",
+          "path": "licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/COPYING.libshiboken",
           "sha256": "902847d35abac99283b01c6bdd6f358d361de6bb1473c931756af8d68b890b2b"
         },
         {
-          "path": "licenses/desktop/shiboken6-6.12.0/windows/licenses/LicenseRef-Qt-Commercial.txt",
+          "path": "licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/libshiboken/bufferprocs_py37.h",
+          "sha256": "7717a874ab6a950ca55f6144efb934a086d16a7c9935d137eeb46afe96bd03fd"
+        },
+        {
+          "path": "licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/libshiboken/qt_attribution.json",
+          "sha256": "1b643e281a9ccb592cfb5df7fc457b9b466f35de6e91ccce76589e85e047573c"
+        },
+        {
+          "path": "licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/shibokenmodule/files.dir/shibokensupport/signature/PSF-3.7.0.txt",
+          "sha256": "e5bdc4b568f0016df16652c4769bafde76641b61409149100ee53b708c8f1219"
+        },
+        {
+          "path": "licenses/desktop/qt-for-python-6.12.1/sources/shiboken6/shibokenmodule/files.dir/shibokensupport/signature/qt_attribution.json",
+          "sha256": "6197e61575b0f1a65fc4a32647e48c6a4897aa104ad9e5e397cec8fecdcc2f59"
+        },
+        {
+          "path": "licenses/desktop/shiboken6-6.12.1/windows/licenses/LicenseRef-Qt-Commercial.txt",
           "sha256": "4f54763ac0fe2abd8f7f8d8fe370a94a08ebf84786aa0b91045bd6628deb08a3"
         }
       ],
       "local_modifications": "None",
       "metadata_license": {
-        "source": "License",
+        "source": "License-Expression",
         "value": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"
       },
       "name": "shiboken6",
       "purpose": "Python/C++ binding runtime required by PySide6.",
-      "review_notes": "",
+      "review_notes": "GPL-3.0-only is the selected alternative for Qt code. The source identifies parts of the buffer interface and signature support derived from Python 3.7.0. Both original attribution records and the PSF agreements they reference are retained, separately from the application interpreter. The publisher also identifies BSD-3-Clause package configuration.",
       "selected_license_expression": "GPL-3.0-only",
       "source_repository": "https://code.qt.io/cgit/pyside/pyside-setup.git/",
-      "version": "6.12.0"
+      "version": "6.12.1"
     }
   ],
   "platform": "linux",
   "python_version": "3.14",
+  "qt_for_python_wheel_sboms": {
+    "scope": "Publisher SPDX (tag/value and JSON) and CycloneDX originals from the exact Linux and Windows PySide6-Essentials and shiboken6 wheels. They describe the bindings, tools, shiboken and their build dependencies. The referenced native Qt module SPDX documents are not bundled; these are not a complete third-party SBOM for all shipped Qt binaries or either final application image.",
+    "wheels": [
+      {
+        "distribution": "PySide6-Essentials",
+        "filename": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl",
+        "files": [
+          {
+            "installed_path": "pyside6_essentials-6.12.1.dist-info/sboms/pyside6-essentials-6.12.1.cdx.json",
+            "path": "licenses/desktop/pyside6-essentials-6.12.1/linux/sboms/pyside6-essentials-6.12.1.cdx.json",
+            "sha256": "0b82e46f91de296af836c4f41424b5f4ce7e2c04f28bf68e443997e91f4b10a2"
+          },
+          {
+            "installed_path": "pyside6_essentials-6.12.1.dist-info/sboms/pyside6-essentials-6.12.1.spdx",
+            "path": "licenses/desktop/pyside6-essentials-6.12.1/linux/sboms/pyside6-essentials-6.12.1.spdx",
+            "sha256": "ade71b8a5a9c7a6ecb549d615af237a7cf6e43c06257e18fd51f4f2bf91b2431"
+          },
+          {
+            "installed_path": "pyside6_essentials-6.12.1.dist-info/sboms/pyside6-essentials-6.12.1.spdx.json",
+            "path": "licenses/desktop/pyside6-essentials-6.12.1/linux/sboms/pyside6-essentials-6.12.1.spdx.json",
+            "sha256": "8b2d2a13b18e050b50be6bce21e98a205c79c7a42e820395e7d41e9a0b21bf44"
+          },
+          {
+            "installed_path": "pyside6_essentials-6.12.1.dist-info/sboms/pyside6-tools-essentials-6.12.1.cdx.json",
+            "path": "licenses/desktop/pyside6-essentials-6.12.1/linux/sboms/pyside6-tools-essentials-6.12.1.cdx.json",
+            "sha256": "e518d9969bc05a085f91c319300eb539f7dfef01124392f360f5ab8b2520042f"
+          },
+          {
+            "installed_path": "pyside6_essentials-6.12.1.dist-info/sboms/pyside6-tools-essentials-6.12.1.spdx",
+            "path": "licenses/desktop/pyside6-essentials-6.12.1/linux/sboms/pyside6-tools-essentials-6.12.1.spdx",
+            "sha256": "3e9aac9c83ee967c4127a9723dc37ccaa8255dabe6c44093fe07ff64fa62faad"
+          },
+          {
+            "installed_path": "pyside6_essentials-6.12.1.dist-info/sboms/pyside6-tools-essentials-6.12.1.spdx.json",
+            "path": "licenses/desktop/pyside6-essentials-6.12.1/linux/sboms/pyside6-tools-essentials-6.12.1.spdx.json",
+            "sha256": "291f40ef7007cc2a7d5ef65bd150ea82a286e1be26b38810407599840bdebcef"
+          }
+        ],
+        "platform": "linux",
+        "sha256": "a00502f8690532b30eb5a40fc2b9268cb43448c668030812f29b542c09f5cec2",
+        "size": 84588205,
+        "url": "https://files.pythonhosted.org/packages/84/58/7ecca315073e1ef37bacc1d5afcf005cb91a9ca1c98224d17cfd7bb252f4/pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl",
+        "version": "6.12.1"
+      },
+      {
+        "distribution": "shiboken6",
+        "filename": "shiboken6-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl",
+        "files": [
+          {
+            "installed_path": "shiboken6-6.12.1.dist-info/sboms/shiboken6-6.12.1.cdx.json",
+            "path": "licenses/desktop/shiboken6-6.12.1/linux/sboms/shiboken6-6.12.1.cdx.json",
+            "sha256": "e1d9e67cc395ab220843319e7ce709901acad46dbbabb01c5fcc09c1f6bf4545"
+          },
+          {
+            "installed_path": "shiboken6-6.12.1.dist-info/sboms/shiboken6-6.12.1.spdx",
+            "path": "licenses/desktop/shiboken6-6.12.1/linux/sboms/shiboken6-6.12.1.spdx",
+            "sha256": "038752870940107e9720631daa0bf8bb9336aa7d95ea5d96f62f306cdf35d128"
+          },
+          {
+            "installed_path": "shiboken6-6.12.1.dist-info/sboms/shiboken6-6.12.1.spdx.json",
+            "path": "licenses/desktop/shiboken6-6.12.1/linux/sboms/shiboken6-6.12.1.spdx.json",
+            "sha256": "be685a11adb57ac5d47069f69b696c0fb1f129a26d897f0144eb31da303366ea"
+          }
+        ],
+        "platform": "linux",
+        "sha256": "d03e14ac31e1c14929ac3962120000165a14d87ffef518c6b06457786c1b6f03",
+        "size": 296599,
+        "url": "https://files.pythonhosted.org/packages/09/5d/9312919bf4b9697d55eab81345e7e549e0d45f0414452ef7624782f5721e/shiboken6-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl",
+        "version": "6.12.1"
+      }
+    ]
+  },
   "schema_version": 1,
   "scope": "Reviewed uv resolver closure; final Flatpak image verification is performed separately.",
   "uv_command": "uv tree --no-dev --frozen --python-version 3.14 --python-platform x86_64-unknown-linux-gnu"

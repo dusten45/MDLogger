@@ -23,15 +23,15 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                python: ["3.14.9", "3.15.1"]
+                python: ["3.14.10", "3.15.2"]
         steps:
             - name: Check out repository
               uses: actions/checkout@v7.0.1
 
             - name: Set up uv
-              uses: astral-sh/setup-uv@v10.3.3
+              uses: astral-sh/setup-uv@v10.4.0
               with:
-                  version: "0.13.5"
+                  version: "0.13.10"
                   python-version: ${{ matrix.python }}
 
             - name: Install dependencies
@@ -40,7 +40,7 @@ jobs:
             - name: Verify desktop license artifacts
               env:
                   UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/mdlogger-license-env
-              run: uv run --python 3.14.9 --frozen python scripts/generate_desktop_licenses.py --check
+              run: uv run --python 3.14.10 --frozen python scripts/generate_desktop_licenses.py --check
 
             - name: Verify generated desktop and repository notices are committed
               run: |
@@ -92,6 +92,9 @@ jobs:
             - name: Install dependencies
               run: npm ci --no-audit
 
+            - name: Audit web runtime and build dependencies before merge
+              run: npm audit --include=dev
+
             - name: Regenerate web license artifacts
               run: npm run generate:licenses
 
@@ -129,6 +132,8 @@ jobs:
         name: Windows package and update validation
         runs-on: windows-latest
         timeout-minutes: 45
+        env:
+            UV_MANAGED_PYTHON: "true"
         steps:
             - name: Check out repository
               uses: actions/checkout@v7.0.1
@@ -140,10 +145,10 @@ jobs:
                   Select-String -Path scripts/generate_desktop_licenses.py -Pattern "Validate the reviewed closure shape|uv found" -Context 1,1
 
             - name: Set up uv
-              uses: astral-sh/setup-uv@v10.3.3
+              uses: astral-sh/setup-uv@v10.4.0
               with:
-                  version: "0.13.5"
-                  python-version: "3.15.1"
+                  version: "0.13.10"
+                  python-version: "3.15.2"
 
             - name: Install dependencies
               run: uv sync --locked --group dev
@@ -191,11 +196,11 @@ jobs:
               run: |
                   if (-not (Test-Path dist/MDLogger/LICENSE)) { throw "LICENSE missing" }
                   if (-not (Test-Path dist/MDLogger/THIRD_PARTY_NOTICES.txt)) { throw "third-party notice missing" }
-                  if (-not (Test-Path dist/MDLogger/licenses/desktop/qt-6.12.0/LICENSES/GPL-3.0-only.txt)) { throw "desktop licenses missing" }
+                  if (-not (Test-Path dist/MDLogger/licenses/desktop/qt-6.12.1/LICENSES/GPL-3.0-only.txt)) { throw "desktop licenses missing" }
                   if (Test-Path dist/MDLogger/licenses/inventory) { throw "Internal CI license inventories must not be bundled in user installations" }
                   if (Test-Path dist/MDLogger/licenses/sources) { throw "Maintainer source docs must not be bundled in user installations" }
-                  if (Test-Path dist/MDLogger/licenses/desktop/qt-6.12.0/qtwebengine) { throw "Unused Qt WebEngine licenses must not be bundled" }
-                  if (Test-Path dist/MDLogger/licenses/desktop/qt-6.12.0/qtmultimedia) { throw "Unused Qt multimedia licenses must not be bundled" }
+                  if (Test-Path dist/MDLogger/licenses/desktop/qt-6.12.1/qtwebengine) { throw "Unused Qt WebEngine licenses must not be bundled" }
+                  if (Test-Path dist/MDLogger/licenses/desktop/qt-6.12.1/qtmultimedia) { throw "Unused Qt multimedia licenses must not be bundled" }
                   if (-not (Test-Path build/MDLogger/Analysis-00.toc)) { throw "PyInstaller Analysis TOC missing" }
                   if (-not (Test-Path build/MDLogger/COLLECT-00.toc)) { throw "PyInstaller COLLECT TOC missing" }
                   $analysis = Get-Content build/MDLogger/Analysis-00.toc -Raw
