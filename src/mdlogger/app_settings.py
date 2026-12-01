@@ -266,19 +266,6 @@ class SettingsRepository:
                 logger.warning("임시 설정 파일을 정리하지 못했습니다.", exc_info=True)
 
 
-class MemorySettingsStore:
-    """테스트용 인메모리 저장소 (spec §3.2)."""
-
-    def __init__(self, initial: AppSettings | None = None) -> None:
-        self._settings = initial
-
-    def load(self) -> AppSettings:
-        return self._settings if self._settings is not None else AppSettings()
-
-    def save(self, settings: AppSettings) -> None:
-        self._settings = settings
-
-
 def _parse_json(raw: str) -> dict[str, Any] | None:
     try:
         data = json.loads(raw)

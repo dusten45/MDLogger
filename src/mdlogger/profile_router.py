@@ -205,105 +205,6 @@ class ProfileRouter:
         self._auth.hide()
         self._open_profile(self._profiles.guest())
 
-    def sign_in(self, email: str, password: str) -> None:
-        if self._closing or self._app.update_in_progress:
-            return
-        sessions = self._sessions
-        if sessions is None:
-            self._auth.set_status(
-                tr_text("온라인 계정 설정이 없습니다. 게스트로 계속해 주세요."),
-                error=True,
-            )
-            return
-        self._auth.set_busy(True)
-        QApplication.processEvents()
-        try:
-            session = sessions.authenticate(email, password)
-        except CredentialStoreError as error:
-            self._auth.set_busy(False)
-            self._auth.show_auth_error(
-                tr_text(
-                    "{error} OS 보안 저장소를 확인한 뒤 다시 시도해 주세요.",
-                    error=error,
-                )
-            )
-            return
-        except AuthError as error:
-            self._auth.set_busy(False)
-            self._show_auth_error(error, email)
-            return
-        self._auth.set_busy(False)
-        self._finish_registered_sign_in(session)
-
-    def sign_up(self, email: str, password: str) -> None:
-        if self._closing or self._app.update_in_progress:
-            return
-        sessions = self._sessions
-        if sessions is None:
-            self._auth.set_status(tr_text("온라인 계정 설정이 없습니다."), error=True)
-            return
-        self._auth.set_busy(True)
-        QApplication.processEvents()
-        try:
-            result = sessions.register(email, password)
-        except CredentialStoreError as error:
-            self._auth.set_busy(False)
-            self._auth.show_auth_error(
-                tr_text(
-                    "{error} OS 보안 저장소를 확인한 뒤 다시 시도해 주세요.",
-                    error=error,
-                )
-            )
-            return
-        except AuthError as error:
-            self._auth.set_busy(False)
-            self._show_auth_error(error, email)
-            return
-        self._auth.set_busy(False)
-        if result.needs_email_verification:
-            self._auth.show_verification(email)
-            return
-        if result.session is None:
-            self._auth.show_auth_error(tr_text("회원가입 세션을 확인할 수 없습니다."))
-            return
-        self._finish_registered_sign_in(result.session)
-
-    def resend_verification(self, email: str) -> None:
-        if self._closing or self._app.update_in_progress:
-            return
-        sessions = self._sessions
-        if sessions is None:
-            return
-        try:
-            sessions.resend_verification_email(email)
-        except AuthError as error:
-            self._auth.set_verification_status(
-                self._auth_error_message(error), error=True
-            )
-            return
-        self._auth.set_verification_status(tr_text("인증 메일을 다시 보냈습니다."))
-
-    def request_password_reset(self, email: str) -> None:
-        if self._closing or self._app.update_in_progress:
-            return
-        sessions = self._sessions
-        if sessions is None:
-            return
-        self._auth.set_busy(True)
-        QApplication.processEvents()
-        try:
-            sessions.request_password_reset(email)
-        except AuthError as error:
-            self._auth.set_busy(False)
-            self._auth.show_auth_error(self._auth_error_message(error))
-            return
-        self._auth.set_busy(False)
-        self._auth.set_status(
-            tr_text(
-                "계정이 존재하면 비밀번호 재설정 메일을 보냈습니다. 메일함을 확인해 주세요."
-            )
-        )
-
     def open_settings(self) -> None:
         if self._closing or self._app.update_in_progress:
             return
@@ -566,7 +467,10 @@ class ProfileRouter:
             return
         sessions = self._sessions
         if sessions is None:
-            self.sign_in(email, password)
+            self._auth.set_status(
+                tr_text("온라인 계정 설정이 없습니다. 게스트로 계속해 주세요."),
+                error=True,
+            )
             return
         self._auth.set_busy(True)
         self._run_async(
@@ -580,7 +484,7 @@ class ProfileRouter:
             return
         sessions = self._sessions
         if sessions is None:
-            self.sign_up(email, password)
+            self._auth.set_status(tr_text("온라인 계정 설정이 없습니다."), error=True)
             return
         self._auth.set_busy(True)
         self._run_async(

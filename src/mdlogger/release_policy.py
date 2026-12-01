@@ -155,32 +155,6 @@ class ReleasePolicy:
         }
 
 
-@dataclass(frozen=True, slots=True)
-class PolicyEval:
-    """현재 버전에 대한 정책 판정 결과."""
-
-    status: PolicyStatus
-    policy: ReleasePolicy | None
-    notice: str | None
-
-
-def evaluate_current(
-    policy: ReleasePolicy | None, current_version: str = __version__
-) -> PolicyEval:
-    """현재 클라이언트 버전에 대한 판정과 안내 문구를 돌려준다."""
-    status = evaluate_policy(current_version, policy)
-    notice = None
-    if policy is not None:
-        if status is PolicyStatus.BELOW_MINIMUM:
-            notice = (
-                f"현재 버전({current_version})은 더 이상 지원되지 않습니다. "
-                f"최신 버전(v{policy.latest_version})으로 업데이트해 주세요."
-            )
-        elif status is PolicyStatus.UPDATE_AVAILABLE and policy.notice:
-            notice = policy.notice
-    return PolicyEval(status=status, policy=policy, notice=notice)
-
-
 class ReleasePolicyClient:
     """PostgREST로 ``release_policies`` 행 한 개를 읽는다(읽기 전용)."""
 

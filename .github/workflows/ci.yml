@@ -133,12 +133,6 @@ jobs:
             - name: Check out repository
               uses: actions/checkout@v7.0.1
 
-            - name: Confirm runner checkout and license verifier source
-              shell: pwsh
-              run: |
-                  git rev-parse HEAD
-                  Select-String -Path scripts/generate_desktop_licenses.py -Pattern "Validate the reviewed closure shape|uv found" -Context 1,1
-
             - name: Set up uv
               uses: astral-sh/setup-uv@v10.3.3
               with:

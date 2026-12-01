@@ -11,7 +11,7 @@ from collections.abc import Generator
 from contextlib import AbstractContextManager, contextmanager
 from hashlib import sha256
 from pathlib import Path
-from threading import Lock, RLock
+from threading import RLock
 from typing import Protocol
 
 import keyring
@@ -173,44 +173,3 @@ class KeyringCredentialStore:
             raise CredentialStoreError(
                 "OS 자격 증명 저장소에서 삭제할 수 없습니다."
             ) from error
-
-
-class InMemoryCredentialStore:
-    """테스트용 메모리 저장소. 실제 앱 흐름에서는 사용하지 않는다."""
-
-    def __init__(self) -> None:
-        self._tokens: dict[str, str] = {}
-        self._lock = RLock()
-        self._refresh_locks: dict[str, Lock] = {}
-
-    @contextmanager
-    def transaction(self, account_id: str) -> Generator[None]:
-        with self._lock:
-            yield
-
-    @contextmanager
-    def refresh_lock(self, account_id: str) -> Generator[None]:
-        with self._lock:
-            lock = self._refresh_locks.setdefault(account_id, Lock())
-        if not lock.acquire(blocking=False):
-            raise CredentialStoreBusy(
-                "다른 창에서 이 계정의 자격 증명을 갱신 중입니다."
-            )
-        try:
-            yield
-        finally:
-            lock.release()
-
-    def load_refresh_token(self, account_id: str) -> str | None:
-        with self._lock:
-            return self._tokens.get(_entry_name(account_id))
-
-    def save_refresh_token(self, account_id: str, refresh_token: str) -> None:
-        if not refresh_token:
-            raise ValueError("빈 refresh token은 저장할 수 없습니다.")
-        with self._lock:
-            self._tokens[_entry_name(account_id)] = refresh_token
-
-    def delete_refresh_token(self, account_id: str) -> None:
-        with self._lock:
-            self._tokens.pop(_entry_name(account_id), None)

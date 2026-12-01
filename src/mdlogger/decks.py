@@ -1,7 +1,7 @@
 """상대 덱 후보 목록 로드.
 
-후보는 외부 JSON 파일(프로젝트 루트의 decks.json)에서 읽으며 사용자가 직접 편집한다.
-파일이 없으면 기본 시드를 한 번 써준다. 항상 "기타"가 포함되도록 보장한다.
+사용자 데이터 디렉터리의 decks.json에서 읽는다. 파일이 없으면 패키지의
+data/decks.json으로 초기화한다. 반환 목록에는 항상 "기타"가 포함된다.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from .paths import DECKS_PATH, secure_data_file
 OTHER = "기타"
 PRIVATE = "비공개"
 
-# 최초 시드: "기타" 하나만. 실제 덱은 사용자가 decks.json 을 직접 채운다.
+# 번들 카탈로그를 읽을 수 없을 때 사용할 최소 목록.
 DEFAULT_DECKS = [OTHER]
 
 # 배포 빌드에 번들된 기본 덱 목록(하드닝 N-4). 사용자 decks.json이 없을 때

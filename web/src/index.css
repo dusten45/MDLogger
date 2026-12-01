@@ -238,17 +238,8 @@ input:not(:where([type="checkbox"], [type="radio"])) {
 }
 
 /* ---- 설정 ---- */
-.settings-section {
-    margin-top: var(--space-6);
-}
-
 .account-email {
     color: var(--text-secondary);
-    margin: 0 0 var(--space-3);
-}
-
-.settings-message {
-    color: var(--success);
     margin: 0 0 var(--space-3);
 }
 
@@ -396,12 +387,6 @@ textarea:focus-visible {
     .segmented--grid-2 .segmented__button {
         min-height: var(--control-height-primary);
     }
-}
-
-.field-error {
-    color: var(--danger);
-    font-size: var(--font-caption);
-    margin: 0;
 }
 
 .form-message {

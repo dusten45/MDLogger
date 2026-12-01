@@ -20,6 +20,11 @@ export function PrivacyPolicyPage() {
                             en: "This Policy explains how data is handled by the MDLogger web app/PWA and the Windows and Linux desktop apps, and how to make inquiries.",
                             ja: "本方針では、MDLoggerのウェブアプリ／PWAおよびWindows・Linux向けデスクトップアプリにおけるデータの取扱範囲と、お問い合わせ方法を説明します。",
                         })}</p>
+                        <p>{text({
+                            ko: "요금제, 로그 보유기간, 백업, 메일 발송 및 호스팅 구성에 관한 설명은 2026년 10월 26일 문구 정비 당시의 운영 안내입니다. 현재 운영 설정을 다시 확인한 것은 아닙니다.",
+                            en: "The plan, log retention periods, backups, email delivery, and hosting setup described below reflect the operator's information as of October 26, 2026. The current production settings have not been reverified for this notice.",
+                            ja: "以下の料金プラン、ログの保有期間、バックアップ、メール配信およびホスティング構成の説明は、2026年10月26日の文言改訂時に運営者が案内した内容です。現在の運用設定を改めて確認したものではありません。",
+                        })}</p>
                     </section>
 
                     <section className="legal-section">
@@ -62,9 +67,9 @@ export function PrivacyPolicyPage() {
                                 ja: <><strong>分析用観測データ：</strong><code>analytics.duel_observations</code>に別途保管します。現行の実装では、観測データおよび撤回の印が自動で削除される期限は設けていません。アカウントの削除だけでは、分析用観測データの削除や撤回は行われません。</>,
                             })}</li>
                             <li>{text({
-                                ko: <><strong>Supabase 플랫폼 로그:</strong> 현재 Free 요금제를 사용합니다. 공식 요금제표상 API·Database 로그 보유기간은 1일, Auth Audit Logs는 1시간입니다. 이는 서비스 DB의 경기·분석·진단 테이블에 적용되는 삭제 기한이 아닙니다.</>,
-                                en: <><strong>Supabase platform logs:</strong> We currently use the Free plan. According to the official pricing table, API and Database logs are retained for 1 day, and Auth Audit Logs for 1 hour. These durations are not deletion deadlines for the match, analytics, or diagnostic tables in the Service database.</>,
-                                ja: <><strong>Supabaseプラットフォームのログ：</strong>現在はFreeプランを使用しています。公式の料金プラン表では、API・Databaseログの保有期間は1日、Auth Audit Logsの保有期間は1時間です。これらは、サービスのデータベース内の対戦記録・分析・診断用テーブルに適用される削除期限ではありません。</>,
+                                ko: <><strong>Supabase 플랫폼 로그:</strong> 당시 사용한 Free 요금제의 <a href="https://supabase.com/pricing">공식 요금제표</a>상 API·Database 로그 보유기간은 1일, Auth Audit Logs는 1시간이었습니다. 이는 서비스 DB의 경기·분석·진단 테이블에 적용되는 삭제 기한이 아닙니다.</>,
+                                en: <><strong>Supabase platform logs:</strong> For the Free plan used at the time, the <a href="https://supabase.com/pricing">official pricing table</a> listed retention periods of 1 day for API and Database logs and 1 hour for Auth Audit Logs. These durations are not deletion deadlines for the match, analytics, or diagnostic tables in the Service database.</>,
+                                ja: <><strong>Supabaseプラットフォームのログ：</strong>当時使用していたFreeプランの<a href="https://supabase.com/pricing">公式料金表</a>では、API・Databaseログの保有期間は1日、Auth Audit Logsの保有期間は1時間でした。これらは、サービスのデータベース内の対戦記録・分析・診断用テーブルに適用される削除期限ではありません。</>,
                             })}</li>
                             <li>{text({
                                 ko: <><strong>서비스 DB의 진단·요청 제한 기록:</strong> 플랫폼 로그와 별도로 저장하며 자동 정리 Cron은 설정되어 있지 않습니다. 정리 함수의 인자 기본값만으로 정기 삭제가 실행되지는 않습니다.</>,
@@ -142,9 +147,9 @@ export function PrivacyPolicyPage() {
                                 ja: "会員登録時の認証やパスワードの再設定などの認証メールを送信する際は、受信者のメールアドレス、メールの件名・本文（認証・再設定用のリンク等）がGmail SMTPに送信されます。認証メールに対戦記録やメモは含めません。",
                             })}</li>
                             <li>{text({
-                                ko: <>데스크톱 덱 목록 조회는 GitHub Gist에 요청하며 User-Agent는 <code>mdlogger-decks-sync</code>입니다.</>,
-                                en: <>The desktop app requests the deck list from GitHub Gist, using <code>mdlogger-decks-sync</code> as its User-Agent.</>,
-                                ja: <>デスクトップアプリでデッキ一覧を取得する際はGitHub Gistにリクエストを送信し、User-Agentには<code>mdlogger-decks-sync</code>を使用します。</>,
+                                ko: <>데스크톱 덱 목록 조회는 기본적으로 GitHub Gist에 직접 요청하며 User-Agent는 <code>mdlogger-decks-sync</code>입니다. 웹은 로그인 후 <code>deck-catalog</code> 서버 함수에 요청합니다. 이 함수가 원본 목록을 조회할 때 이용자의 로그인 토큰을 Gist에 전달하지 않습니다.</>,
+                                en: <>By default, the desktop app requests the deck list directly from GitHub Gist, using <code>mdlogger-decks-sync</code> as its User-Agent. After sign-in, the web app requests the list from the <code>deck-catalog</code> server function. The function does not forward the user's sign-in token to Gist when fetching the list.</>,
+                                ja: <>デスクトップアプリは既定でGitHub Gistに直接デッキ一覧をリクエストし、User-Agentには<code>mdlogger-decks-sync</code>を使用します。ウェブアプリはログイン後にサーバー関数<code>deck-catalog</code>に一覧をリクエストします。この関数は元の一覧を取得する際、利用者のログイントークンをGistに転送しません。</>,
                             })}</li>
                             <li>{text({
                                 ko: <>Windows 설치판은 시작 후 공개 GitHub Releases를 자동 확인합니다. 업데이트 확인·다운로드 요청의 User-Agent는 <code>MDLogger-Updater</code>이며 경기 기록·메모·이메일·인증 토큰·장치 식별자를 포함하지 않습니다. 설치 파일 다운로드·설치는 사용자가 선택한 후 진행합니다.</>,
@@ -161,9 +166,9 @@ export function PrivacyPolicyPage() {
                                 ja: "ゲストのメモは分析サーバーに送信しません。ゲストの記録を会員アカウントに取り込むと、メモも個人記録の同期対象になります。",
                             })}</li>
                             <li>{text({
-                                ko: <>데스크톱의 UI 배율(<code>ui_scale</code>)·저사양 모드·애니메이션 감소, 웹의 글자 크기(<code>font_scale</code>)는 기기 전용 설정으로 동기화하지 않습니다.</>,
-                                en: <>UI scaling (<code>ui_scale</code>), low-spec mode, and reduced animation on the desktop, as well as font size (<code>font_scale</code>) on the web, are device-specific settings and are not synced.</>,
-                                ja: <>デスクトップアプリのUI倍率（<code>ui_scale</code>）、低スペックモード、アニメーションの軽減、およびウェブアプリの文字サイズ（<code>font_scale</code>）は、端末ごとの設定であり、同期しません。</>,
+                                ko: <>표시 언어(<code>ui_language</code>)는 데스크톱에서는 기기에, 웹에서는 해당 브라우저에 저장하며 계정과 동기화하지 않습니다. 데스크톱의 UI 배율(<code>ui_scale</code>)·저사양 모드·애니메이션 감소와 웹의 글자 크기(<code>font_scale</code>)도 동기화하지 않습니다.</>,
+                                en: <>The desktop app stores the display language (<code>ui_language</code>) on the device; the web app stores it in the browser. Neither syncs it to the account. Desktop UI scaling (<code>ui_scale</code>), low-spec mode, reduced animation, and web font size (<code>font_scale</code>) are not synced either.</>,
+                                ja: <>表示言語（<code>ui_language</code>）はデスクトップアプリでは端末に、ウェブアプリでは利用中のブラウザーに保存し、アカウントとは同期しません。デスクトップアプリのUI倍率（<code>ui_scale</code>）、低スペックモード、アニメーションの軽減、およびウェブアプリの文字サイズ（<code>font_scale</code>）も同期しません。</>,
                             })}</li>
                             <li>{text({
                                 ko: <>Windows 업데이트 캐시 <code>%LOCALAPPDATA%\MDLogger\updates</code>에는 설치 파일·서명·실행기·상태 및 진단 로그·재실행할 데이터 폴더 경로가 남을 수 있습니다. 경기 기록·로그인 토큰은 복사하지 않습니다. <code>MDLOGGER_DATA_DIR</code>과 별개이며 업데이트가 실행 중이 아닐 때 수동 삭제할 수 있습니다.</>,
@@ -298,9 +303,9 @@ export function PrivacyPolicyPage() {
                             ja: "記録画面で個人記録の閲覧・修正・削除ができ、設定のアカウント機能からデータのエクスポートおよびアカウント削除を申請できます。閲覧、訂正、削除、取扱いの停止等の追加の申請は、第11条のメールアドレスで受け付けます。",
                         })}</p>
                         <p>{text({
-                            ko: "계정 JSON 내보내기는 프로필·개인 경기 기록·등록 장치만 포함합니다. 경기 메모와 삭제 표시된 기록도 포함되므로 파일을 안전하게 보관해 주세요. 설정·인증 정보·분석 관측·중복 저장 방지 이력은 포함하지 않으며 전체 계정 백업이나 복원 파일이 아닙니다.",
-                            en: "The account JSON export contains only the profile, personal match records, and registered devices. It includes match notes and records marked as deleted, so please keep the file secure. It does not include settings, authentication information, analytics observations, or records used to prevent duplicate saves, and is not a full account backup or a file for restoring the account.",
-                            ja: "アカウントのJSONエクスポートに含まれるのは、プロフィール、個人の対戦記録、登録済み端末のみです。対戦メモや削除の印が付いた記録も含まれるため、ファイルは安全に保管してください。設定、認証情報、分析用観測データ、重複保存防止の履歴は含まれず、アカウント全体のバックアップや復元用のファイルではありません。",
+                            ko: "계정 JSON에는 사용자 ID와 내보낸 시각, 본인의 프로필·개인 경기 기록·등록 장치가 담깁니다. 경기 메모와 삭제 표시된 기록도 포함되므로 파일을 안전하게 보관해 주세요. 설정·인증 정보·분석 관측·중복 저장 방지 이력은 포함하지 않으며 전체 계정 백업이나 복원 파일이 아닙니다.",
+                            en: "The account JSON export includes your user ID, the time of export, your profile, personal match records, and registered devices. It includes match notes and records marked as deleted, so please keep the file secure. It does not include settings, authentication information, analytics observations, or records used to prevent duplicate saves, and is not a full account backup or a file for restoring the account.",
+                            ja: "アカウントのJSONエクスポートには、ユーザーID、エクスポート日時、本人のプロフィール・対戦記録・登録済み端末が含まれます。対戦メモや削除の印が付いた記録も含まれるため、ファイルは安全に保管してください。設定、認証情報、分析用観測データ、重複保存防止の履歴は含まれず、アカウント全体のバックアップや復元用のファイルではありません。",
                         })}</p>
                         <p>{text({
                             ko: "만 14세 미만은 회원가입을 할 수 없습니다. 해당 계정이 확인되면 삭제할 수 있으며, 분석 관측의 처리 범위는 제7조와 같습니다.",

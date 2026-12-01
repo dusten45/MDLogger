@@ -19,7 +19,6 @@ import re
 from pathlib import Path
 
 _SERVICE_ROLE_PREFIX = "sb_secret_"
-_PUBLISHABLE_PREFIX = "sb_publishable_"
 
 # JWT처럼 보이는 토큰: 헤더.payload.서명(세 부분, base64url).
 _JWT_RE = re.compile(r"[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}")
@@ -60,17 +59,6 @@ def is_service_role_key(key: str) -> bool:
     return False
 
 
-def is_publishable_key(key: str) -> bool:
-    """값이 publishable(anon) key로 보이는지 판별한다(허용 대상)."""
-    key = key.strip()
-    if key.lower().startswith(_PUBLISHABLE_PREFIX):
-        return True
-    for token in _JWT_RE.findall(key):
-        if jwt_role(token) == "anon":
-            return True
-    return False
-
-
 def assert_not_secret(base_url: str, anon_key: str) -> None:
     """번들 설정 값이 비밀이면 ValueError를 던진다(빌드를 중단시킨다)."""
     if "://" in base_url and "@" in base_url.split("://", 1)[1].split("/", 1)[0]:
@@ -80,11 +68,6 @@ def assert_not_secret(base_url: str, anon_key: str) -> None:
             "anon_key 자리에 service-role/secret key가 들어왔습니다. "
             "publishable(anon) key만 번들할 수 있습니다."
         )
-
-
-def scan_build_config(path: Path) -> list[str]:
-    """생성된 번들 모듈 파일의 비밀 요소를 찾아 설명 목록을 반환한다."""
-    return scan_bytes(path.read_bytes())
 
 
 def scan_bytes(data: bytes) -> list[str]:

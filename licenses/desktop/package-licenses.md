@@ -1,4 +1,4 @@
-# Desktop package legal files
+# Desktop package licenses and attributions
 
 Each versioned directory contains unmodified upstream license, COPYING, NOTICE,
 author, or attribution material for the desktop runtime closure. Current

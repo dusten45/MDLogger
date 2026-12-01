@@ -28,7 +28,8 @@ htmlcov/
 # publishable(anon) Supabase 값을 담아 PyInstaller가 번들한다. 커밋 금지.
 src/mdlogger/remote/_bundled_config.py
 
-# ---- PyInstaller build output ----
+# ---- Desktop build output ----
+/.flatpak-builder/
 build/
 dist/
 *.manifest
@@ -94,16 +95,12 @@ COPILOT.md
 .copilot/
 .kilo/
 
-# ---- Web / Node build artifacts ----
-web/node_modules/
-web/dist/
-web/dist-ssr/
-web/.wrangler/
-
 # ---- Local documentation (kept out of VCS) ----
 # 계획·인수인계·감사·오류 보고서와 소유자 운영 메모는 로컬 전용이다.
-# 공개 빌드 절차와 법률 고지 세 문서만 버전 관리한다.
+# 공개 개발·릴리스 가이드와 법률 고지만 버전 관리한다.
 docs/*
+!docs/web.md
+!docs/backend.md
 !docs/release.md
 !docs/privacy-policy.md
 !docs/terms-of-service.md

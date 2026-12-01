@@ -450,15 +450,6 @@ class SessionManager:
             pending, self._pending_rotation = self._pending_rotation, None
             pending.guard.__exit__(None, None, None)
 
-    def refresh_for_sync(self, account_id: str) -> AuthSession | None:
-        """push 중 401을 받은 등록 계정 세션을 한 번 갱신한다."""
-        current = self.session
-        rejected = current.tokens.access_token if current is not None else None
-        snapshot = self.session_for_sync(account_id, rejected_access_token=rejected)
-        return (
-            snapshot.session if snapshot.state is SessionState.AUTHENTICATED else None
-        )
-
     def sign_out(self, account_id: str) -> SessionSnapshot:
         """로그아웃. 서버 폐기 실패와 무관하게 로컬 refresh token은 제거한다."""
         session = self.session

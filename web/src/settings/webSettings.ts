@@ -126,23 +126,6 @@ export class LocalStorageSettingsStore implements SettingsStore {
     }
 }
 
-/** 테스트용 인메모리 저장소. */
-export class MemorySettingsStore implements SettingsStore {
-    private settings: WebSettings;
-
-    constructor(initial: WebSettings = { ...DEFAULT_SETTINGS }) {
-        this.settings = initial;
-    }
-
-    load(): WebSettings {
-        return this.settings;
-    }
-
-    save(settings: WebSettings): void {
-        this.settings = settings;
-    }
-}
-
 function parseThemeMode(value: unknown): ThemeMode {
     if (value === "light" || value === "dark" || value === "system") {
         return value;

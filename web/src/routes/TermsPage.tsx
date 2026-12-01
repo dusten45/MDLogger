@@ -110,9 +110,9 @@ export function TermsPage() {
                                 ja: "会員の個人対戦記録の同期および好みの設定の手動同期",
                             })}</li>
                             <li>{text({
-                                ko: "계정 데이터 내보내기 및 데스크톱의 경기 기록 내보내기",
-                                en: "Exporting account data and exporting match records from the desktop app",
-                                ja: "アカウントデータのエクスポートおよびデスクトップアプリからの対戦記録のエクスポート",
+                                ko: "계정 데이터 내보내기(JSON) 및 데스크톱의 경기 기록 내보내기(CSV, XLSX, 휴대용 경기 아카이브)",
+                                en: "Exporting account data as JSON and exporting match records from the desktop app as CSV, XLSX, or a portable match archive",
+                                ja: "アカウントデータのエクスポート（JSON）およびデスクトップアプリからの対戦記録のエクスポート（CSV、XLSX、ポータブル対戦アーカイブ）",
                             })}</li>
                         </ol>
                         <p>{text({
@@ -210,9 +210,9 @@ export function TermsPage() {
                             ja: "本サービスは無料で提供されるため、データの消失やサービスの中断等によって利用者に生じた損害について、故意または重大な過失がない限り、責任を負いません。重要な対戦記録は定期的にエクスポートし、保管してください。",
                         })}</p>
                         <p>{text({
-                            ko: "계정 JSON 내보내기는 프로필·개인 경기 기록·등록 장치만 포함합니다. 설정·인증 정보·분석 관측·중복 저장 방지 이력은 포함하지 않으며 전체 계정 백업이나 복원 파일이 아닙니다.",
-                            en: "The account JSON export contains only the profile, personal match records, and registered devices. It does not include settings, authentication information, analytics observations, or records used to prevent duplicate saves, and is not a full account backup or a file for restoring the account.",
-                            ja: "アカウントのJSONエクスポートに含まれるのは、プロフィール、個人の対戦記録、登録済み端末のみです。設定、認証情報、分析用観測データ、重複保存防止の履歴は含まれず、アカウント全体のバックアップや復元用のファイルではありません。",
+                            ko: "계정 JSON에는 사용자 ID와 내보낸 시각, 본인의 프로필·개인 경기 기록·등록 장치가 담깁니다. 설정·인증 정보·분석 관측·중복 저장 방지 이력은 포함하지 않으며 전체 계정 백업이나 복원 파일이 아닙니다.",
+                            en: "The account JSON export includes your user ID, the time of export, your profile, personal match records, and registered devices. It does not include settings, authentication information, analytics observations, or records used to prevent duplicate saves, and is not a full account backup or a file for restoring the account.",
+                            ja: "アカウントのJSONエクスポートには、ユーザーID、エクスポート日時、本人のプロフィール・対戦記録・登録済み端末が含まれます。設定、認証情報、分析用観測データ、重複保存防止の履歴は含まれず、アカウント全体のバックアップや復元用のファイルではありません。",
                         })}</p>
                     </section>
 

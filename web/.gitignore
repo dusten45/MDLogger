@@ -9,15 +9,3 @@ dist-ssr/
 .env
 .env.*
 !.env.example
-
-# ---- Editor / OS cruft ----
-.DS_Store
-Thumbs.db
-Desktop.ini
-.idea/
-.vscode/
-.zed/
-.fleet/
-*.swp
-*.swo
-*~

@@ -1,11 +1,11 @@
 # MDLogger Supabase
 
-데스크톱과 웹이 공유하는 SQL 스키마·RLS·RPC 및 Edge Function 소스다.
+[`supabase/`](../supabase/)에는 데스크톱과 웹이 공유하는 SQL 스키마·RLS·RPC 및 Edge Function 소스가 있다.
 아래는 **저장소 계약**이며 현재 hosted 배포 상태를 보증하지 않는다.
 
 ## 구성
 
-저장소에 포함된 `migrations/`의 SQL 파일은 `0001`부터 `0031`까지다.
+Git이 추적하는 `migrations/`의 SQL 파일은 `0001`부터 `0031`까지다. 로컬 작업 폴더에는 Git이 추적하지 않는 SQL도 있을 수 있으므로 reset이나 배포 전에는 실제 파일 목록을 확인한다.
 
 | 범위 | 주요 역할 |
 | --- | --- |
@@ -16,26 +16,28 @@
 | `0030` | `game_create_receipts`, 생성 요청 멱등성 및 기존 쓰기 계약 호환 wrapper |
 | `0031` | 개인 기록 상태·통계·목록 읽기 모델 |
 
-Edge Function은 **4개**이며 [`config.toml`](config.toml)에 모두 JWT 검증을 명시한다.
+[`config.toml`](../supabase/config.toml)은 로컬 프로젝트 ID를 `mdlogger`로 두고 TOTP 등록·검증을 켠다. 이는 앱이 모든 사용자에게 MFA를 요구한다는 뜻이 아니다. Edge Function **4개**에 모두 `verify_jwt = true`를 명시한다. 게스트 클라이언트는 사용자 로그인 토큰 대신 공개 anon 키를 보내며, 나머지 세 함수는 `getUser`로 요청자도 확인한다.
 
 | 함수 | 역할 |
 | --- | --- |
 | `guest-ingest` | 로그인 없는 게스트의 분석 필드 allowlist 업로드, rate limit, upsert/withdraw |
 | `account-delete` | 요청자 인증 후 Auth 삭제, 개인 데이터 FK cascade와 보완 정리 |
 | `revoke-sessions` | 요청자 전체 refresh 세션 폐기와 장치 행 정리 |
-| `deck-catalog` | 로그인 사용자용 Gist 프록시, 5분 캐시 재검증, 원본 장애 시 마지막 정상 목록 |
+| `deck-catalog` | 로그인 사용자용 Gist 프록시. 요청 시 캐시가 5분 이상 지났으면 재검증한다. 원본 장애 시 기존 캐시를 반환하고 캐시가 없으면 503을 반환한다. |
 
 ## 현재 계약
 
 - 등록 쓰기는 `apply_game_changes(sync_schema_version=1, payload_version=2, changes)`를 사용한다. 수정은 `expected_change_version` CAS, 삭제는 tombstone이다. `played_at`은 로컬 naive ISO 문자열을 유지하고 UTC offset은 별도 필드다.
 - `0030`의 생성 전용 `request_id`는 동일 요청의 성공 영수증을 재생한다. 같은 ID로 payload를 바꾸면 거절하며 이후 수정·삭제된 행을 되살리지 않는다. `request_id` 없는 기존 요청 형식도 유지한다.
 - `0031`의 `get_record_state`, `get_game_statistics`, `list_game_history`는 본인 데이터만 RLS 아래 읽는다. 목록은 `(played_at, id)` 커서와 snapshot 변경 감지를 사용한다. 전체 사용자 메타 통계 API가 아니다.
-- 취향 설정은 `user_settings`/`upsert_user_settings`로 수동 동기화한다. 장치 전용 설정은 업로드 대상이 아니다.
+- 취향 설정은 `user_settings`/`upsert_user_settings`로 수동 동기화한다. 표시 언어(`ui_language`)를 비롯한 장치 전용 설정은 업로드 대상이 아니다.
 - 개인 기록과 분석용 `analytics.duel_observations`는 별도다. 분석 행에는 메모·이메일·직접 Auth user ID 대신 제한된 필드와 가명 키를 보관한다. 등록 기록 수정은 projection을 갱신하고 tombstone 및 게스트 withdraw는 철회 처리한다. 철회 마커는 upsert로 해제하지 않는다.
 - 계정 삭제는 개인 데이터와 생성 영수증을 제거하지만 분석 관측을 일괄 철회하지 않는다. `export_account_data`는 profile·games·devices 사본이며 설정·Auth 정보·분석·생성 영수증을 포함한 전체 백업이 아니다.
 - 클라이언트에는 publishable(anon) key만 둔다. service-role/secret key는 서버 전용이며 `analytics`와 내부 영수증 테이블에 대한 클라이언트 직접 접근을 허용하지 않는다.
 
 ## 로컬 개발
+
+함수의 Deno 설정은 [`functions/deno.json`](../supabase/functions/deno.json) 하나이며 `compilerOptions.strict`는 `true`다. 별도 JSONC 설정은 없다. [`functions/deno.lock`](../supabase/functions/deno.lock)은 JSON 형식의 의존성 잠금 파일이다. `supabase/functions/`에서 `deno check --frozen */index.ts`로 잠금 파일을 갱신하거나 함수를 실행하지 않고 네 진입점을 검사할 수 있다.
 
 Supabase CLI와 로컬 컨테이너 런타임이 필요하다. **폐기 가능한 로컬 개발 DB**만
 대상으로 루트에서 실행한다. `db reset`은 로컬 데이터도 지운다.
@@ -72,4 +74,4 @@ supabase db push --linked --dry-run
 `supabase functions deploy <function-name> --project-ref <verified-project-ref>`로
 지정한다. 이미 적용된 SQL은 수정하지 않고 새 migration으로 forward-fix한다.
 DB 복원과 릴리스 정책 상향은 일반 기능 배포에 묶지 않는다.
-[릴리스 문서](../docs/release.md)를 운영 기준으로 사용한다.
+[릴리스 문서](release.md)를 운영 기준으로 사용한다.

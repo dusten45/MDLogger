@@ -111,7 +111,6 @@ class SingleSelect(QWidget):
 
     def __init__(self, options, *, columns: int = 0, color_map=None, parent=None):
         super().__init__(parent)
-        color_map = color_map or {}
         self._buttons: dict[str, QPushButton] = {}
         self._values: dict[QPushButton, str] = {}
         self._group = QButtonGroup(self)

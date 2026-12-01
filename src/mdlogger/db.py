@@ -40,18 +40,6 @@ COLUMNS = [
     "note",
 ]
 
-# insert/update 가 다루는 필드(자동 증가 id 제외)
-_FIELDS = COLUMNS[1:]
-
-# insert/update SQL이 함께 다루는 동기화·서버 필드
-_SYNC_FIELDS = (
-    "sync_id",
-    "local_updated_at",
-    "sync_status",
-    "timezone_offset_minutes",
-    "environment_version_id",
-)
-
 
 def connect(db_path: Path | str = DB_PATH) -> sqlite3.Connection:
     """연결 생성. 기본 경로일 때만 데이터 경로와 전용 권한을 보장한다."""
@@ -365,70 +353,6 @@ def get_active_play_modes(conn: sqlite3.Connection) -> list[sqlite3.Row]:
     return conn.execute(
         "SELECT * FROM play_modes WHERE is_active=1 ORDER BY sort_order ASC, id ASC"
     ).fetchall()
-
-
-def get_play_mode(conn: sqlite3.Connection, mode_id: str) -> sqlite3.Row | None:
-    return conn.execute("SELECT * FROM play_modes WHERE id=?", (mode_id,)).fetchone()
-
-
-def insert_play_mode(conn: sqlite3.Connection, data: dict) -> None:
-    """로컬 play_modes 캐시에 모드를 추가한다 (개발자 모드 관리 도구)."""
-    with conn:
-        conn.execute(
-            """
-            INSERT OR REPLACE INTO play_modes
-                (id, standing_kind, display_name, play_context_id, sort_order,
-                 is_active, season_label, created_at)
-            VALUES (:id, :standing_kind, :display_name, :play_context_id,
-                    :sort_order, :is_active, :season_label, :created_at)
-            """,
-            {
-                "id": data["id"],
-                "standing_kind": data["standing_kind"],
-                "display_name": data["display_name"],
-                "play_context_id": data.get("play_context_id"),
-                "sort_order": data.get("sort_order") or 0,
-                "is_active": 1 if data.get("is_active", True) else 0,
-                "season_label": data.get("season_label"),
-                "created_at": data.get("created_at") or _now_iso(),
-            },
-        )
-
-
-def update_play_mode(conn: sqlite3.Connection, mode_id: str, data: dict) -> None:
-    """로컬 play_modes 캐시 행을 갱신한다 (개발자 모드 관리 도구)."""
-    with conn:
-        cursor = conn.execute(
-            """
-            UPDATE play_modes SET
-                standing_kind=:standing_kind,
-                display_name=:display_name,
-                play_context_id=:play_context_id,
-                sort_order=:sort_order,
-                is_active=:is_active,
-                season_label=:season_label
-            WHERE id=:id
-            """,
-            {
-                "id": mode_id,
-                "standing_kind": data["standing_kind"],
-                "display_name": data["display_name"],
-                "play_context_id": data.get("play_context_id"),
-                "sort_order": data.get("sort_order") or 0,
-                "is_active": 1 if data.get("is_active", True) else 0,
-                "season_label": data.get("season_label"),
-            },
-        )
-    if cursor.rowcount != 1:
-        raise KeyError(f"Mode {mode_id} does not exist")
-
-
-def delete_play_mode(conn: sqlite3.Connection, mode_id: str) -> None:
-    """로컬 play_modes 캐시 행을 삭제한다 (개발자 모드 관리 도구)."""
-    with conn:
-        cursor = conn.execute("DELETE FROM play_modes WHERE id=?", (mode_id,))
-    if cursor.rowcount != 1:
-        raise KeyError(f"Mode {mode_id} does not exist")
 
 
 def get_default_mode(conn: sqlite3.Connection) -> str | None:

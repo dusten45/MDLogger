@@ -77,35 +77,6 @@
     margin-bottom: var(--space-1);
 }
 
-.legal-table-wrapper {
-    overflow-x: auto;
-    margin: var(--space-4) 0;
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-control);
-}
-
-.legal-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--font-small);
-    text-align: left;
-}
-
-.legal-table th,
-.legal-table td {
-    padding: var(--space-2) var(--space-3);
-    border-bottom: var(--border-width) solid var(--border);
-}
-
-.legal-table th {
-    background-color: var(--surface);
-    font-weight: var(--font-weight-title);
-}
-
-.legal-table tr:last-child td {
-    border-bottom: none;
-}
-
 .legal-footer-links {
     display: flex;
     flex-wrap: wrap;

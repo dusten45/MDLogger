@@ -119,7 +119,6 @@ class MetricTokens:
     _space_3: int = 12
     _space_4: int = 16
     _space_6: int = 24
-    _space_8: int = 32
     _control_height_small: int = 34
     _control_height: int = 38
     _control_height_primary: int = 44
@@ -130,7 +129,6 @@ class MetricTokens:
     _focus_width: int = 2
     _icon_small: int = 16
     _icon_medium: int = 20
-    _icon_large: int = 24
     _motion_duration_ms: int = 0
 
     @property
@@ -152,10 +150,6 @@ class MetricTokens:
     @property
     def space_6(self) -> int:
         return scaled(self._space_6)
-
-    @property
-    def space_8(self) -> int:
-        return scaled(self._space_8)
 
     @property
     def control_height_small(self) -> int:
@@ -196,10 +190,6 @@ class MetricTokens:
     @property
     def icon_medium(self) -> int:
         return scaled(self._icon_medium)
-
-    @property
-    def icon_large(self) -> int:
-        return scaled(self._icon_large)
 
     @property
     def motion_duration_ms(self) -> int:
@@ -362,30 +352,6 @@ def current_colors(app: QApplication | None = None) -> ColorTokens:
     return colors_for_mode(system_theme_mode(app), accent=accent_id)
 
 
-def relative_luminance(color: str) -> float:
-    """`#RRGGBB` 색상의 WCAG 상대 휘도를 계산한다."""
-
-    value = color.removeprefix("#")
-    if len(value) != 6:
-        raise ValueError("색상은 #RRGGBB 형식이어야 합니다.")
-
-    channels = [int(value[index : index + 2], 16) / 255 for index in (0, 2, 4)]
-    linear = [
-        channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
-        for channel in channels
-    ]
-    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
-
-
-def contrast_ratio(foreground: str, background: str) -> float:
-    """두 `#RRGGBB` 색상의 WCAG 대비율을 반환한다."""
-
-    lighter, darker = sorted(
-        (relative_luminance(foreground), relative_luminance(background)), reverse=True
-    )
-    return (lighter + 0.05) / (darker + 0.05)
-
-
 def _shade(color: str, factor: float) -> str:
     """`#RRGGBB`의 각 채널을 `factor`배만큼 어두운/밝은 색으로 만든다.
 
@@ -478,11 +444,6 @@ def font_for_role(base_font: QFont, role: FontRole) -> QFont:
     font.setPointSizeF(max(1.0, base_size * scale * _ui_scale))
     font.setWeight(weight)
     return font
-
-
-def current_ui_scale() -> float:
-    """현재 전역 UI 배율을 반환한다."""
-    return _ui_scale
 
 
 def _scale_font(font: QFont, scale: float) -> QFont:

@@ -18,15 +18,30 @@ Windows installer editions from v2.1.0 support automatic updates. Versions befor
 
 Update signatures do not replace Windows Authenticode signing: administrator approval or SmartScreen warnings may still appear. Linux updates remain manual; no MDLogger automatic-update Flatpak remote is configured. See [update verification limits](docs/release.md#업데이트와-검증).
 
-## Source and Documentation
+## Run from source
 
-The desktop uses Python/uv, PySide6 and SQLite; the web uses React/TypeScript; both connect to Supabase. Runtime versions are pinned in [`.python-version`](.python-version), [`pyproject.toml`](pyproject.toml) and [`.nvmrc`](.nvmrc).
+For the desktop app, install `uv` and run from the repository root:
 
-- [Build and release](docs/release.md)
-- [Web development and PWA behavior](web/README.md)
-- [Backend setup and data contracts](supabase/README.md)
-- [Privacy policy](docs/privacy-policy.md) and [terms of service](docs/terms-of-service.md)
-- [Third-party notices](THIRD_PARTY_NOTICES.md) and [source information](licenses/sources/desktop-source-offer.md)
+```sh
+uv sync --locked --group dev
+uv run mdlogger
+```
+
+Use the Python version in [`.python-version`](.python-version); [`pyproject.toml`](pyproject.toml) defines the supported range. The desktop app stores records in the user's OS data directory, not in the checkout. Set `MDLOGGER_DATA_DIR` to a disposable directory when trying changes. This separates local data but does **not** disable network access. Desktop guest recording does not require a Supabase project; for account features see [backend setup](docs/backend.md) and [`.env.example`](.env.example).
+
+For the browser app, use the Node version in [`.nvmrc`](.nvmrc) and follow the [web quick start](docs/web.md). It uses its own settings in `web/`, not the desktop `.env`.
+
+## Repository guide
+
+| Area | What lives there |
+| --- | --- |
+| [`src/mdlogger/`](src/mdlogger/) | PySide6 desktop UI, SQLite profiles, account and sync logic, exports and updater. [`_version.py`](src/mdlogger/_version.py) is the desktop version source. |
+| [`web/`](web/) | React/TypeScript web client, PWA assets, web development and deployment commands. |
+| [`supabase/`](supabase/) | Database migrations, access policies, RPCs and Edge Functions shared by the clients. |
+| [`tests/`](tests/) and [CI](.github/workflows/ci.yml) | Desktop regression tests (`uv run python -m unittest discover -s tests`) and the checks run for both clients. |
+| [`docs/release.md`](docs/release.md) | Desktop packaging, signing, license checks and release verification. |
+
+For data handling, see the [privacy policy](docs/privacy-policy.md) and [terms of service](docs/terms-of-service.md). For distribution, see the [third-party notices](THIRD_PARTY_NOTICES.md), [desktop package licenses](licenses/desktop/package-licenses.md) and [source information](licenses/sources/desktop-source-offer.md).
 
 ## Disclaimer
 

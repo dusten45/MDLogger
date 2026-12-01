@@ -23,16 +23,6 @@ ENVIRONMENT_VERSION_CACHE_PATH = DATA_DIR / "environment_version_cache.json"
 logger = logging.getLogger(__name__)
 
 
-def load_env_id(path: Path) -> str | None:
-    """캐시 파일에서 현재 환경 version id를 읽는다. 없으면 None."""
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError):
-        return None
-    value = data.get("environment_version_id") if isinstance(data, dict) else None
-    return str(value).strip() if isinstance(value, str) and value.strip() else None
-
-
 def save_env_id(path: Path, env_id: str | None) -> None:
     """현재 환경 version id를 원자적으로 캐시 기록한다. None이면 제거."""
     tmp = path.with_suffix(path.suffix + ".tmp")

@@ -15,7 +15,6 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
@@ -98,14 +97,6 @@ def _header_retry_after(headers: Mapping[str, str]) -> int | None:
         if name.lower() == "retry-after" and value.strip().isdigit():
             return int(value.strip())
     return None
-
-
-def current_timezone_offset_minutes() -> int:
-    """기록 시점 장치의 UTC offset(분). 신규 기록의 자동 수집용."""
-    offset = datetime.now().astimezone().utcoffset()
-    if offset is None:
-        return 0
-    return int(offset.total_seconds() // 60)
 
 
 def build_observation(

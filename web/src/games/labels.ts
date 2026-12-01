@@ -15,13 +15,6 @@ export const TURN_ORDER_LABELS: Readonly<Record<string, string>> = {
     second: "후공",
 };
 
-export const END_REASON_LABELS: Readonly<Record<string, string>> = {
-    regular: "정규 결착",
-    surrender: "서렌",
-    timeout: "시간 제한",
-    disconnect: "연결 두절",
-};
-
 export const STANDING_KIND_LABELS: Readonly<Record<string, string>> = {
     rank: "랭크",
     rating: "레이팅",

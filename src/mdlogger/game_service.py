@@ -58,19 +58,9 @@ class GameRepository(Protocol):
 
     def get_active_play_modes(self) -> list[sqlite3.Row]: ...
 
-    def get_play_mode(self, mode_id: str) -> sqlite3.Row | None: ...
-
-    def insert_play_mode(self, data: dict) -> None: ...
-
-    def update_play_mode(self, mode_id: str, data: dict) -> None: ...
-
-    def delete_play_mode(self, mode_id: str) -> None: ...
-
     def get_default_mode(self) -> str | None: ...
 
     def set_default_mode(self, mode_id: str | None) -> None: ...
-
-    def get_last_used_mode(self) -> str | None: ...
 
     def set_last_used_mode(self, mode_id: str | None) -> None: ...
 
@@ -158,26 +148,11 @@ class SqliteGameRepository:
     def get_active_play_modes(self) -> list[sqlite3.Row]:
         return db.get_active_play_modes(self._connection)
 
-    def get_play_mode(self, mode_id: str) -> sqlite3.Row | None:
-        return db.get_play_mode(self._connection, mode_id)
-
-    def insert_play_mode(self, data: dict) -> None:
-        db.insert_play_mode(self._connection, data)
-
-    def update_play_mode(self, mode_id: str, data: dict) -> None:
-        db.update_play_mode(self._connection, mode_id, data)
-
-    def delete_play_mode(self, mode_id: str) -> None:
-        db.delete_play_mode(self._connection, mode_id)
-
     def get_default_mode(self) -> str | None:
         return db.get_default_mode(self._connection)
 
     def set_default_mode(self, mode_id: str | None) -> None:
         db.set_default_mode(self._connection, mode_id)
-
-    def get_last_used_mode(self) -> str | None:
-        return db.get_last_used_mode(self._connection)
 
     def set_last_used_mode(self, mode_id: str | None) -> None:
         db.set_last_used_mode(self._connection, mode_id)
@@ -261,26 +236,11 @@ class GameService:
     def get_active_play_modes(self) -> list[sqlite3.Row]:
         return self._repository.get_active_play_modes()
 
-    def get_play_mode(self, mode_id: str) -> sqlite3.Row | None:
-        return self._repository.get_play_mode(mode_id)
-
-    def insert_play_mode(self, data: dict) -> None:
-        self._repository.insert_play_mode(data)
-
-    def update_play_mode(self, mode_id: str, data: dict) -> None:
-        self._repository.update_play_mode(mode_id, data)
-
-    def delete_play_mode(self, mode_id: str) -> None:
-        self._repository.delete_play_mode(mode_id)
-
     def get_default_mode(self) -> str | None:
         return self._repository.get_default_mode()
 
     def set_default_mode(self, mode_id: str | None) -> None:
         self._repository.set_default_mode(mode_id)
-
-    def get_last_used_mode(self) -> str | None:
-        return self._repository.get_last_used_mode()
 
     def set_last_used_mode(self, mode_id: str | None) -> None:
         self._repository.set_last_used_mode(mode_id)

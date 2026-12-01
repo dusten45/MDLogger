@@ -171,16 +171,6 @@ class AppController(QObject):
         if scope is not None and self.update_is_current() and scope[1] is not None:
             scope[1].resume()
 
-    def start_guest(self) -> None:
-        if self.update_in_progress:
-            raise RuntimeError("업데이트 준비 중에는 프로필을 변경할 수 없습니다.")
-        self.switch_profile(self._profiles.guest())
-
-    def login_registered(self, remote_user_id: str, display_name: str) -> None:
-        if self.update_in_progress:
-            raise RuntimeError("업데이트 준비 중에는 프로필을 변경할 수 없습니다.")
-        self.switch_profile(self._profiles.registered(remote_user_id, display_name))
-
     def switch_profile(
         self, profile: ProfileContext, *, pending_activation: bool = False
     ) -> None:

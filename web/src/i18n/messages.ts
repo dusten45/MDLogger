@@ -22,14 +22,6 @@ export const END_REASON_TRANSLATIONS: Readonly<Record<string, MessageEntry>> = {
     disconnect: { ko: "연결 두절", en: "Disconnect", ja: "切断" },
 };
 
-export const STANDING_KIND_TRANSLATIONS: Readonly<
-    Record<string, MessageEntry>
-> = {
-    rank: { ko: "랭크", en: "Rank", ja: "ランク" },
-    rating: { ko: "레이팅", en: "Rating", ja: "レート" },
-    event_points: { ko: "점수전", en: "Point Event", ja: "ポイント戦" },
-};
-
 export const RANK_TIER_TRANSLATIONS: Readonly<Record<string, MessageEntry>> = {
     rookie: { ko: "루키", en: "Rookie", ja: "ルーキー" },
     bronze: { ko: "브론즈", en: "Bronze", ja: "ブロンズ" },
@@ -1067,13 +1059,6 @@ export function endReasonLabel(
     language: UiLanguage | string | undefined = "ko",
 ): string {
     return lookupDomain(END_REASON_TRANSLATIONS, code, language);
-}
-
-export function standingKindLabel(
-    code: string | null | undefined,
-    language: UiLanguage | string | undefined = "ko",
-): string {
-    return lookupDomain(STANDING_KIND_TRANSLATIONS, code, language);
 }
 
 export function rankTierLabel(

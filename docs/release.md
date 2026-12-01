@@ -29,7 +29,9 @@ uv run ruff format --check .
 uv run ty check
 ```
 
-웹 검사와 서버 변경 절차는 각각 [웹 README](../web/README.md), [Supabase README](../supabase/README.md)를 따른다.
+Linux CI는 Python 3.14.9와 3.15.1에서 `QT_QPA_PLATFORM=offscreen uv run python -m unittest discover -s tests`로 데스크톱 회귀 테스트도 실행한다.
+
+웹 검사와 서버 변경 절차는 각각 [웹 가이드](../docs/web.md), [백엔드 가이드](../docs/backend.md)를 따른다.
 
 ## 릴리스 자동화
 
@@ -95,9 +97,10 @@ MDLogger 소스는 해당 태그의 GitHub `Source code (zip/tar.gz)`로 제공�
 
 의존성이나 lockfile을 변경하면 다음을 확인한다.
 
-- `scripts/desktop_license_policy.json`과 `scripts/generate_desktop_licenses.py`로 고지·inventory를 갱신하고 `--check`로 대조한다. Linux 증거는 Flatpak과 같은 Python 3.14 wheel 환경에서 확인한다.
-- 웹 고지는 `web/README.md`의 생성·추적·실제 번들 검사를 수행한다. 검사에 사용한 source map은 배포 전에 제거한다.
+- [`desktop_license_policy.json`](../scripts/desktop_license_policy.json)의 검토 결과를 기준으로 고지·inventory를 대조한다. Linux에서는 기본 개발 환경을 교체하지 않도록 별도 환경에서 `UV_PROJECT_ENVIRONMENT="${TMPDIR:-/tmp}/mdlogger-license-env" uv run --python 3.14.9 --frozen python scripts/generate_desktop_licenses.py --check`를 실행한다. 이 검사는 파일을 재생성하거나 최종 Flatpak 이미지 검사를 대신하지 않는다.
+- 웹 고지는 `docs/web.md`의 생성·추적·실제 번들 검사를 수행한다. 검사에 사용한 source map은 배포 전에 제거한다.
 - 새 라이선스, 누락 원문, hash 차이를 검사 완화로 숨기지 않는다. 라이선스 원문은 생성 요약문으로 대체하지 않는다.
+- 데스크톱 검사는 `git ls-files`로 배포 대상 Python 파일을 찾는다. 삭제한 파일이 인덱스에 남은 작업 트리에서는 고지를 비교하기 전에 검사가 중단될 수 있다. 최종 검사는 릴리스 대상 커밋의 깨끗한 체크아웃에서 수행한다.
 - PySide6-Essentials만 사용하며 WebEngine·Pdf·Multimedia와 Chromium/FFmpeg를 포함하지 않는다. 출처 미확인 `PAL-relaxed.hex`, `PAL-relaxed_bright.hex`도 제외한다.
 - Windows 고지는 설치된 법률 원문과 공개 소스 안내로 연결되어야 한다. Windows에서 제외하는 내부 inventory·source 문서를 로컬 설치 경로로 안내하지 않는다.
 
@@ -113,7 +116,6 @@ PowerShell에서 실행한다. Inno Setup 6과 Windows 기본 .NET Framework com
 uv sync --locked --group dev
 uv run python scripts/generate_build_config.py
 uv run python scripts/generate_desktop_licenses.py --check
-pwsh -NoProfile -File scripts/update/build_helper.ps1
 uv run pyinstaller --noconfirm --clean MDLogger.spec
 pwsh -NoProfile -File scripts/ensure_inno_setup.ps1
 $version = uv run python -c "from mdlogger._version import __version__; print(__version__)"
@@ -142,4 +144,4 @@ flatpak run io.github.dusten45.MDLogger
 
 `0029_release_policy_v100.sql`은 최소 지원 버전을 변경하는 별도 정책이다. 적용 번호가 비었다는 이유로 실행하거나 실행하지 않은 migration을 적용된 것으로 표시하지 않는다. hosted 변경 전 `supabase migration list --linked`와 `supabase db push --linked --dry-run`으로 실제 대상과 정책 영향을 확인한다. 전체 migration 적용 명령을 무조건 운영 프로젝트에 실행하지 않는다.
 
-웹은 별도로 빌드·배포한다. production은 `main`만 허용하고 배포 전 audit·라이선스·lint·테스트·번들·source map 제거·비밀값 검사를 수행한다. 자세한 명령과 PWA의 온라인 사용 경계는 [웹 README](../web/README.md)를 따른다.
+웹은 별도로 빌드·배포한다. `npm run test:i18n`은 [CI](../.github/workflows/ci.yml)에서 실행한다. [웹 배포 workflow](../.github/workflows/web-deploy.yml)는 production을 `main`에서만 허용하며, audit·배포 설정·라이선스 검사, 빌드·lint·번들 검증, source map 제거와 비밀값 검사를 거쳐 배포한다. 자세한 명령과 PWA의 온라인 사용 경계는 [웹 가이드](../docs/web.md)를 따른다.

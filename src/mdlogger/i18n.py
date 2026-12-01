@@ -1782,7 +1782,7 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
         UiLanguage.EN: "You are using the latest version.",
         UiLanguage.JA: "最新バージョンを使用中です。",
     },
-    # ----- 모드 관리 / 관리자 창 (admin_window.py & mode_manager.py) -----
+    # ----- 모드 관리 / 관리자 창 (admin_window.py) -----
     "관리자 — 덱·금제 버전": {
         UiLanguage.KO: "관리자 — 덱·금제 버전",
         UiLanguage.EN: "Admin — Decks & Banlist Versions",
@@ -3842,91 +3842,6 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
         UiLanguage.KO: "서버 요청 실패",
         UiLanguage.EN: "Server Request Failed",
         UiLanguage.JA: "サーバーリクエスト失敗",
-    },
-    "예: dc-cup-2026-08": {
-        UiLanguage.KO: "예: dc-cup-2026-08",
-        UiLanguage.EN: "e.g. dc-cup-2026-08",
-        UiLanguage.JA: "例: dc-cup-2026-08",
-    },
-    "모드 id": {
-        UiLanguage.KO: "모드 id",
-        UiLanguage.EN: "Mode ID",
-        UiLanguage.JA: "モードID",
-    },
-    "예: 26.08 DC컵": {
-        UiLanguage.KO: "예: 26.08 DC컵",
-        UiLanguage.EN: "e.g. 26.08 DC Cup",
-        UiLanguage.JA: "例: 26.08 DCカップ",
-    },
-    "예: dc_cup_2026_08": {
-        UiLanguage.KO: "예: dc_cup_2026_08",
-        UiLanguage.EN: "e.g. dc_cup_2026_08",
-        UiLanguage.JA: "例: dc_cup_2026_08",
-    },
-    "예: 26.08": {
-        UiLanguage.KO: "예: 26.08",
-        UiLanguage.EN: "e.g. 26.08",
-        UiLanguage.JA: "例: 26.08",
-    },
-    "활성 (기록 추가 가능)": {
-        UiLanguage.KO: "활성 (기록 추가 가능)",
-        UiLanguage.EN: "Active (available for recording)",
-        UiLanguage.JA: "有効 (記録追加可能)",
-    },
-    "모드 id와 표시명은 필수입니다.": {
-        UiLanguage.KO: "모드 id와 표시명은 필수입니다.",
-        UiLanguage.EN: "Mode ID and Display Name are required.",
-        UiLanguage.JA: "モードIDと表示名は必須です。",
-    },
-    "모드 관리 (개발자)": {
-        UiLanguage.KO: "모드 관리 (개발자)",
-        UiLanguage.EN: "Mode Manager (Developer)",
-        UiLanguage.JA: "モード管理 (開発者)",
-    },
-    "문맥": {
-        UiLanguage.KO: "문맥",
-        UiLanguage.EN: "Context",
-        UiLanguage.JA: "コンテキスト",
-    },
-    "모드 추가 실패": {
-        UiLanguage.KO: "모드 추가 실패",
-        UiLanguage.EN: "Failed to Add Mode",
-        UiLanguage.JA: "モード追加失敗",
-    },
-    "모드를 추가하지 못했습니다.\n\n{exc}": {
-        UiLanguage.KO: "모드를 추가하지 못했습니다.\n\n{exc}",
-        UiLanguage.EN: "Could not add the mode.\n\n{exc}",
-        UiLanguage.JA: "モードを追加できませんでした。\n\n{exc}",
-    },
-    "모드 편집 실패": {
-        UiLanguage.KO: "모드 편집 실패",
-        UiLanguage.EN: "Failed to Edit Mode",
-        UiLanguage.JA: "モード編集失敗",
-    },
-    "모드를 편집하지 못했습니다.\n\n{exc}": {
-        UiLanguage.KO: "모드를 편집하지 못했습니다.\n\n{exc}",
-        UiLanguage.EN: "Could not edit the mode.\n\n{exc}",
-        UiLanguage.JA: "モードを編集できませんでした。\n\n{exc}",
-    },
-    "전환": {
-        UiLanguage.KO: "전환",
-        UiLanguage.EN: "Toggle",
-        UiLanguage.JA: "切替",
-    },
-    "모드 '{mode_id}'를 삭제할까요?\n(기존 기록 보존을 위해 비활성화를 권장합니다.)": {
-        UiLanguage.KO: "모드 '{mode_id}'를 삭제할까요?\n(기존 기록 보존을 위해 비활성화를 권장합니다.)",
-        UiLanguage.EN: "Delete mode '{mode_id}'?\n(Deactivating is recommended to preserve existing records.)",
-        UiLanguage.JA: "モード '{mode_id}' を削除しますか？\n(既存の記録を保持するため無効化を推奨します。)",
-    },
-    "모드 삭제 실패": {
-        UiLanguage.KO: "모드 삭제 실패",
-        UiLanguage.EN: "Failed to Delete Mode",
-        UiLanguage.JA: "モード削除失敗",
-    },
-    "모드를 삭제하지 못했습니다.\n\n{exc}": {
-        UiLanguage.KO: "모드를 삭제하지 못했습니다.\n\n{exc}",
-        UiLanguage.EN: "Could not delete the mode.\n\n{exc}",
-        UiLanguage.JA: "モードを削除できませんでした。\n\n{exc}",
     },
     "게스트 기록을 가져오지 못했습니다. 게스트 데이터는 그대로 보존됩니다.\n{error}": {
         UiLanguage.KO: "게스트 기록을 가져오지 못했습니다. 게스트 데이터는 그대로 보존됩니다.\n{error}",
