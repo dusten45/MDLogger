@@ -17,4 +17,6 @@
         // 새로고침해도 클라이언트 라우팅이 동작하도록 한다.
         "not_found_handling": "single-page-application",
     },
+    "workers_dev": false,
+    "preview_urls": false,
 }
