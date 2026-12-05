@@ -92,7 +92,7 @@ export function HistoryPage() {
         let cancelled = false;
         const ticket = ++generation.current;
         Promise.all([
-            listGameModes(),
+            listGameModes({ includeInactive: true }),
             fetchDecks().catch(() => ["기타"]),
             getHistoryPage(contextId),
         ])

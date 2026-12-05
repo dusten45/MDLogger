@@ -3,12 +3,14 @@
 import { getSupabaseClient } from "../lib/supabase";
 import type { GameMode } from "./types";
 
-export async function listGameModes(): Promise<GameMode[]> {
-  const { data, error } = await getSupabaseClient()
-    .from("game_modes")
-    .select("*")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true });
+export async function listGameModes({ includeInactive = false }: { includeInactive?: boolean } = {}): Promise<GameMode[]> {
+  const query = getSupabaseClient().from("game_modes").select("*");
+  const modes = includeInactive
+    ? query.order("is_active", { ascending: false })
+    : query.eq("is_active", true);
+  const { data, error } = await modes
+    .order("sort_order", { ascending: true })
+    .order("id", { ascending: false });
   if (error) {
     throw error;
   }

@@ -5,16 +5,17 @@
 
 ## 구성
 
-Git이 추적하는 `migrations/`의 SQL 파일은 `0001`부터 `0031`까지다. 로컬 작업 폴더에는 Git이 추적하지 않는 SQL도 있을 수 있으므로 reset이나 배포 전에는 실제 파일 목록을 확인한다.
+Git이 추적하는 `migrations/`의 SQL 파일은 `0001`~`0028`, `0030`~`0031`, `0035`다. 로컬 작업 폴더에는 Git이 추적하지 않는 SQL도 있을 수 있으므로 reset이나 배포 전에는 실제 파일 목록을 확인한다.
 
 | 범위 | 주요 역할 |
 | --- | --- |
 | `0001`~`0021` | 개인 기록·프로필·장치, RLS, change-version 동기화·CAS, 분석 projection, 계정 운영, 환경·릴리스 정책, 권한 보완 |
 | `0022`~`0024` | 게임 모드와 전후 상태, 등록·게스트 payload v2 |
 | `0025`~`0027` | 취향 설정, 점수 입력 방식, 덱 카탈로그 캐시 |
-| `0028`~`0029` | 릴리스 정책 값 변경. `0029`는 hosted 적용 보류 경계가 있으므로 아래 주의사항 필수 |
+| `0028` | 릴리스 정책 값 변경 |
 | `0030` | `game_create_receipts`, 생성 요청 멱등성 및 기존 쓰기 계약 호환 wrapper |
 | `0031` | 개인 기록 상태·통계·목록 읽기 모델 |
+| `0035` | 랭크·레이팅 모드 월간 자동 롤오버 원장·RPC 및 `pg_cron` 스케줄 |
 
 [`config.toml`](../supabase/config.toml)은 로컬 프로젝트 ID를 `mdlogger`로 두고 TOTP 등록·검증을 켠다. 이는 앱이 모든 사용자에게 MFA를 요구한다는 뜻이 아니다. Edge Function **4개**에 모두 `verify_jwt = true`를 명시한다. 게스트 클라이언트는 사용자 로그인 토큰 대신 공개 anon 키를 보내며, 나머지 세 함수는 `getUser`로 요청자도 확인한다.
 
@@ -58,22 +59,21 @@ hosted 사용자 데이터를 조회하거나 소스 앱을 운영 서버에 자
 
 대상 프로젝트, 백업·복구 수단, 적용 SQL과 구버전 호환성을 소유자가 확인한 뒤
 별도로 승인된 변경만 실행한다. 이미 연결된 대상이 맞는지 확인한 운영 환경에서
-다음은 **적용하지 않는 사전 확인**이다.
+다음 Supabase CLI 2.122.0 명령으로 적용 전 이력을 조회하고 dry-run을 실행한다.
 
 ```sh
 : "${VERIFIED_PROJECT_REF:?set the verified project ref first}"
-supabase migration list --remote="$VERIFIED_PROJECT_REF"
-supabase db push --remote="$VERIFIED_PROJECT_REF" --dry-run --skip-vault
+supabase migration list --project-ref "$VERIFIED_PROJECT_REF"
+supabase db push --project-ref "$VERIFIED_PROJECT_REF" --dry-run --skip-vault
 ```
 
-**`0029_release_policy_v100.sql`의 의도적인 적용 공백을 자동으로 메우지 않는다.**
-이 파일은 최소 지원 버전과 최신 버전을 `1.0.0`으로 바꾼다. 이후 `0030`·`0031`이
-적용되어 있어도 누락 이력을 오류로 단정할 수 없다. 로컬 reset은 모든 마이그레이션을
-적용하므로 hosted 이력과 다를 수 있다. 실제 이력·정책을 먼저 확인하고,
-전체 `db push`, `--include-all`, 이력 repair로 우회하지 않는다.
+`0029`는 hosted에 적용된 적이 없고 이후 번호가 이미 적용된 상태에서 일반
+`db push`를 막으므로 소유자 결정으로 저장소에서 제거했다. 이력이 다르면 원인과
+정책 영향을 먼저 확인한다. `--include-all`이나 `migration repair`로 이력 차이를
+무조건 우회하지 않는다.
 
 함수 배포도 별도 변경이다. 승인된 함수와 확인한 프로젝트만
-`supabase functions deploy <function-name> --remote=<verified-project-ref>`로
+`supabase functions deploy <function-name> --project-ref <verified-project-ref>`로
 지정한다. 이미 적용된 SQL은 수정하지 않고 새 migration으로 forward-fix한다.
 DB 복원과 릴리스 정책 상향은 일반 기능 배포에 묶지 않는다.
 [릴리스 문서](release.md)를 운영 기준으로 사용한다.

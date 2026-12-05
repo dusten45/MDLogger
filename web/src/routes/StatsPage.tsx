@@ -34,7 +34,7 @@ export function StatsPage() {
 
     useEffect(() => {
         let cancelled = false;
-        Promise.all([listGameModes(), getGameStatistics(contextId)])
+        Promise.all([listGameModes({ includeInactive: true }), getGameStatistics(contextId)])
             .then(([modeRows, data]) => {
                 if (cancelled) {
                     return;

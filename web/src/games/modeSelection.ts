@@ -7,6 +7,7 @@
 import type { GameMode } from "./types";
 
 const LAST_USED_KEY = "mdlogger.last_used_mode";
+const MONTHLY_MODE_ID = /^(rank|rating)-(\d{4})-(0[1-9]|1[0-2])$/;
 
 export function getLastUsedModeId(): string | null {
   if (typeof window === "undefined") {
@@ -30,11 +31,25 @@ export function setLastUsedModeId(modeId: string): void {
   }
 }
 
+function resolvePreferredModeId(preferredId: string | null, activeModes: GameMode[]): string | null {
+  const monthlyKind = preferredId && MONTHLY_MODE_ID.exec(preferredId)?.[1];
+  if (preferredId && monthlyKind) {
+    let newestId: string | null = null;
+    for (const { id } of activeModes) {
+      if (id >= preferredId && (newestId === null || id > newestId) && MONTHLY_MODE_ID.exec(id)?.[1] === monthlyKind) {
+        newestId = id;
+      }
+    }
+    return newestId;
+  }
+  return activeModes.find((mode) => mode.id === preferredId)?.id ?? null;
+}
+
 /**
  * 시작 시 사용할 모드 id를 결정한다.
- * - defaultMode가 특정 모드면 그 모드
- * - 'last_used'(또는 빈 값)면 lastUsedModeId
- * - 둘 다 없거나 비활성이면 첫 활성 모드
+ * - 설정에 지정된 모드, 마지막으로 사용한 모드 순서로 시도한다.
+ * - 월간 모드는 같은 종류의 활성 모드 중 가장 최근 시즌으로 이동한다.
+ * - 선택할 수 있는 모드가 없으면 첫 활성 모드
  * - 활성 모드가 없으면 null
  */
 export function resolveInitialModeId(
@@ -42,20 +57,12 @@ export function resolveInitialModeId(
   defaultMode: string,
   lastUsedModeId: string | null,
 ): string | null {
-  if (modes.length === 0) {
-    return null;
-  }
+  const activeModes = modes.filter((mode) => mode.is_active);
   if (defaultMode && defaultMode !== "last_used") {
-    const match = modes.find((mode) => mode.id === defaultMode);
-    if (match) {
-      return match.id;
+    const resolvedId = resolvePreferredModeId(defaultMode, activeModes);
+    if (resolvedId !== null) {
+      return resolvedId;
     }
   }
-  if (lastUsedModeId) {
-    const match = modes.find((mode) => mode.id === lastUsedModeId);
-    if (match) {
-      return match.id;
-    }
-  }
-  return modes[0].id;
+  return resolvePreferredModeId(lastUsedModeId, activeModes) ?? activeModes[0]?.id ?? null;
 }

@@ -7,6 +7,7 @@ played_at 은 로컬 ISO 타임스탬프 'YYYY-MM-DDTHH:MM:SS' 로 저장한다.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import uuid
 from datetime import date, datetime
@@ -342,16 +343,16 @@ def get_last_rating(conn: sqlite3.Connection, mode_id: str) -> int | None:
 
 
 def get_play_modes(conn: sqlite3.Connection) -> list[sqlite3.Row]:
-    """전체 모드 기준정보 (로컬 play_modes 캐시, sort_order 순)."""
+    """전체 모드 기준정보 (로컬 play_modes 캐시, 활성 모드 우선)."""
     return conn.execute(
-        "SELECT * FROM play_modes ORDER BY sort_order ASC, id ASC"
+        "SELECT * FROM play_modes ORDER BY is_active DESC, sort_order ASC, id DESC"
     ).fetchall()
 
 
 def get_active_play_modes(conn: sqlite3.Connection) -> list[sqlite3.Row]:
     """활성 모드만 (A3). 선택·기록 가능한 모드 목록."""
     return conn.execute(
-        "SELECT * FROM play_modes WHERE is_active=1 ORDER BY sort_order ASC, id ASC"
+        "SELECT * FROM play_modes WHERE is_active=1 ORDER BY sort_order ASC, id DESC"
     ).fetchall()
 
 
@@ -387,23 +388,42 @@ def set_last_used_mode(conn: sqlite3.Connection, mode_id: str | None) -> None:
 def resolve_default_mode_id(conn: sqlite3.Connection) -> str | None:
     """앱 시작 시 사용할 기본 모드 id를 결정한다 (spec §6.1).
 
-    default_mode가 특정 모드면 그 모드, 'last_used'(또는 NULL)면 last_used_mode,
-    그것도 없으면 첫 활성 모드. 활성 모드가 없으면 None.
+    default_mode, last_used_mode, 첫 활성 모드 순으로 선택한다.
+    월별 모드는 같은 종류의 최신 활성 시즌으로 이어진다.
     """
-    active = get_active_play_modes(conn)
-    if not active:
+    active_ids = [str(mode["id"]) for mode in get_active_play_modes(conn)]
+    if not active_ids:
         return None
+
+    monthly_pattern = re.compile(r"^(rank|rating)-(\d{4})-(0[1-9]|1[0-2])$")
+
+    def resolve_preferred(preferred_id: str | None) -> str | None:
+        if preferred_id is None:
+            return None
+        monthly = monthly_pattern.fullmatch(preferred_id)
+        if monthly:
+            prefix = f"{monthly[1]}-"
+            newest = max(
+                (
+                    mode_id
+                    for mode_id in active_ids
+                    if mode_id >= preferred_id
+                    and mode_id.startswith(prefix)
+                    and monthly_pattern.fullmatch(mode_id)
+                ),
+                default=None,
+            )
+            if newest is not None:
+                return newest
+        return preferred_id if preferred_id in active_ids else None
+
     default = get_default_mode(conn)
-    if default and default != "last_used":
-        for mode in active:
-            if mode["id"] == default:
-                return str(mode["id"])
-    last_used = get_last_used_mode(conn)
-    if last_used:
-        for mode in active:
-            if mode["id"] == last_used:
-                return str(mode["id"])
-    return str(active[0]["id"])
+    if default is not None and default != "last_used":
+        resolved = resolve_preferred(default)
+        if resolved is not None:
+            return resolved
+    last_used = resolve_preferred(get_last_used_mode(conn))
+    return last_used if last_used is not None else active_ids[0]
 
 
 def get_last_my_deck(conn: sqlite3.Connection) -> str:

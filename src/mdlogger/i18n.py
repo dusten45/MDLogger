@@ -3668,6 +3668,47 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
         UiLanguage.EN: "Add Mode",
         UiLanguage.JA: "モード追加",
     },
+    "월간 업데이트": {
+        UiLanguage.KO: "월간 업데이트",
+        UiLanguage.EN: "Monthly Update",
+        UiLanguage.JA: "月次更新",
+    },
+    (
+        "현재 UTC 월의 랭크·레이팅 모드를 생성하거나 활성화합니다.\n"
+        "UTC 기준 매월 2일부터 이전 월 모드를 비활성화합니다.\n"
+        "이벤트 포인트 모드는 그대로 유지합니다. 계속할까요?"
+    ): {
+        UiLanguage.KO: (
+            "현재 UTC 월의 랭크·레이팅 모드를 생성하거나 활성화합니다.\n"
+            "UTC 기준 매월 2일부터 이전 월 모드를 비활성화합니다.\n"
+            "이벤트 포인트 모드는 그대로 유지합니다. 계속할까요?"
+        ),
+        UiLanguage.EN: (
+            "Creates or activates ranked and rating modes for the current UTC month.\n"
+            "Starting on the 2nd of the month in UTC, it deactivates the previous month's modes.\n"
+            "Event points modes stay as they are. Continue?"
+        ),
+        UiLanguage.JA: (
+            "UTCの今月分のランク・レーティングモードを作成または有効化します。\n"
+            "UTCで毎月2日以降は、前月のモードを無効化します。\n"
+            "イベントポイントモードはそのまま維持します。続行しますか？"
+        ),
+    },
+    "활성화한 모드 ({ids})": {
+        UiLanguage.KO: "활성화한 모드 ({ids})",
+        UiLanguage.EN: "Activated modes ({ids})",
+        UiLanguage.JA: "有効化したモード（{ids}）",
+    },
+    "비활성화한 모드 ({ids})": {
+        UiLanguage.KO: "비활성화한 모드 ({ids})",
+        UiLanguage.EN: "Deactivated modes ({ids})",
+        UiLanguage.JA: "無効化したモード（{ids}）",
+    },
+    "이미 최신 상태여서 변경된 모드가 없습니다.": {
+        UiLanguage.KO: "이미 최신 상태여서 변경된 모드가 없습니다.",
+        UiLanguage.EN: "Modes are already up to date.",
+        UiLanguage.JA: "モードはすでに最新の状態です。",
+    },
     "예: dc-cup-2026-09": {
         UiLanguage.KO: "예: dc-cup-2026-09",
         UiLanguage.EN: "e.g. dc-cup-2026-09",
