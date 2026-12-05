@@ -145,6 +145,6 @@ flatpak run io.github.dusten45.MDLogger
 
 현재 웹의 멱등 생성과 전체 기록 조회에는 `0030_idempotent_game_creates.sql`, `0031_web_read_models.sql`이 필요하다. schema 1 / payload 2 계약과 기존 로컬 naive ISO `played_at` 의미를 유지한다.
 
-`0029_release_policy_v100.sql`은 최소 지원 버전을 변경하는 별도 정책이다. 적용 번호가 비었다는 이유로 실행하거나 실행하지 않은 migration을 적용된 것으로 표시하지 않는다. hosted 변경 전 [백엔드의 CLI 사전 확인 절차](backend.md#hosted-변경)로 검증한 대상의 이력과 정책 영향을 대조한다. 전체 migration 적용 명령을 무조건 운영 프로젝트에 실행하지 않는다.
+`release_policy`의 최소 지원 버전이나 최신 버전을 올릴 때는 적용 이력과 로컬 파일의 최신 번호보다 큰 번호로 새 마이그레이션을 작성한다. hosted 적용 전에 [백엔드의 CLI 사전 확인 절차](backend.md#hosted-변경)를 따라 대상 프로젝트의 이력과 정책 영향을 대조한다. 릴리스 정책 상향은 별도로 승인받아 적용한다.
 
 웹은 별도로 빌드·배포한다. `npm run test:i18n`은 [CI](../.github/workflows/ci.yml)에서 실행한다. [웹 배포 workflow](../.github/workflows/web-deploy.yml)는 production을 `main`에서만 허용하며, audit·배포 설정·라이선스 검사, 빌드·lint·번들 검증, source map 제거와 비밀값 검사를 거쳐 배포한다. 자세한 명령과 PWA의 온라인 사용 경계는 [웹 가이드](../docs/web.md)를 따른다.
