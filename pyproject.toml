@@ -31,6 +31,10 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mdlogger"]
+exclude = ["src/mdlogger/admin_*.py", "src/mdlogger/ui/admin_*.py"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["src/mdlogger/admin_*.py", "src/mdlogger/ui/admin_*.py", "scripts/manage_game_modes.py", "local-admin/**", "supabase/migrations/*_admin_records*.sql", "supabase/tests/database/*_admin_records*.sql", "docs/operations/**"]
 
 [tool.hatch.version]
 path = "src/mdlogger/_version.py"

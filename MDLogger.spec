@@ -26,7 +26,15 @@ from PyInstaller.utils.hooks import collect_data_files
 
 # 애플리케이션 자체 데이터는 기존 방식으로 수집한다. 법률 문서는 COLLECT 완료 후
 # onedir 최상위에 복사해 PyInstaller의 기본 ``_internal`` 구조를 바꾸지 않는다.
-datas = collect_data_files("mdlogger")
+def is_admin_data(entry):
+    return any(
+        marker in str(path).replace("\\", "/")
+        for path in entry[:2]
+        for marker in ("mdlogger/admin_", "mdlogger/ui/admin_")
+    )
+
+
+datas = [entry for entry in collect_data_files("mdlogger") if not is_admin_data(entry)]
 
 # pyqtgraph hook은 colors/maps 전체를 수집한다. 다음 두 palette는 upstream에서
 # 라이선스와 출처를 확인할 수 없어, 사용자 결정에 따라 모든 데스크톱 배포에서 제외한다.
@@ -72,6 +80,13 @@ a = Analysis(
     hooksconfig={},
     runtime_hooks=[],
     excludes=[
+        "mdlogger.admin_app",
+        "mdlogger.admin_modes",
+        "mdlogger.admin_records",
+        "mdlogger.admin_records_app",
+        "mdlogger.ui.admin_window",
+        "mdlogger.ui.admin_modes_panel",
+        "mdlogger.ui.admin_records_window",
         "tkinter",
         "_tkinter",
         "setuptools",
@@ -95,7 +110,8 @@ a.binaries = [
 a.datas = [
     entry
     for entry in a.datas
-    if entry[0].replace("\\", "/") not in excluded_pyqtgraph_data
+    if not is_admin_data(entry)
+    and entry[0].replace("\\", "/") not in excluded_pyqtgraph_data
     and entry[0].replace("\\", "/") != "PySide6/resources/icudtl.dat"
 ]
 pyz = PYZ(a.pure)
