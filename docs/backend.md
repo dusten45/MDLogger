@@ -1,7 +1,7 @@
 # MDLogger Supabase
 
-[`supabase/`](../supabase/)에는 데스크톱과 웹이 공유하는 SQL 스키마·RLS·RPC 및 Edge Function 소스가 있다.
-아래는 **저장소 계약**이며 현재 hosted 배포 상태를 보증하지 않는다.
+[`supabase/`](../supabase/)에는 데스크톱과 웹이 공유하는 SQL 스키마, 행 단위 접근 제어(RLS), RPC와 Edge Function 소스가 있다.
+이 문서는 저장소의 구현을 설명한다. 운영 DB의 마이그레이션 이력, 예약 작업과 함수 배포 상태는 해당 프로젝트에서 별도로 확인한다.
 
 ## 구성
 
@@ -36,21 +36,42 @@ Git이 추적하는 `migrations/`의 SQL 파일은 `0001`~`0028`, `0030`~`0031`,
 - 계정 삭제는 개인 데이터와 생성 영수증을 제거하지만 분석 관측을 일괄 철회하지 않는다. `export_account_data`는 profile·games·devices 사본이며 설정·Auth 정보·분석·생성 영수증을 포함한 전체 백업이 아니다.
 - 클라이언트에는 publishable(anon) key만 둔다. service-role/secret key는 서버 전용이며 `analytics`와 내부 영수증 테이블에 대한 클라이언트 직접 접근을 허용하지 않는다.
 
+## 랭크·레이팅 월간 시즌 전환
+
+[마이그레이션 0035](../supabase/migrations/0035_monthly_game_modes_rollover.sql)는
+`pg_cron`에 매일 실행하는 작업(`0 0 * * *`)을 등록한다. 이 작업이 호출하는
+`public.rollover_monthly_game_modes()`는 기본적으로 **UTC 날짜**를 기준으로 시즌을 정한다.
+경기별 `played_at`은 계속 사용자의 로컬 시각으로 저장한다.
+
+| 실행 시점 | 기본 동작 |
+| --- | --- |
+| 해당 월 첫 실행 | `rank-YYYY-MM`과 `rating-YYYY-MM` 모드를 생성하거나 다시 활성화한다. 빠진 과거 시즌은 소급 생성하지 않는다. |
+| 매월 1일 | 이전 시즌의 활성 상태를 변경하지 않는다. 기존에 활성화된 시즌은 새 시즌과 함께 선택할 수 있다. |
+| 2일 이후 첫 실행 | 이번 달보다 오래된 월별 랭크·레이팅 모드를 비활성화한다. 1일에 실행하지 못했다면 당월 활성화도 함께 처리한다. |
+
+이벤트 점수전, 월별 ID 규칙을 따르지 않는 모드와 미래 시즌은 이전 시즌 정리 대상에서 제외한다.
+`game_mode_monthly_rollovers`에 활성화와 비활성화 완료 시점을 따로 기록해 기본 실행에서 완료된 단계를 건너뛴다.
+일반 클라이언트는 이 원장을 조회하거나 전환 함수를 실행할 수 없다.
+[회귀 테스트](../supabase/tests/database/0035_monthly_game_modes_rollover.sql)는 연도 변경, 실행 누락, 재실행과 권한을 검사한다.
+이 예약 작업은 경기 기록이나 진단 데이터를 삭제하지 않는다.
+
 ## 로컬 개발
 
 함수의 Deno 설정은 [`functions/deno.json`](../supabase/functions/deno.json) 하나이며 `compilerOptions.strict`는 `true`다. 별도 JSONC 설정은 없다. [`functions/deno.lock`](../supabase/functions/deno.lock)은 JSON 형식의 의존성 잠금 파일이다. `supabase/functions/`에서 `deno check --frozen */index.ts`로 잠금 파일을 갱신하거나 함수를 실행하지 않고 네 진입점을 검사할 수 있다.
 
-아래 명령은 [Supabase CLI 3.4.0](https://github.com/supabase/cli/releases/tag/v3.4.0) 기준이다.
-`supabase --version`으로 확인한 뒤 로컬 컨테이너 런타임과 **폐기 가능한 로컬 개발 DB**에서만 실행한다.
-3.x의 `db reset`은 기본 대상인 로컬 DB의 데이터도 지운다.
+이 문서의 로컬·원격 명령은 [Supabase CLI 3.x](https://supabase.com/docs/reference/cli/supabase-db-reset) 기준이다.
+저장소 루트에서 `supabase --version`으로 버전을 확인한다. 아래 명령은 로컬 컨테이너 런타임과
+**폐기 가능한 로컬 개발 DB**에서만 실행한다.
 
 ```sh
 supabase start
-supabase db reset
 supabase functions serve
 ```
 
-로컬 검사에는 `--remote`나 구버전의 `--linked`, `--db-url`을 추가하지 않는다. 함수 환경 파일도
+로컬 DB를 처음부터 다시 만들어야 할 때만 `supabase start` 후 `supabase db reset`을 실행한다.
+이 명령은 **로컬 DB의 기존 데이터를 지우고** 작업 폴더의 마이그레이션을 다시 적용한다.
+
+로컬 검사에는 `--remote`, `--linked`, `--project-ref`, `--db-url`을 추가하지 않는다. 함수 환경 파일도
 로컬 URL·키만 사용한다. 함수 실행에는 외부 Gist 조회가 있을 수 있으므로
 로컬 DB 사용과 완전한 네트워크 격리는 별개다. 테스트·기능 확인을 위해
 hosted 사용자 데이터를 조회하거나 소스 앱을 운영 서버에 자동 연결하지 않는다.
@@ -58,13 +79,15 @@ hosted 사용자 데이터를 조회하거나 소스 앱을 운영 서버에 자
 ## Hosted 변경
 
 대상 프로젝트, 백업·복구 수단, 적용 SQL과 구버전 호환성을 소유자가 확인한 뒤
-별도로 승인된 변경만 실행한다. 이미 연결된 대상이 맞는지 확인한 운영 환경에서
-다음 Supabase CLI 2.122.0 명령으로 적용 전 이력을 조회하고 dry-run을 실행한다.
+별도로 승인된 변경만 실행한다. CLI 3.x에서 [이력 조회](https://supabase.com/docs/reference/cli/supabase-migration-list)와
+[적용 예정 목록 확인](https://supabase.com/docs/reference/cli/supabase-db-push)은 기본적으로 로컬 DB를 대상으로 한다.
+운영 점검 시 확인한 프로젝트 참조값을 `VERIFIED_PROJECT_REF`에 지정하고 다음 명령을 실행한다.
+두 명령 모두 출력된 대상이 의도한 프로젝트인지 확인한다.
 
 ```sh
 : "${VERIFIED_PROJECT_REF:?set the verified project ref first}"
-supabase migration list --project-ref "$VERIFIED_PROJECT_REF"
-supabase db push --project-ref "$VERIFIED_PROJECT_REF" --dry-run --skip-vault
+supabase migration list --remote="$VERIFIED_PROJECT_REF"
+supabase db push --remote="$VERIFIED_PROJECT_REF" --dry-run --skip-vault
 ```
 
 `0029`는 hosted에 적용된 적이 없고 이후 번호가 이미 적용된 상태에서 일반
@@ -72,8 +95,8 @@ supabase db push --project-ref "$VERIFIED_PROJECT_REF" --dry-run --skip-vault
 정책 영향을 먼저 확인한다. `--include-all`이나 `migration repair`로 이력 차이를
 무조건 우회하지 않는다.
 
-함수 배포도 별도 변경이다. 승인된 함수와 확인한 프로젝트만
-`supabase functions deploy <function-name> --project-ref <verified-project-ref>`로
-지정한다. 이미 적용된 SQL은 수정하지 않고 새 migration으로 forward-fix한다.
+[함수 배포](https://supabase.com/docs/reference/cli/supabase-functions-deploy)는 별도 변경이다.
+`supabase functions deploy <함수명> --remote=<프로젝트 참조값>`은 실제로 배포하므로
+승인된 함수명과 확인한 대상만 명시한다. 이미 적용된 SQL은 보존하고 새 마이그레이션으로 수정한다.
 DB 복원과 릴리스 정책 상향은 일반 기능 배포에 묶지 않는다.
 [릴리스 문서](release.md)를 운영 기준으로 사용한다.

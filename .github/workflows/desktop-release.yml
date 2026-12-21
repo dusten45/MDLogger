@@ -1,16 +1,16 @@
-name: Desktop release draft
+name: Desktop build verification (Windows + Flatpak)
 
 on:
     workflow_dispatch:
         inputs:
             tag:
-                description: "빌드할 existing annotated tag. 예: v1.2.3"
+                description: "검증할 기존 annotated tag (예: v1.2.3). 공식 배포는 Windows release 사용"
                 required: true
                 type: string
             create_draft:
-                description: 모든 검증 후 GitHub Release draft 생성
+                description: "검토용 통합 초안 생성 (공개 금지, Windows 업데이트 서명 없음)"
                 required: true
-                default: true
+                default: false
                 type: boolean
 
 permissions:

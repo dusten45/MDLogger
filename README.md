@@ -3,7 +3,7 @@
 An unofficial match logging and analytics tool for Yu-Gi-Oh! MASTER DUEL, with Korean, English, and Japanese interfaces.
 
 - Record ranked, rating, and event matches; view personal results and statistics.
-- Windows and Linux desktop apps keep records in local, separate guest/account databases. Registered accounts support cross-device synchronization and conflict resolution.
+- The desktop app keeps guest and account records in separate local databases. Registered accounts support cross-device synchronization and conflict resolution.
 - The web/PWA requires an account and a network connection for match operations. Installing the PWA does not enable offline match storage.
 - The display language is stored on each device or browser, not in the account. The desktop app applies language changes on restart; the web app applies them immediately.
 - Desktop exports include CSV, Excel, and portable game archives. Account JSON export is separate and is not a complete application backup.
@@ -11,12 +11,12 @@ An unofficial match logging and analytics tool for Yu-Gi-Oh! MASTER DUEL, with K
 
 ## Get MDLogger
 
-- [Desktop downloads](https://github.com/dusten45/MDLogger/releases): Windows x64 installer and Linux x86_64 Flatpak bundles. A Windows-only release does not replace the Linux bundle.
-- [Web application](https://mdlogger.hhajae.com/): browser access and PWA installation.
+- **[Windows x64 installer](https://github.com/dusten45/MDLogger/releases/latest)** — Download `MDLoggerSetup-<version>.exe` from the latest release. Starting with v2.1.0, the installed app checks for updates and asks before downloading and installing them. Earlier versions require a manual installation.
+- **[Web app and PWA](https://mdlogger.hhajae.com/)** — Use MDLogger in a browser or install the PWA. Match operations require an account and an internet connection.
 
-Windows installer editions from v2.1.0 support automatic updates. Versions before v2.1.0 require manual installation.
+Official desktop releases are Windows x64 only. We no longer publish Linux Flatpak bundles. The [Flatpak build files](flatpak/) remain available for local builds. Existing Linux installations and local records are unaffected by this distribution change.
 
-Update signatures do not replace Windows Authenticode signing: administrator approval or SmartScreen warnings may still appear. Linux updates remain manual; no MDLogger automatic-update Flatpak remote is configured. See [update verification limits](docs/release.md#업데이트와-검증).
+The Windows updater verifies a signed manifest. Windows may still request administrator approval or display a SmartScreen warning. See [update verification limits](docs/release.md#업데이트와-검증).
 
 ## Run from source
 
@@ -39,7 +39,7 @@ For the browser app, use the Node version in [`web/.nvmrc`](web/.nvmrc) and foll
 | [`web/`](web/) | React/TypeScript web client, PWA assets, web development and deployment commands. |
 | [`supabase/`](supabase/) | Database migrations, access policies, RPCs and Edge Functions shared by the clients. |
 | [`tests/`](tests/) and [CI](.github/workflows/ci.yml) | Desktop regression tests (`uv run python -m unittest discover -s tests`) and the checks run for both clients. |
-| [`docs/release.md`](docs/release.md) | Desktop packaging, signing, license checks and release verification. |
+| [`docs/release.md`](docs/release.md) | Windows release workflow, signing, license checks and verification before and after publication. |
 
 For data handling, see the [privacy policy](docs/privacy-policy.md) and [terms of service](docs/terms-of-service.md). For distribution, see the [third-party notices](THIRD_PARTY_NOTICES.md), [desktop package licenses](licenses/desktop/package-licenses.md) and [source information](licenses/sources/desktop-source-offer.md).
 

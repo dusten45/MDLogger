@@ -138,13 +138,31 @@ test("settings still load when browser storage is blocked", async () => {
     }
 });
 
+// Compare the visible title, dates, notices and every article in document order.
+// The two source documents use one line per heading, paragraph or list item.
+function koreanSourceBlocks(markdown) {
+    return markdown.replace(/^# MDLogger /, "# ").split(/\r?\n/)
+        .map(line => line.replace(/^(?:#{1,3} |> ?|- |\d+\. |---$)/, "")
+            .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+            .replace(/\*\*|`/g, "")
+            .trim())
+        .filter(Boolean);
+}
+
+function renderedLegalBlocks(html) {
+    return Array.from(html.matchAll(/<(h[123]|p|li)\b[^>]*>(.*?)<\/\1>/gs), match =>
+        match[2].replace(/<[^>]*>/g, "").replaceAll("&amp;", "&").replaceAll("&#x27;", "'")
+            .replaceAll("&quot;", '"').trim());
+}
+
 test("both signup documents render every article in the selected language", async () => {
     const { SettingsContext } = await load("settings/context.ts");
     const { DEFAULT_SETTINGS } = await load("settings/webSettings.ts");
-    for (const [page, count, headings] of [
-        ["Terms", 10, ["서비스 이용약관", "Terms of Service", "サービス利用規約"]],
-        ["PrivacyPolicy", 13, ["개인정보 처리방침", "Privacy Policy", "プライバシーポリシー"]],
+    for (const [page, file, count, headings] of [
+        ["Terms", "terms-of-service.md", 10, ["서비스 이용약관", "Terms of Service", "サービス利用規約"]],
+        ["PrivacyPolicy", "privacy-policy.md", 13, ["개인정보 처리방침", "Privacy Policy", "プライバシーポリシー"]],
     ]) {
+        const source = await readFile(new URL(`../../docs/${file}`, import.meta.url), "utf8");
         const component = (await load(`routes/${page}Page.tsx`))[`${page}Page`];
         for (const [index, language] of locales.entries()) {
             const html = renderToStaticMarkup(createElement(StaticRouter, { location: "/" },
@@ -156,7 +174,17 @@ test("both signup documents render every article in the selected language", asyn
             assert.match(html, new RegExp(`<h1[^>]*>${headings[index]}</h1>`));
             assert.equal((html.match(/<h2>/g) ?? []).length, count);
             assert.match(html, /withdrawn_at/);
-            if (language !== "ko") {
+            assert.match(html, /Flatpak/);
+            assert.doesNotMatch(html, /지원 종료|end of support|サポート終了/i);
+            if (language === "ko") {
+                assert.deepEqual(renderedLegalBlocks(html), koreanSourceBlocks(source), file);
+            } else {
+                assert.match(html, language === "en" ? /Official distribution of the Linux desktop app/ : /Linux版デスクトップアプリの公式配布について/);
+                if (page === "Terms") {
+                    assert.match(html, language === "en" ? /Export Portable Archive.*Import Portable Archive/s : /ポータブルアーカイブをエクスポート.*ポータブルアーカイブをインポート/s);
+                } else {
+                    assert.match(html, language === "en" ? /\.mdlogger-export.*without encryption/s : /\.mdlogger-export.*暗号化されずに/s);
+                }
                 const withoutNamesMarkedKorean = html.replace(/<span lang="ko">[^<]*<\/span>/g, "");
                 assert.ok(!/\p{Script=Hangul}/u.test(withoutNamesMarkedKorean), `${page}: untranslated Korean in ${language}`);
             }

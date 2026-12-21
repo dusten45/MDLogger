@@ -9,11 +9,29 @@ export function TermsPage() {
             {(text) => (
                 <>
                     <section className="legal-section">
+                        <p><strong>{text({
+                            ko: "Linux 데스크톱 공식 배포 안내",
+                            en: "Official distribution of the Linux desktop app",
+                            ja: "Linux版デスクトップアプリの公式配布について",
+                        })}</strong></p>
+                        <p>{text({
+                            ko: <>공식 데스크톱 설치 파일은 Windows x64용으로만 제공합니다. Linux용 Flatpak의 공식 배포가 중단되어도 기존 앱을 삭제할 필요는 없습니다. 기기에만 저장한 경기 기록은 <a href="/">웹/PWA</a>에 로그인해도 자동으로 옮겨지지 않습니다.</>,
+                            en: <>We provide official desktop installers for Windows x64 only. You can keep your existing Linux installation after official distribution of Flatpak bundles ends. Signing in to the <a href="/">web app/PWA</a> will not automatically transfer match records stored only on your device.</>,
+                            ja: <>デスクトップアプリの公式インストーラーはWindows x64向けのみ提供します。Linux向けFlatpakの公式配布が終了しても、既存のアプリを削除する必要はありません。端末にのみ保存した対戦記録は、<a href="/">ウェブアプリ／PWA</a>にログインしても自動では移行されません。</>,
+                        })}</p>
+                        <p>{text({
+                            ko: "경기 기록과 메모를 Windows로 옮기려면 Linux 앱의 통계 창에서 ‘휴대용 아카이브 내보내기’를 선택하세요. 생성된 폴더 전체를 복사한 뒤 Windows 앱에서 ‘휴대용 아카이브 가져오기’로 해당 폴더를 선택하세요. CSV와 XLSX는 기록을 열람하거나 가공할 때 사용할 수 있습니다.",
+                            en: "To move match records and notes to Windows, select “Export Portable Archive” in the Stats window of the Linux app. Copy the entire folder to Windows. In the Windows app, select “Import Portable Archive” and choose that folder. You can use CSV and XLSX files to view or process records.",
+                            ja: "対戦記録とメモをWindowsに移すには、Linux版アプリの統計画面で「ポータブルアーカイブをエクスポート」を選択してください。作成されたフォルダを丸ごとコピーし、Windows版アプリで「ポータブルアーカイブをインポート」を選んでそのフォルダを指定してください。記録の閲覧や加工にはCSVとXLSXを利用できます。",
+                        })}</p>
+                    </section>
+
+                    <section className="legal-section">
                         <h2>{text({ ko: "제1조 (목적)", en: "Article 1 (Purpose)", ja: "第1条（目的）" })}</h2>
                         <p>{text({
-                            ko: "본 약관은 MDLogger 웹/PWA와 Windows·Linux 데스크톱 앱의 이용 조건 및 이용자와 운영자의 권리·의무를 정합니다.",
-                            en: "These Terms set out the conditions for using the MDLogger web app/PWA and the Windows and Linux desktop apps, as well as the rights and obligations of users and the operator.",
-                            ja: "本規約は、MDLoggerのウェブアプリ／PWAおよびWindows・Linux向けデスクトップアプリの利用条件ならびに利用者と運営者の権利・義務を定めます。",
+                            ko: "본 약관은 MDLogger 웹/PWA와 데스크톱 앱의 이용 조건 및 이용자와 운영자의 권리·의무를 정합니다. 기존 Linux 데스크톱 앱을 통한 서비스 이용에도 이 약관이 적용됩니다.",
+                            en: "These Terms set out the conditions for using the MDLogger web app/PWA and desktop app, and the rights and obligations of users and the operator. They also apply when you use the Service through an existing Linux desktop app.",
+                            ja: "本規約は、MDLoggerのウェブアプリ／PWAおよびデスクトップアプリの利用条件ならびに利用者と運営者の権利・義務を定めます。既存のLinux版デスクトップアプリを通じてサービスを利用する場合にも、本規約が適用されます。",
                         })}</p>
                     </section>
 
@@ -46,9 +64,9 @@ export function TermsPage() {
                     <section className="legal-section">
                         <h2>{text({ ko: "제3조 (약관의 효력 및 변경)", en: "Article 3 (Effect and Amendment of the Terms)", ja: "第3条（規約の効力および変更）" })}</h2>
                         <p>① {text({
-                            ko: "본 약관은 서비스 웹사이트 및 애플리케이션 내에 게시하거나 기타의 방법으로 이용자에게 공지함으로써 효력이 발생합니다.",
-                            en: "These Terms take effect when posted on the Service website and in the app, or when users are notified by other means.",
-                            ja: "本規約は、サービスのウェブサイトおよびアプリ内に掲載するか、その他の方法で利用者に告知することにより、効力を生じます。",
+                            ko: <>본 약관은 <a href="https://mdlogger.hhajae.com/terms">서비스 웹사이트</a> 및 애플리케이션 내에 게시하거나 기타의 방법으로 이용자에게 공지함으로써 효력이 발생합니다.</>,
+                            en: <>These Terms take effect when posted on the <a href="https://mdlogger.hhajae.com/terms">Service website</a> and in the app, or when users are notified by other means.</>,
+                            ja: <>本規約は、<a href="https://mdlogger.hhajae.com/terms">サービスのウェブサイト</a>およびアプリ内に掲載するか、その他の方法で利用者に告知することにより、効力を生じます。</>,
                         })}</p>
                         <p>② {text({
                             ko: "서비스는 「약관의 규제에 관한 법률」, 「정보통신망 이용촉진 및 정보보호 등에 관한 법률」 등 관련 법령을 위배하지 않는 범위에서 본 약관을 개정할 수 있습니다.",
@@ -116,9 +134,9 @@ export function TermsPage() {
                             })}</li>
                         </ol>
                         <p>{text({
-                            ko: "웹/PWA의 경기 기능은 온라인 전용입니다. 데스크톱은 오프라인으로 기록할 수 있으며 연결이 복구되면 전송이 재개됩니다. 듀얼 환경 분석용 관측의 수집·보관 범위는 개인정보 처리방침에 따릅니다.",
-                            en: "Match features in the web app/PWA are online only. You can log matches offline in the desktop app, and transmission resumes when the connection is restored. The Privacy Policy governs the scope of collection and retention of observations used to analyze the duel environment.",
-                            ja: "ウェブアプリ／PWAの対戦機能はオンライン専用です。デスクトップアプリではオフラインで記録でき、接続が復旧すると送信が再開されます。対戦環境の分析に用いる観測データの収集・保管範囲は、プライバシーポリシーに従います。",
+                            ko: <>웹/PWA에서 경기를 조회하거나 저장하려면 로그인과 인터넷 연결이 필요합니다. 데스크톱에서는 오프라인으로 기록할 수 있으며 연결이 복구되면 전송이 재개됩니다. 듀얼 환경 분석용 관측의 수집·보관 범위는 <a href="/privacy">개인정보 처리방침</a>에 따릅니다.</>,
+                            en: <>You must sign in and have an internet connection to view or save matches in the web app/PWA. You can log matches offline in the desktop app. Transmission resumes when the connection is restored. The <a href="/privacy">Privacy Policy</a> describes which observations we collect and retain to analyze the duel environment.</>,
+                            ja: <>ウェブアプリ／PWAで対戦記録を閲覧・保存するには、ログインとインターネット接続が必要です。デスクトップアプリではオフラインで記録でき、接続が復旧すると送信が再開されます。対戦環境の分析に用いる観測データの収集・保管範囲は、<a href="/privacy">プライバシーポリシー</a>に従います。</>,
                         })}</p>
                         <p>② {text({
                             ko: "서비스는 현재 무료로 제공되며, 결제·유료 구독·환불 대상 상품이 존재하지 않습니다.",

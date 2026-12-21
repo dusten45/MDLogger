@@ -16,14 +16,24 @@ export function PrivacyPolicyPage() {
                 <>
                     <section className="legal-section">
                         <p>{text({
-                            ko: "이 방침은 MDLogger 웹/PWA와 Windows·Linux 데스크톱 앱의 데이터 처리 범위와 문의 방법을 안내합니다.",
-                            en: "This Policy explains how data is handled by the MDLogger web app/PWA and the Windows and Linux desktop apps, and how to make inquiries.",
-                            ja: "本方針では、MDLoggerのウェブアプリ／PWAおよびWindows・Linux向けデスクトップアプリにおけるデータの取扱範囲と、お問い合わせ方法を説明します。",
+                            ko: <>이 방침은 <a href="/">MDLogger 웹/PWA</a>와 데스크톱 앱의 데이터 처리 범위와 문의 방법을 안내합니다.</>,
+                            en: <>This Policy explains how the <a href="/">MDLogger web app/PWA</a> and desktop app handle data and how to contact us.</>,
+                            ja: <>本方針では、<a href="/">MDLoggerのウェブアプリ／PWA</a>とデスクトップアプリにおけるデータの取扱範囲とお問い合わせ方法を説明します。</>,
                         })}</p>
                         <p>{text({
-                            ko: "요금제, 로그 보유기간, 백업, 메일 발송 및 호스팅 구성에 관한 설명은 2026년 10월 26일 문구 정비 당시의 운영 안내입니다. 현재 운영 설정을 다시 확인한 것은 아닙니다.",
-                            en: "The plan, log retention periods, backups, email delivery, and hosting setup described below reflect the operator's information as of October 26, 2026. The current production settings have not been reverified for this notice.",
-                            ja: "以下の料金プラン、ログの保有期間、バックアップ、メール配信およびホスティング構成の説明は、2026年10月26日の文言改訂時に運営者が案内した内容です。現在の運用設定を改めて確認したものではありません。",
+                            ko: <strong>Linux 데스크톱 공식 배포 안내</strong>,
+                            en: <strong>Official distribution of the Linux desktop app</strong>,
+                            ja: <strong>Linux版デスクトップアプリの公式配布について</strong>,
+                        })}</p>
+                        <p>{text({
+                            ko: "Linux용 Flatpak의 공식 배포를 중단해도 기존 Linux 앱으로 기록하거나 동기화한 데이터에는 이 방침이 계속 적용됩니다. 배포 중단으로 기기의 기록이나 서버의 계정·경기 기록이 삭제되지는 않습니다. 개별 경기 삭제, 계정 삭제 및 앱 초기화의 차이는 제7조에서 확인할 수 있습니다.",
+                            en: "This Policy continues to cover data recorded or synced with the Linux app after official distribution of Linux Flatpak bundles ends. This change does not delete records on your device or your account and match records on the server. Article 7 explains the differences between deleting a match, deleting an account, and resetting the app.",
+                            ja: "Linux向けFlatpakの公式配布終了後も、既存のLinux版アプリで記録または同期したデータには引き続き本方針が適用されます。配布終了によって、端末の記録やサーバー上のアカウント・対戦記録が削除されることはありません。個別の対戦記録の削除、アカウントの削除、アプリの初期化の違いについては、第7条をご覧ください。",
+                        })}</p>
+                        <p>{text({
+                            ko: <><a href="https://mdlogger.hhajae.com/privacy">웹 개인정보 처리방침</a>과 이 문서의 요금제, 로그 보유기간, 백업, 메일 발송 및 호스팅 구성에 관한 설명은 <strong>2026년 10월 26일</strong> 당시의 운영 환경을 기준으로 합니다.</>,
+                            en: <>The descriptions of service plans, log retention, backups, email delivery, and hosting in the <a href="https://mdlogger.hhajae.com/privacy">online Privacy Policy</a> and this document reflect the operating environment as of <strong>October 26, 2026</strong>.</>,
+                            ja: <><a href="https://mdlogger.hhajae.com/privacy">ウェブ版プライバシーポリシー</a>と本書に記載した料金プラン、ログの保有期間、バックアップ、メール送信およびホスティング構成は、<strong>2026年10月26日</strong>時点の運用環境に基づいています。</>,
                         })}</p>
                     </section>
 
@@ -67,24 +77,24 @@ export function PrivacyPolicyPage() {
                                 ja: <><strong>分析用観測データ：</strong><code>analytics.duel_observations</code>に別途保管します。現行の実装では、観測データおよび撤回の印が自動で削除される期限は設けていません。アカウントの削除だけでは、分析用観測データの削除や撤回は行われません。</>,
                             })}</li>
                             <li>{text({
-                                ko: <><strong>Supabase 플랫폼 로그:</strong> 당시 사용한 Free 요금제의 <a href="https://supabase.com/pricing">공식 요금제표</a>상 API·Database 로그 보유기간은 1일, Auth Audit Logs는 1시간이었습니다. 이는 서비스 DB의 경기·분석·진단 테이블에 적용되는 삭제 기한이 아닙니다.</>,
+                                ko: <><strong>Supabase 플랫폼 로그:</strong> 당시 사용한 Free 요금제의 안내 기준은 API·Database 로그 1일, Auth Audit Logs 1시간입니다(<a href="https://supabase.com/pricing">공식 요금제표</a>). 이는 서비스 DB의 경기·분석·진단 테이블에 적용되는 삭제 기한이 아닙니다.</>,
                                 en: <><strong>Supabase platform logs:</strong> For the Free plan used at the time, the <a href="https://supabase.com/pricing">official pricing table</a> listed retention periods of 1 day for API and Database logs and 1 hour for Auth Audit Logs. These durations are not deletion deadlines for the match, analytics, or diagnostic tables in the Service database.</>,
                                 ja: <><strong>Supabaseプラットフォームのログ：</strong>当時使用していたFreeプランの<a href="https://supabase.com/pricing">公式料金表</a>では、API・Databaseログの保有期間は1日、Auth Audit Logsの保有期間は1時間でした。これらは、サービスのデータベース内の対戦記録・分析・診断用テーブルに適用される削除期限ではありません。</>,
                             })}</li>
                             <li>{text({
-                                ko: <><strong>서비스 DB의 진단·요청 제한 기록:</strong> 플랫폼 로그와 별도로 저장하며 자동 정리 Cron은 설정되어 있지 않습니다. 정리 함수의 인자 기본값만으로 정기 삭제가 실행되지는 않습니다.</>,
-                                en: <><strong>Diagnostic and rate-limit records in the Service database:</strong> These are stored separately from platform logs, and no Cron job is configured to clean them up automatically. The cleanup function's default argument values do not on their own trigger periodic deletion.</>,
-                                ja: <><strong>サービスのデータベース内の診断・リクエスト制限の記録：</strong>プラットフォームのログとは別に保存しており、自動で整理するCronジョブは設定していません。整理用関数の引数に既定値が設定されているだけで、定期的に削除されるわけではありません。</>,
+                                ko: <><strong>서비스 DB의 진단·요청 제한 기록:</strong> 플랫폼 로그와 별도로 저장합니다. 2026년 10월 26일 당시 이 기록을 정기적으로 삭제하는 예약 작업은 설정되어 있지 않았습니다. 정리 함수의 기본값만으로 실제 보유기간을 알 수는 없습니다.</>,
+                                en: <><strong>Diagnostic and rate-limit records in the Service database:</strong> We store these separately from platform logs. As of October 26, 2026, no scheduled job was configured to delete them periodically. The cleanup function's default values alone do not tell us how long the records are kept.</>,
+                                ja: <><strong>サービスのデータベース内の診断・リクエスト制限の記録：</strong>プラットフォームのログとは別に保存します。2026年10月26日時点では、これらの記録を定期的に削除するジョブは設定されていませんでした。削除用関数の既定値だけでは実際の保有期間は分かりません。</>,
                             })}</li>
                             <li>{text({
-                                ko: <><strong>운영 DB 백업:</strong> Supabase Free는 자동 백업·PITR을 제공하지 않으며 운영자의 별도 DB 백업도 없습니다. 이를 공급자 내부의 모든 보안·복구 사본이 존재하지 않는다는 의미로 안내하지는 않습니다.</>,
-                                en: <><strong>Production database backups:</strong> Supabase Free does not provide automatic backups or PITR, and the operator does not maintain a separate database backup. This should not be taken to mean that the provider has no internal copies for security or recovery purposes.</>,
-                                ja: <><strong>本番データベースのバックアップ：</strong>Supabase Freeでは自動バックアップやPITRは提供されず、運営者が別途作成したデータベースのバックアップもありません。これは、提供事業者の内部にセキュリティや復旧のためのコピーが一切存在しないという意味ではありません。</>,
+                                ko: <><strong>운영 DB 백업:</strong> 당시 사용한 Supabase Free 요금제에는 자동 백업과 특정 시점 복구(PITR)가 포함되지 않았으며, 운영자가 따로 보관하는 DB 백업도 없었습니다. 공급자 내부의 보안·복구 사본은 각 공급자의 정책에 따릅니다.</>,
+                                en: <><strong>Production database backups:</strong> The Supabase Free plan in use at the time did not include automatic backups or point-in-time recovery (PITR). The operator did not keep a separate database backup. Each provider’s policies govern any internal copies kept for security or recovery.</>,
+                                ja: <><strong>本番データベースのバックアップ：</strong>当時利用していたSupabase Freeプランには自動バックアップとポイントインタイムリカバリ（PITR）が含まれておらず、運営者が別途保管していたデータベースのバックアップもありませんでした。各事業者がセキュリティや復旧のために内部で保管するコピーには、各社の方針が適用されます。</>,
                             })}</li>
                             <li>{text({
-                                ko: <><strong>Gmail 인증 메일:</strong> 운영자의 개인 Gmail 계정에 저장되는 메일은 삭제 전까지 남을 수 있으며 MDLogger 계정 삭제로 자동 삭제되지 않습니다. Google의 정보 유형별 보관 정책이 적용되며 모든 메일·로그에 동일한 보유기간을 적용하지 않습니다.</>,
-                                en: <><strong>Gmail authentication emails:</strong> Messages stored in the operator's personal Gmail account may remain there until deleted and are not automatically erased when an MDLogger account is deleted. Google's retention policies for each type of information apply; there is no single retention period for all email and logs.</>,
-                                ja: <><strong>Gmailの認証メール：</strong>運営者の個人用Gmailアカウントに保存されたメールは、削除されるまで残る場合があり、MDLoggerアカウントを削除しても自動では削除されません。Googleの情報の種類ごとの保管ポリシーが適用され、すべてのメールやログに同じ保有期間が適用されるわけではありません。</>,
+                                ko: <><strong>Gmail 인증 메일:</strong> 당시 인증 메일 발송에 사용한 운영자의 개인 Gmail 계정에는 메일이 삭제 전까지 남을 수 있습니다. MDLogger 계정을 삭제해도 이 메일은 자동 삭제되지 않습니다. Google의 정보 유형별 보관 정책에 따라 보유기간이 달라집니다.</>,
+                                en: <><strong>Gmail authentication emails:</strong> Messages may remain in the operator’s personal Gmail account used at the time to send authentication emails until they are deleted. Deleting your MDLogger account does not automatically delete those emails. Retention periods vary under Google’s policies for each type of information.</>,
+                                ja: <><strong>Gmailの認証メール：</strong>当時、認証メールの送信に使用していた運営者の個人用Gmailアカウントには、メールが削除されるまで残る場合があります。MDLoggerアカウントを削除しても、このメールは自動では削除されません。保有期間は情報の種類ごとにGoogleの保管方針に従って異なります。</>,
                             })}</li>
                         </ul>
                     </section>
@@ -207,9 +217,9 @@ export function PrivacyPolicyPage() {
                             })}</li>
                         </ul>
                         <p>{text({
-                            ko: "Cloudflare Workers Free의 정적 자산 전용 배포를 사용하며 사용자 정의 Worker 코드, Logpush, Tail Workers 및 Cron 작업은 사용하지 않습니다. 이것이 Cloudflare 자체의 네트워크·보안 기록까지 전혀 없다는 뜻은 아닙니다.",
-                            en: "Deployment uses Cloudflare Workers Free for static assets only; it does not use custom Worker code, Logpush, Tail Workers, or Cron jobs. This does not mean that Cloudflare has no network or security records of its own.",
-                            ja: "Cloudflare Workers Freeで静的アセットのみを配信し、カスタムWorkerコード、Logpush、Tail WorkersおよびCronジョブは使用しません。これは、Cloudflare自体のネットワークやセキュリティに関する記録が一切ないという意味ではありません。",
+                            ko: "2026년 10월 26일 당시 웹은 Cloudflare Workers Free로 정적 파일만 배포했습니다. 사용자 정의 Worker 코드, Logpush, Tail Workers 및 Cloudflare Cron 작업은 사용하지 않았습니다. Cloudflare 자체의 네트워크·보안 기록은 별도로 남을 수 있습니다.",
+                            en: "As of October 26, 2026, the web app used Cloudflare Workers Free to serve only static files. It did not use custom Worker code, Logpush, Tail Workers, or Cloudflare Cron jobs. Cloudflare may keep its own network and security records separately.",
+                            ja: "2026年10月26日時点では、ウェブアプリはCloudflare Workers Freeで静的ファイルのみを配信していました。カスタムWorkerコード、Logpush、Tail WorkersおよびCloudflareのCronジョブは使用していませんでした。Cloudflare独自のネットワークやセキュリティに関する記録が別途残る場合があります。",
                         })}</p>
                         <p>{text({
                             ko: "위탁 내용 또는 수탁자가 변경되면 이 방침에 반영합니다.",
@@ -306,6 +316,11 @@ export function PrivacyPolicyPage() {
                             ko: "계정 JSON에는 사용자 ID와 내보낸 시각, 본인의 프로필·개인 경기 기록·등록 장치가 담깁니다. 경기 메모와 삭제 표시된 기록도 포함되므로 파일을 안전하게 보관해 주세요. 설정·인증 정보·분석 관측·중복 저장 방지 이력은 포함하지 않으며 전체 계정 백업이나 복원 파일이 아닙니다.",
                             en: "The account JSON export includes your user ID, the time of export, your profile, personal match records, and registered devices. It includes match notes and records marked as deleted, so please keep the file secure. It does not include settings, authentication information, analytics observations, or records used to prevent duplicate saves, and is not a full account backup or a file for restoring the account.",
                             ja: "アカウントのJSONエクスポートには、ユーザーID、エクスポート日時、本人のプロフィール・対戦記録・登録済み端末が含まれます。対戦メモや削除の印が付いた記録も含まれるため、ファイルは安全に保管してください。設定、認証情報、分析用観測データ、重複保存防止の履歴は含まれず、アカウント全体のバックアップや復元用のファイルではありません。",
+                        })}</p>
+                        <p>{text({
+                            ko: <>데스크톱에서 경기 기록을 다른 기기로 옮길 때는 휴대용 경기 아카이브(<code>.mdlogger-export</code>)를 사용할 수 있습니다. 이 폴더에는 개인 메모를 포함한 경기 기록이 암호화되지 않은 상태로 저장됩니다. 폴더를 전달하면 받는 사람도 메모를 읽을 수 있으므로 보관 위치와 공유 대상을 확인해 주세요.</>,
+                            en: <>You can use a portable match archive (<code>.mdlogger-export</code>) to transfer match records from the desktop app to another device. The folder stores match records, including personal notes, without encryption. Anyone who receives the folder can read your notes, so choose where you store it and who you share it with carefully.</>,
+                            ja: <>デスクトップアプリから別の端末に対戦記録を移す際は、ポータブルアーカイブ（<code>.mdlogger-export</code>）を使用できます。このフォルダには、個人のメモを含む対戦記録が暗号化されずに保存されます。フォルダを受け取った人もメモを読めるため、保存先と共有相手をご確認ください。</>,
                         })}</p>
                         <p>{text({
                             ko: "만 14세 미만은 회원가입을 할 수 없습니다. 해당 계정이 확인되면 삭제할 수 있으며, 분석 관측의 처리 범위는 제7조와 같습니다.",

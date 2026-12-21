@@ -1,14 +1,25 @@
 # MDLogger Web
 
-React + TypeScript + Vite 기반의 웹앱이다. 기록(`/`), 통계(`/stats`), 기록 목록(`/history`),
-설정(`/settings`)은 로그인이 필요하다. 로그인(`/login`), 인증 콜백(`/auth/callback`),
-약관(`/terms`), 개인정보 처리방침(`/privacy`)은 로그인 없이 접근할 수 있다.
-서버 계약은 [백엔드 가이드](backend.md), 배포 기준은
-[릴리스 문서](release.md)를 따른다.
+[MDLogger 웹앱](https://mdlogger.hhajae.com/)은 React, TypeScript, Vite로 구성한다.
+데스크톱 앱과 [Supabase 백엔드](backend.md)를 공유하며 웹 배포는 독립적으로 진행한다.
+브라우저와 설치형 PWA 모두 경기 조회·저장·통계에 **로그인과 네트워크 연결**이 필요하다.
+
+| 접근 조건 | [경로](../web/src/App.tsx) |
+| --- | --- |
+| 로그인 필요 | 기록(`/`), 통계(`/stats`), 기록 목록(`/history`), 설정(`/settings`) |
+| 로그인 없이 접근 가능 | 로그인(`/login`), 인증 콜백(`/auth/callback`), [이용약관](https://mdlogger.hhajae.com/terms), [개인정보 처리방침](https://mdlogger.hhajae.com/privacy) |
+
+데스크톱의 [기본 문서 주소](../src/mdlogger/paths.py)도 이 도메인의 `/terms`와 `/privacy`를 사용한다.
+도메인을 변경할 때는 기존 설치판의 링크와 인증 콜백도 확인한다. 웹을 배포해도 이미 설치된 앱의 기본 주소는 그대로 남는다.
 
 ## 개발
 
-Node.js는 [`web/.nvmrc`](../web/.nvmrc)의 버전을 사용한다. Workers Builds 이미지에 사전 설치된 보안 패치 적용 LTS를 선택하며 GitHub CI도 같은 파일을 읽는다. Node의 가장 높은 메이저 버전과는 별개다. 아래 명령은 `web/`에서 실행한다.
+Node.js는 GitHub CI와 같은 [`web/.nvmrc`](../web/.nvmrc)의 버전을 사용한다.
+아래 명령은 모두 `web/`에서 실행한다. 개발 서버를 시작하기 전에
+[`.env.example`](../web/.env.example)을 참고해 `.env.development`에
+`VITE_SUPABASE_URL`과 `VITE_SUPABASE_ANON_KEY`를 설정한다.
+로컬 Supabase 또는 명시적으로 허가된 테스트 프로젝트를 사용한다.
+localhost에서 실행해도 지정한 서버로 실제 요청이 전달된다.
 
 ```sh
 npm ci --no-audit
@@ -20,11 +31,6 @@ npm run dev
 [Microsoft의 호환 패키지](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6.0)를 가리킨다.
 `npx tsc`는 npm 배치에 따라 6.x를 실행할 수 있어 `npm run build`는 7.x 실행 파일을 직접 호출한다.
 `@typescript/native`는 ESLint의 실험적인 7.1 API용 peer 이름이므로 빌드용 별칭으로 쓰지 않는다.
-
-`.env.example`을 참고해 로컬 전용 `.env.development`에
-`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`를 설정한다. 로컬 Supabase 또는
-명시적으로 허가된 테스트 프로젝트를 사용한다. 프런트엔드가 localhost에서
-실행되어도 지정한 서버에는 실제 요청이 전달된다.
 
 배포 워크플로는 같은 두 변수를 빌드에 전달하고 `VITE_BUILD_ID`에 대상 커밋 SHA를 넣는다.
 이 ID를 지정하지 않으면 클라이언트 버전은 `web-dev`이다.
@@ -42,12 +48,12 @@ DB 비밀번호는 환경 파일·번들에 넣지 않는다.
 
 ## 배포 전 검사
 
-다음은 `web/`에서 **게시 없이** 실행하는 검사다. `check:deploy-env`는 Vite의 `.env.*`가 아니라
-프로세스 환경을 읽으므로 두 Supabase 변수를 셸에 export한다. 이 검사는 키가 비어 있지 않은지와
+다음은 **게시 없이** 실행하는 검사다. `check:deploy-env`는 프로세스 환경을 읽으므로
+두 Supabase 변수를 셸에도 설정한다. 이 검사는 키가 비어 있지 않은지와
 URL이 자격 증명 없는 HTTPS 주소인지 확인할 뿐, 키의 권한이나 서버 연결을 검증하지 않는다.
 
 ```sh
-npm audit
+npm audit --include=dev
 npm run lint
 npm run test:i18n
 npm run check:deploy-env
@@ -64,9 +70,33 @@ npm run check:secrets
 `dist/`에 소스 맵을 남긴다. `check:license-bundle`에서 이 맵을 사용하므로 **번들 검사 후**
 맵을 제거하고 게시할 파일을 스캔한다. `npm audit`에는 레지스트리 접근이 필요하다.
 
-- [일반 CI](../.github/workflows/ci.yml)는 라이선스 파일을 재생성해 Git 상태를 확인하고, 테스트용 공개 설정으로 빌드한다. lint, i18n 테스트, 정적 파일 존재 여부, 번들 라이선스 및 비밀값 검사를 수행하며 게시하지 않는다.
-- `npm run deploy`는 `wrangler deploy`로 **실제 게시**한다. [Wrangler 설정](../web/wrangler.jsonc)의 `build.command`가 `prepare:deploy`를 먼저 실행하므로 `npx wrangler deploy`도 audit·환경·라이선스 검사, 빌드, 소스 맵 제거, 비밀값 검사를 거친다. lint와 i18n 테스트는 별도로 실행한다.
-- 수동 [Deploy web 워크플로](../.github/workflows/web-deploy.yml)는 lint를 포함하지만 i18n 테스트는 실행하지 않는다. `target`은 설정과 자격 증명을 가져올 GitHub Environment(`preview` 또는 `production`)이며, `production`은 `main`에서만 실행된다. 두 대상 모두 같은 `npm run build`를 사용한다. `preview`를 선택해도 `.env.preview`나 별도 Worker 이름이 자동 선택되지 않는다. 게시 전 `worker_name`을 확인한다(기본값 `mdlogger-web`).
+[일반 CI](../.github/workflows/ci.yml)는 `npm audit --include=dev`로 빌드 의존성까지 검사하고
+라이선스 파일을 재생성해 Git 상태를 확인한다. 테스트용 공개 설정으로 빌드한 뒤 lint, i18n 테스트,
+정적 파일·번들 라이선스·비밀값 검사를 수행한다. 마지막으로
+`npx --no-install wrangler deploy --dry-run`으로 배포 절차를 게시 없이 검증한다.
+
+## 게시 대상과 배포 방법
+
+[Wrangler 설정](../web/wrangler.jsonc)에서 `workers_dev`와 `preview_urls`를 모두 `false`로 지정한다.
+게시 전에 대상 Worker에 연결된 도메인과 빌드에 사용할 Supabase 프로젝트를 확인한다.
+
+| 실행 방법 | 게시 여부와 검사 범위 |
+| --- | --- |
+| `npm run preview` | 이미 빌드한 파일을 로컬에서 확인한다. |
+| `npm run prepare:deploy` | 의존성 감사, 배포 환경·라이선스 검사, 빌드, 번들 검사, 소스 맵 제거와 비밀값 검사를 수행하고 종료한다. |
+| `npm run deploy` | Wrangler가 `prepare:deploy`를 실행한 뒤 실제 게시한다. lint와 i18n 테스트는 별도로 실행한다. |
+| [Deploy web](../.github/workflows/web-deploy.yml) | 선택한 GitHub Environment의 설정으로 검사·빌드·lint를 수행하고 Wrangler로 실제 게시한다. i18n 테스트 결과는 해당 커밋의 일반 CI에서 확인한다. |
+
+**`Deploy web`에서 `preview`를 선택해도 실제 게시된다.** `target`은 설정과 자격 증명을 가져올
+환경을 선택한다. `preview`와 `production` 모두 같은 빌드 명령을 사용하며 `production`은
+`main`에서만 실행된다. `preview`를 선택해도 `.env.preview`나 별도 Worker가 자동 선택되지 않는다.
+`worker_name`의 기본값은 `mdlogger-web`이다.
+
+배포 후에는 대상 도메인에서 로그인 없이 `/terms`와 `/privacy`를 직접 열어 본문까지 확인한다.
+SPA는 알 수 없는 경로에도 `index.html`을 반환할 수 있어 HTTP 상태 코드만으로는 화면을 확인할 수 없다.
+정책 문구를 바꿀 때는 [약관 원문](terms-of-service.md)과 [방침 원문](privacy-policy.md)을
+[약관 화면](../web/src/routes/TermsPage.tsx), [방침 화면](../web/src/routes/PrivacyPolicyPage.tsx)의
+세 언어 문구 및 [공통 날짜](../web/src/routes/LegalDocument.tsx)와 대조한다.
 
 ## Workers Builds
 
