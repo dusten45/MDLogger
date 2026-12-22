@@ -1,26 +1,25 @@
-// 덱 목록 조회 (deck-catalog Edge Function proxy, spec §3.6).
-// 브라우저는 Gist를 직접 요청하지 않는다.
-
 import { getSupabaseClient } from "../lib/supabase";
+import { bundledThemes, catalogOverlaps, normalizeCatalog } from "./deckSelection";
 
-export interface DeckCatalogResponse {
-  decks: string[];
-  stale: boolean;
-  source: string;
-  updated_at: string;
+let lastGood = bundledThemes;
+
+export function readCatalog(response: unknown, previous: string[]): string[] {
+    if (!response || typeof response !== "object" || !("catalog" in response)
+        || response.catalog !== "themes-1" || !("decks" in response)
+        || !Array.isArray(response.decks) || response.decks.length > 500
+        || !response.decks.every(name => typeof name === "string" && name.length <= 200 && /^\S+( \S+)*$/u.test(name))) return previous;
+    const keys = normalizeCatalog(response.decks);
+    if (!previous.every(key => keys.includes(key)) || catalogOverlaps(keys).length) return previous;
+    return keys;
 }
 
 export async function fetchDecks(): Promise<string[]> {
-  const { data, error } = await getSupabaseClient().functions.invoke(
-    "deck-catalog",
-    { method: "GET" },
-  );
-  if (error) {
-    throw error;
-  }
-  const response = data as DeckCatalogResponse;
-  if (!Array.isArray(response?.decks)) {
-    throw new Error("덱 목록 응답을 해석할 수 없습니다.");
-  }
-  return response.decks;
+    if (import.meta.env.VITE_THEME_CATALOG_ENABLED !== "true") return bundledThemes;
+    try {
+        const { data, error } = await getSupabaseClient().functions.invoke("deck-catalog", { method: "GET" });
+        if (!error) lastGood = readCatalog(data, lastGood);
+    } catch {
+        // The last validated catalog remains usable on network failure.
+    }
+    return lastGood;
 }

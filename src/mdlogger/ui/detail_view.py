@@ -3,7 +3,14 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QFrame,
+    QLabel,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
 
 from ..i18n import tr_text
 from .detail_form import DetailForm
@@ -22,6 +29,17 @@ class DetailView(QWidget):
         root.setContentsMargins(scaled(14), scaled(10), scaled(14), scaled(10))
         root.setSpacing(scaled(8))
 
+        # 태그가 여러 줄로 늘어나도 오류 안내와 확인 버튼은 창 하단에 유지한다.
+        self._scroll = QScrollArea()
+        self._scroll.setWidgetResizable(True)
+        self._scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self._body = QWidget()
+        fields = QVBoxLayout(self._body)
+        fields.setContentsMargins(0, 0, 0, 0)
+        fields.setSpacing(root.spacing())
+        self._scroll.setWidget(self._body)
+        root.addWidget(self._scroll, 1)
+
         # 상단 배너 (클릭 = 입력 취소, 메인 화면 복귀). secondary 버튼.
         self._banner = QPushButton(tr_text("전적 입력 취소"))
         self._banner.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -30,16 +48,16 @@ class DetailView(QWidget):
         self._banner.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         set_style_property(self._banner, "role", "secondary")
         self._banner.clicked.connect(self.back_requested)
-        root.addWidget(self._banner)
+        fields.addWidget(self._banner)
 
         # 승/패 선택 (배너 바로 아래, 초록/빨강 legacy 유지)
         self._result_select = ResultSelect()
         self._result_select.changed.connect(self._on_result_changed)
-        root.addWidget(self._result_select)
+        fields.addWidget(self._result_select)
 
-        # 입력 폼 (작은 화면에서는 DetailView 바깥 스크롤 영역으로 접근 보장)
         self.form = DetailForm(decks)
-        root.addWidget(self.form)
+        fields.addWidget(self.form)
+        fields.addStretch(1)
 
         # 오류 상태줄 (theme의 danger tone)
         self._status = QLabel(tr_text("승/패를 선택하세요"))
@@ -51,8 +69,6 @@ class DetailView(QWidget):
         self._status.setMinimumHeight(self._status.minimumSizeHint().height())
         self._status.clear()
 
-        root.addStretch(1)
-
         # 확인
         self._confirm = QPushButton(tr_text("확인"))
         self._confirm.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -61,6 +77,13 @@ class DetailView(QWidget):
         set_style_property(self._confirm, "role", "primary")
         self._confirm.clicked.connect(self._on_confirm)
         root.addWidget(self._confirm)
+
+    def preferred_height(self) -> int:
+        return (
+            self.minimumSizeHint().height()
+            - self._scroll.minimumSizeHint().height()
+            + self._body.minimumSizeHint().height()
+        )
 
     def _on_result_changed(self, result: str) -> None:
         self.form.set_result(result)
@@ -75,6 +98,8 @@ class DetailView(QWidget):
 
     def reset_result(self) -> None:
         """새 입력 시작 시 승/패 선택을 초기화한다."""
+        self._status.clear()
+        self._scroll.verticalScrollBar().setValue(0)
         self._result_select.setValue(None)
         self.form.set_result(None)
 

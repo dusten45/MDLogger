@@ -39,6 +39,10 @@ exclude = ["src/mdlogger/admin_*.py", "src/mdlogger/ui/admin_*.py", "scripts/man
 [tool.hatch.version]
 path = "src/mdlogger/_version.py"
 
+[tool.uv]
+# 동적 버전 변경 시 편집 가능 설치의 패키지 메타데이터도 다시 생성한다.
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/mdlogger/_version.py" }]
+
 [tool.ruff]
 # 런타임 업그레이드와 무관한 문법 재작성을 피하도록 기존 소스 형식을 유지한다.
 target-version = "py313"

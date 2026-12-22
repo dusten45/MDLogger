@@ -1,18 +1,4 @@
-"""덱 카탈로그 전용 온라인 동기화(GitHub Gist).
-
-게임 기록 동기화는 이 모듈의 책임이 아니며 향후 별도 계정 범위 구성요소로 둔다.
-
-기존 ``decks.json`` 동기화 동작:
-
-앱 시작 시 백그라운드 스레드로 원격 decks.json 을 ETag 조건부 GET 으로 확인하고,
-바뀐 경우 로컬과 '병합'(합집합)하여 다시 쓴다. 사용자가 로컬에 추가한 덱은 보존된다.
-
-설계 원칙:
-- 네트워크/HTTP/파싱 오류는 모두 삼키고 로컬 파일을 그대로 둔다(앱은 절대 죽지 않음).
-- 파일만 쓰고 Qt 객체는 건드리지 않는다(스레드 안전). 갱신 반영은 main_window 가
-  상세 화면 진입 때마다 ``load_decks()`` 를 다시 부르는 기존 동작에 맡긴다.
-- ``DECKS_REMOTE_URL`` 이 비어 있으면 동기화를 끈다.
-"""
+"""Optional HTTPS theme catalog. Never merge legacy combinations or ETags."""
 
 from __future__ import annotations
 
@@ -26,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .decks import OTHER, _dedup, load_decks, save_decks
+from .decks import load_decks, save_decks, validated_catalog
 from .local_reset import data_root_lock
 from .paths import (
     DECKS_PATH,
@@ -53,20 +39,6 @@ def _require_https(url: str) -> None:
         raise ValueError("decks URL must use HTTPS")
 
 
-def merge_decks(remote: list[str], local: list[str]) -> list[str]:
-    """원격 우선 순서 + 로컬 전용 항목의 합집합. 'OTHER' 보장, strip/dedup.
-
-    ``load_decks`` 의 정규화 규칙(strip 후 빈 값 제거, OTHER 보장, dedup)과 동일하게
-    맞춰, 동기화 결과와 일반 로드 결과가 어긋나지 않도록 한다. 원격의 큐레이션 순서를
-    존중하기 위해 원격 항목을 먼저 두고 로컬 전용 항목을 뒤에 붙인다.
-    """
-    items = [str(x).strip() for x in remote if str(x).strip()]
-    items += [str(x).strip() for x in local if str(x).strip()]
-    if OTHER not in items:
-        items.append(OTHER)
-    return _dedup(items)
-
-
 def _fetch_remote(url: str, etag: str | None) -> tuple[list[str] | None, str | None]:
     """조건부 GET. ``304`` -> ``(None, etag)``, ``200`` -> ``(list[str], 새 etag)``.
 
@@ -90,7 +62,7 @@ def _fetch_remote(url: str, etag: str | None) -> tuple[list[str] | None, str | N
         raise
     if not isinstance(data, list):
         raise ValueError("remote decks.json is not a JSON array")
-    return [str(x) for x in data], new_etag
+    return data, new_etag
 
 
 def _load_state(state_path: Path) -> dict:
@@ -120,7 +92,7 @@ def sync_decks(
     *,
     generation: int | None = None,
 ) -> None:
-    """원격을 확인해 필요 시 로컬 decks.json 을 병합·갱신한다.
+    """원격을 확인해 필요 시 검증한 단일 테마 캐시를 교체한다.
 
     best-effort: 어떤 예외도 밖으로 내보내지 않는다(로컬 보존, 앱 안정성 우선).
     """
@@ -129,7 +101,7 @@ def sync_decks(
     try:
         with data_root_lock(decks_path.parent):
             ensure_data_dir()
-            etag = _load_state(state_path).get("etag")
+            etag = _load_state(state_path).get("etag") if decks_path.is_file() else None
 
         remote, new_etag = _fetch_remote(url, etag)
         if remote is None:  # 304 Not Modified
@@ -139,7 +111,7 @@ def sync_decks(
             if generation is not None and generation != _BACKGROUND_SYNC_GENERATION:
                 return
             local = load_decks(decks_path)
-            merged = merge_decks(remote, local)
+            merged = validated_catalog(remote, local)
             if merged != local:
                 save_decks(merged, decks_path)
             _save_state(state_path, new_etag)

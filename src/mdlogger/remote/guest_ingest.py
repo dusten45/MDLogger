@@ -19,11 +19,12 @@ from enum import StrEnum
 from typing import Any
 
 from .. import __version__
+from ..migrations import GAME_EPOCH
 from .client import HttpResponse, JsonHttpClient
 from .config import RemoteConfig
 from .errors import NetworkError, RemoteError, ResponseFormatError
 
-GUEST_INGEST_PAYLOAD_VERSION = 2
+GUEST_INGEST_PAYLOAD_VERSION = 3
 MAX_BATCH_SIZE = 200
 
 # 로컬 games 행에서 그대로 옮기는 분석 허용 필드(로드맵 7.4).
@@ -167,6 +168,7 @@ class GuestIngestClient:
             raise ValueError(f"batch 크기는 1~{MAX_BATCH_SIZE}이어야 합니다.")
 
         payload: dict[str, Any] = {
+            "game_epoch": GAME_EPOCH,
             "batch_id": batch_id or str(uuid.uuid4()),
             "installation_id": self._installation_id,
             "client_version": self._client_version,

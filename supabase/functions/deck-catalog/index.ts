@@ -15,9 +15,6 @@ const TTL_MS = 5 * 60 * 1000;
 const MAX_DECKS = 500;
 const MAX_DECK_LENGTH = 200;
 const OTHER = "기타";
-const DEFAULT_GIST_URL =
-  "https://gist.githubusercontent.com/dusten45/f7c427c57a0842f05cf8b2e3aeb011c3/raw/decks.json";
-
 interface CacheRow {
   id: number;
   decks: string[];
@@ -37,7 +34,7 @@ const corsHeaders: Record<string, string> = {
 };
 
 function jsonResponse(status: number, body: Record<string, unknown>): Response {
-  return new Response(JSON.stringify(body), {
+  return new Response(JSON.stringify({ ...body, catalog: "themes-1" }), {
     status,
     headers: {
       ...corsHeaders,
@@ -80,6 +77,7 @@ function normalizeDecks(raw: unknown): string[] | null {
   if (out.length > MAX_DECKS) {
     return null;
   }
+  if (!out.includes("비공개") || out.length < 3) return null;
   if (!out.includes(OTHER)) {
     out.push(OTHER);
   }
@@ -126,7 +124,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const { data: cacheRow, error: cacheError } = await supabase
-    .from("deck_catalog_cache")
+    .from("theme_catalog_cache")
     .select("*")
     .eq("id", 1)
     .maybeSingle();
@@ -136,7 +134,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const now = Date.now();
-  const gistUrl = Deno.env.get("DECK_GIST_URL") ?? DEFAULT_GIST_URL;
+  const gistUrl = Deno.env.get("THEME_CATALOG_URL");
+  if (!gistUrl?.startsWith("https://")) return jsonResponse(503, { code: "catalog_disabled" });
 
   // TTL 안이면 캐시 반환.
   if (cacheRow) {
@@ -164,11 +163,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return staleOr503(cacheRow);
   }
 
-  if (gistResponse.status === 304) {
+  if (gistResponse.status === 304 && cacheRow) {
     // 변경 없음: 확인 시각만 갱신하고 캐시 반환.
     const nowIso = new Date().toISOString();
     await supabase
-      .from("deck_catalog_cache")
+      .from("theme_catalog_cache")
       .update({ last_checked_at: nowIso, updated_at: nowIso })
       .eq("id", 1);
     return jsonResponse(200, {
@@ -191,7 +190,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const decks = normalizeDecks(raw);
-  if (decks === null) {
+  if (!decks || cacheRow?.decks.some((key: string) => !decks.includes(key)) ||
+      decks.some(key => decks.some(other => key.startsWith(other + " ")))) {
     return staleOr503(cacheRow);
   }
 
@@ -202,7 +202,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   if (cacheRow) {
     await supabase
-      .from("deck_catalog_cache")
+      .from("theme_catalog_cache")
       .update({
         decks,
         etag,
@@ -215,7 +215,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       .eq("id", 1);
   } else {
     await supabase
-      .from("deck_catalog_cache")
+      .from("theme_catalog_cache")
       .insert({
         id: 1,
         decks,

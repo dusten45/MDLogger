@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import db
+from ..migrations import has_current_games
 from ..remote.games import PRIVATE_GAME_FIELDS, MutationResult, private_game_payload
 from .models import OutboxEntry, StaleConflictError, SyncConflict, SyncPhase, SyncStatus
 
@@ -27,7 +28,14 @@ class SyncRepository:
 
     @classmethod
     def open(cls, database_path: Path) -> SyncRepository:
-        return cls(db.connect(database_path))
+        conn = db.connect(database_path)
+        try:
+            if not has_current_games(conn):
+                raise RuntimeError("Game epoch mismatch")
+            return cls(conn)
+        except Exception:
+            conn.close()
+            raise
 
     def close(self) -> None:
         self._connection.close()

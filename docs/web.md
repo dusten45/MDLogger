@@ -18,7 +18,7 @@ Node.js는 GitHub CI와 같은 [`web/.nvmrc`](../web/.nvmrc)의 버전을 사용
 아래 명령은 모두 `web/`에서 실행한다. 개발 서버를 시작하기 전에
 [`.env.example`](../web/.env.example)을 참고해 `.env.development`에
 `VITE_SUPABASE_URL`과 `VITE_SUPABASE_ANON_KEY`를 설정한다.
-로컬 Supabase 또는 명시적으로 허가된 테스트 프로젝트를 사용한다.
+경기 데이터 검증에는 해당 실행 전용으로 만든 격리된 로컬 Supabase만 사용한다.
 localhost에서 실행해도 지정한 서버로 실제 요청이 전달된다.
 
 ```sh
@@ -36,6 +36,13 @@ npm run dev
 이 ID를 지정하지 않으면 클라이언트 버전은 `web-dev`이다.
 publishable(anon) key만 브라우저에 포함할 수 있으며 service-role/secret key와
 DB 비밀번호는 환경 파일·번들에 넣지 않는다.
+
+### 덱 목록과 개인 통계
+
+- [승인된 번들](../web/src/decks/decks.json)을 기본으로 사용한다. 사용자가 원격 목록을 갱신한 뒤 서버의 `THEME_CATALOG_URL`과 웹 빌드의 `VITE_THEME_CATALOG_ENABLED=true`를 함께 설정한다. 신버전 목록이 유효하지 않으면 현재 세션의 마지막 정상 목록 또는 번들을 사용한다.
+- 복수 테마는 한국어 원본 키의 코드 포인트 순으로 정렬해 공백 한 칸으로 연결한다. 별칭은 검색에만 쓰고, 공백이 있는 키도 하나의 테마로 복원한다.
+- 통계는 [개인 분석 RPC](backend.md#경기-데이터-전환과-개인-분석)를 사용한다. 종합과 덱 분석은 모드를 공유한다. 최근 구간 및 덱 포함 조건은 전달받은 집계에서 다시 계산하며 시즌 비교는 별도의 두 회차를 사용한다.
+- 서버 전환 전에는 새 웹 클라이언트의 기록 기능을 사용할 수 없다. [출시 순서](release.md#경기-데이터-전환이-있는-릴리스)를 확인한 뒤 게시한다.
 
 | 명령 | 용도 |
 | --- | --- |
@@ -55,7 +62,8 @@ URL이 자격 증명 없는 HTTPS 주소인지 확인할 뿐, 키의 권한이�
 ```sh
 npm audit --include=dev
 npm run lint
-npm run test:i18n
+python ../scripts/isolated_tests.py i18n
+python ../scripts/isolated_tests.py analysis
 npm run check:deploy-env
 npm run check:licenses
 npm run check:license-artifacts

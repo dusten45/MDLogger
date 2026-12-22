@@ -70,6 +70,8 @@ class PortableImportDialog(QDialog):
                 "휴대용 아카이브(.mdlogger-export) 폴더를 선택하면 "
                 "현재 프로필 DB로 가져옵니다."
             )
+            + "\n"
+            + tr_text("이미 있는 기록은 건너뛰며 삭제한 기록은 복원하지 않습니다.")
         )
         hint.setWordWrap(True)
         hint.setProperty("tone", "muted")
@@ -134,7 +136,11 @@ class PortableImportDialog(QDialog):
         self.already_imported = result.already_imported
         self.imported_count = result.imported_count
         if result.already_imported:
-            message = tr_text("이미 가져온 아카이브입니다.")
+            message = (
+                tr_text("이미 가져온 아카이브입니다.")
+                + "\n"
+                + tr_text("이미 있는 기록은 건너뛰며 삭제한 기록은 복원하지 않습니다.")
+            )
         else:
             message = tr_text(
                 "가져온 기록: {imported}개\n건너뛴 기록: {skipped}개\n실패한 기록: {failed}개",

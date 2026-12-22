@@ -42,6 +42,10 @@ class GameRepository(Protocol):
 
     def get_all_games(self) -> list[sqlite3.Row]: ...
 
+    def get_analysis(
+        self, view: str, mode_id: str | None = None, compare_mode_id: str | None = None
+    ) -> dict: ...
+
     def get_summary(self, mode_id: str | None = None) -> dict: ...
 
     def get_score_series(self, mode_id: str | None = None) -> list[sqlite3.Row]: ...
@@ -124,6 +128,11 @@ class SqliteGameRepository:
 
     def get_all_games(self) -> list[sqlite3.Row]:
         return db.get_all_games(self._connection)
+
+    def get_analysis(
+        self, view: str, mode_id: str | None = None, compare_mode_id: str | None = None
+    ) -> dict:
+        return db.get_analysis(self._connection, view, mode_id, compare_mode_id)
 
     def get_summary(self, mode_id: str | None = None) -> dict:
         return db.get_summary(self._connection, mode_id)
@@ -212,6 +221,11 @@ class GameService:
 
     def get_all_games(self) -> list[sqlite3.Row]:
         return self._repository.get_all_games()
+
+    def get_analysis(
+        self, view: str, mode_id: str | None = None, compare_mode_id: str | None = None
+    ) -> dict:
+        return self._repository.get_analysis(view, mode_id, compare_mode_id)
 
     def get_summary(self, mode_id: str | None = None) -> dict:
         return self._repository.get_summary(mode_id)

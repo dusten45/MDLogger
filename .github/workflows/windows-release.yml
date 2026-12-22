@@ -134,6 +134,9 @@ jobs:
             - name: Install fresh locked development dependencies
               run: uv sync --locked --group dev
 
+            - name: Require isolated regression and cleanup checks
+              run: uv run python scripts/isolated_tests.py desktop
+
             - name: Run source quality gates
               run: |
                   uv run ruff check .

@@ -81,7 +81,7 @@ export function useRecordController() {
         setReady(false);
         Promise.all([
             listGameModes(),
-            fetchDecks().catch(() => ["기타"]),
+            fetchDecks(),
             getRecordState(localDateString(new Date())),
         ])
             .then(([modeRows, deckRows, state]) => {
@@ -96,7 +96,7 @@ export function useRecordController() {
                 setReady(true);
                 const initialId = resolveInitialModeId(modeRows, settingsRef.current.default_mode, getLastUsedModeId());
                 const mode = modeRows.find((row) => row.id === initialId) ?? null;
-                const next = applyMode(formRef.current, mode, state, settingsRef.current, false);
+                const next = applyMode(formRef.current, mode, state, settingsRef.current, true);
                 setForm(next);
                 setBaseline(next);
             })
@@ -130,7 +130,7 @@ export function useRecordController() {
                 ...form,
                 playedAt: localNaiveIso(new Date()),
                 timezoneOffsetMinutes: -new Date().getTimezoneOffset(),
-            });
+            }, decks);
             if (result.error || !result.payload) {
                 setMessage({ kind: "error", text: result.error ?? "입력을 확인하세요." });
                 return;
@@ -273,7 +273,7 @@ function applyMode(
     const lastMyDeck = record.last_my_deck ?? "";
     const base: GameFormState = {
         ...current, mode, memoEnabled: settings.memo_enabled, scoreInputMode: settings.score_input_mode,
-        myDeck: fullReset ? lastMyDeck : current.myDeck || lastMyDeck,
+        myDeck: fullReset ? lastMyDeck : current.myDeck,
         result: fullReset ? null : current.result,
         turnOrder: fullReset ? "first" : current.turnOrder,
         oppDeck: fullReset ? "" : current.oppDeck,

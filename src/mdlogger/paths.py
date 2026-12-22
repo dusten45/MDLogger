@@ -7,7 +7,7 @@
 
 환경변수:
 - ``MDLOGGER_DATA_DIR`` : 모든 사용자 데이터의 위치를 직접 지정
-- ``MDLOGGER_DECKS_URL``: decks.json 원본(Gist raw) URL. 비면 동기화 끔
+- ``MDLOGGER_THEME_CATALOG_URL``: decks.json 원본(Gist raw) URL. 비면 동기화 끔
 """
 
 from __future__ import annotations
@@ -52,19 +52,19 @@ def _resolve_data_dir() -> Path:
 BASE_DIR = _base_dir()
 DATA_DIR = _resolve_data_dir()
 DB_PATH = DATA_DIR / "games.db"
-DECKS_PATH = DATA_DIR / "decks.json"
+DECKS_PATH = DATA_DIR / "themes-v1.json"
 SETTINGS_PATH = DATA_DIR / "settings.json"
 
 # 덱 목록 "원본"을 두는 온라인 위치(GitHub Gist 의 latest raw URL).
-# 비어 있으면 동기화를 끈다. 환경변수 ``MDLOGGER_DECKS_URL`` 로 덮어쓸 수 있다.
+# 비어 있으면 동기화를 끈다. 환경변수 ``MDLOGGER_THEME_CATALOG_URL`` 로 덮어쓸 수 있다.
 # 주의: 커밋 SHA 가 박힌 raw URL 은 고정 리비전이라 갱신이 반영되지 않으므로,
 #       SHA 없는 "latest raw" URL(.../raw/decks.json)을 써야 한다.
 DECKS_REMOTE_URL = os.environ.get(
-    "MDLOGGER_DECKS_URL",
-    "https://gist.githubusercontent.com/dusten45/f7c427c57a0842f05cf8b2e3aeb011c3/raw/decks.json",
+    "MDLOGGER_THEME_CATALOG_URL",
+    "",
 ).strip()
 
-DECKS_SYNC_STATE_PATH = DATA_DIR / "decks_sync.json"
+DECKS_SYNC_STATE_PATH = DATA_DIR / "themes-v1-sync.json"
 
 # 웹 canonical 공개 법률 문서 URL. 환경변수로 재정의 가능.
 PRIVACY_POLICY_URL = os.environ.get(
@@ -204,8 +204,8 @@ def _migrate_legacy_data() -> None:
     legacy_data_dir = BASE_DIR / "data"
     legacy_files = {
         legacy_data_dir / "games.db": DB_PATH,
-        BASE_DIR / "decks.json": DECKS_PATH,
-        legacy_data_dir / "decks_sync.json": DECKS_SYNC_STATE_PATH,
+        BASE_DIR / "decks.json": DATA_DIR / "decks.json",
+        legacy_data_dir / "decks_sync.json": DATA_DIR / "decks_sync.json",
     }
     for source, destination in legacy_files.items():
         if source != destination and source.is_file() and not destination.exists():
