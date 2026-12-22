@@ -55,6 +55,11 @@ jobs:
             - name: Install dependencies
               run: npm ci --no-audit
 
+            - name: Require isolated regression and cleanup checks
+              run: |
+                  sudo unshare --net -- sudo -u "$USER" env PATH="$PATH" python3 ../scripts/isolated_tests.py i18n
+                  sudo unshare --net -- sudo -u "$USER" env PATH="$PATH" python3 ../scripts/isolated_tests.py analysis
+
             - name: Audit web dependencies before deployment
               run: npm audit
 

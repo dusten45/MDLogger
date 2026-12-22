@@ -8,8 +8,10 @@ import { createServer } from "vite";
 
 const vite = await createServer({
     configFile: false,
+    envDir: false,
+    cacheDir: process.env.MDLOGGER_OFFLINE_RUN,
     optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, watch: null, hmr: false },
+    server: { middlewareMode: true, watch: null, hmr: false, ws: false },
 });
 after(() => vite.close());
 

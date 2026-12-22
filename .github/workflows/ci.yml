@@ -64,10 +64,8 @@ jobs:
                   sudo apt-get update
                   sudo apt-get install --yes libegl1 fonts-noto-cjk
 
-            - name: Desktop regressions
-              env:
-                  QT_QPA_PLATFORM: offscreen
-              run: uv run python -m unittest discover -s tests
+            - name: Desktop regressions without network access
+              run: sudo unshare --net -- sudo -u "$USER" env PATH="$PATH" "$PWD/.venv/bin/python" scripts/isolated_tests.py desktop
 
     web:
         name: Web build, lint and secret scan
@@ -116,8 +114,10 @@ jobs:
             - name: Lint web source
               run: npm run lint
 
-            - name: Web localization regressions
-              run: npm run test:i18n
+            - name: Web localization and analysis regressions without network access
+              run: |
+                  sudo unshare --net -- sudo -u "$USER" env PATH="$PATH" python3 ../scripts/isolated_tests.py i18n
+                  sudo unshare --net -- sudo -u "$USER" env PATH="$PATH" python3 ../scripts/isolated_tests.py analysis
 
             - name: Verify security and license documents are bundled
               run: |
