@@ -22,6 +22,7 @@ from .local_reset import (
     reset_data,
     sync_directory,
 )
+from .migrations import has_current_games, transition_games
 from .paths import (
     DATA_DIR,
     copy_database_via_backup,
@@ -31,6 +32,8 @@ from .paths import (
 )
 
 _PROFILE_STATE_VERSION = 1
+# Release gate. Do not enable before the separately approved server cutover.
+PROFILE_CUTOVER_APPROVED = False
 _PRIVATE_DIR_MODE = 0o700
 _PRIVATE_FILE_MODE = 0o600
 
@@ -250,6 +253,14 @@ class ProfileManager:
         self._ensure_private_directory(profile.database_path.parent)
         connection = db.connect(profile.database_path)
         try:
+            if (
+                not PROFILE_CUTOVER_APPROVED
+                and connection.execute("PRAGMA user_version").fetchone()[0] < 7
+                and connection.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='games'"
+                ).fetchone()
+            ):
+                raise ProfileError("기존 경기 데이터 전환이 아직 승인되지 않았습니다.")
             db.init_db(connection)
             self._claim_or_validate_owner(connection, profile)
         finally:
@@ -432,6 +443,12 @@ class ProfileManager:
                 "UPDATE sync_state SET remote_user_id=? WHERE id=1",
                 (expected_remote_id,),
             )
+            if not has_current_games(connection):
+                if not PROFILE_CUTOVER_APPROVED:
+                    raise ProfileError(
+                        "기존 경기 데이터 전환이 아직 승인되지 않았습니다."
+                    )
+                transition_games(connection)
             connection.commit()
         except Exception:
             connection.rollback()

@@ -13,7 +13,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-LATEST_SCHEMA_VERSION = 6
+LATEST_SCHEMA_VERSION = 7
+GAME_EPOCH = "themes-1"
 
 # 마이그레이션 사전 백업 보존 정책(운영 결정, open-items 항목 3): 백업은 내부
 # 전용이며, 새 백업을 만들면 이전 백업을 최근 keep개만 남기고 정리한다.
@@ -382,6 +383,45 @@ def _migration_6(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE games DROP COLUMN score_after")
 
 
+def _migration_7(conn: sqlite3.Connection) -> None:
+    _add_column(conn, "database_metadata", "game_epoch TEXT")
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_games_timeline ON games(played_at, sync_id) WHERE deleted_at IS NULL"
+    )
+    conn.execute(
+        """UPDATE database_metadata SET game_epoch=? WHERE id=1
+        AND NOT EXISTS (SELECT 1 FROM games)
+        AND NOT EXISTS (SELECT 1 FROM sync_outbox)
+        AND NOT EXISTS (SELECT 1 FROM sync_conflicts)
+        AND NOT EXISTS (SELECT 1 FROM import_batches)
+        AND NOT EXISTS (SELECT 1 FROM sync_state WHERE last_pulled_version <> 0 OR initial_sync_completed <> 0)""",
+        (GAME_EPOCH,),
+    )
+
+
+def has_current_games(conn: sqlite3.Connection) -> bool:
+    row = conn.execute("SELECT game_epoch FROM database_metadata WHERE id=1").fetchone()
+    return row is not None and row[0] == GAME_EPOCH
+
+
+def transition_games(conn: sqlite3.Connection) -> None:
+    """Called inside the profile ownership transaction, only on approved releases."""
+    if not conn.in_transaction:
+        raise MigrationError("Profile transaction required")
+    row = conn.execute("SELECT game_epoch FROM database_metadata WHERE id=1").fetchone()
+    if row is None or row[0] not in (None, GAME_EPOCH):
+        raise MigrationError("Unknown game epoch")
+    if row[0] == GAME_EPOCH:
+        return
+    conn.execute("DELETE FROM sync_conflicts")
+    conn.execute("DELETE FROM sync_outbox")
+    conn.execute("DELETE FROM games")
+    conn.execute("DELETE FROM import_batches")
+    conn.execute("""UPDATE sync_state SET last_pulled_version=0, last_successful_sync_at=NULL,
+        initial_sync_completed=0, last_server_schema_version=NULL WHERE id=1""")
+    conn.execute("UPDATE database_metadata SET game_epoch=? WHERE id=1", (GAME_EPOCH,))
+
+
 Migration = Callable[[sqlite3.Connection], None]
 MIGRATIONS: dict[int, Migration] = {
     1: _migration_1,
@@ -390,6 +430,7 @@ MIGRATIONS: dict[int, Migration] = {
     4: _migration_4,
     5: _migration_5,
     6: _migration_6,
+    7: _migration_7,
 }
 
 

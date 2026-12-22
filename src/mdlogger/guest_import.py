@@ -25,6 +25,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import db
+from .migrations import has_current_games
 from .paths import copy_database_via_backup
 from .profiles import ProfileKind
 
@@ -176,6 +177,8 @@ def import_guest_records(
                 snapshot_provider=snapshot_provider,
             )
             try:
+                if not has_current_games(source_conn):
+                    raise GuestImportError("이전 경기 기록은 가져올 수 없습니다.")
                 checksum = _core_fields_signature(source_conn)
                 rows = source_conn.execute(
                     "SELECT * FROM games WHERE deleted_at IS NULL ORDER BY id"
@@ -191,6 +194,8 @@ def import_guest_records(
     try:
         db.init_db(target_conn)
         target_conn.execute("BEGIN IMMEDIATE")
+        if not has_current_games(target_conn):
+            raise GuestImportError("이전 경기 기록은 가져올 수 없습니다.")
         if _completed_batch_matches(
             target_conn, source_profile_kind, checksum, len(rows)
         ):

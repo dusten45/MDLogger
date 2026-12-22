@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 from uuid import UUID
 
 from .. import __version__
+from ..migrations import GAME_EPOCH
 from .client import HttpResponse, JsonHttpClient
 from .config import RemoteConfig
 from .errors import NetworkError, RemoteError, ResponseFormatError
@@ -201,6 +202,7 @@ class RegisteredGamesClient:
             "POST",
             f"{self._config.rest_url}/rpc/apply_game_changes",
             {
+                "p_epoch": GAME_EPOCH,
                 "sync_schema_version": SYNC_SCHEMA_VERSION,
                 "payload_version": PAYLOAD_VERSION,
                 "changes": batch,
@@ -304,6 +306,7 @@ class RegisteredGamesClient:
 
     def fetch_game(self, sync_id: str, *, access_token: str) -> dict[str, Any] | None:
         """충돌 해결 직전에 소유자 RLS로 한 기록의 최신 상태를 확인한다."""
+        self._check_epoch(access_token)
         game_id = str(UUID(sync_id))
         query = urlencode(
             {"select": ",".join(REMOTE_GAME_FIELDS), "id": f"eq.{game_id}", "limit": 1}
@@ -338,6 +341,21 @@ class RegisteredGamesClient:
             ) from error
         return dict(row)
 
+    def _check_epoch(self, access_token: str) -> None:
+        response = self._request(
+            "POST",
+            f"{self._config.rest_url}/rpc/get_game_epoch",
+            {},
+            access_token,
+            action="전환 확인",
+        )
+        if self._json(response, required=False) != GAME_EPOCH:
+            raise RegisteredGamesError(
+                RegisteredGamesErrorKind.SERVER,
+                "서버 경기 데이터 전환을 기다리고 있습니다.",
+                code="game_epoch",
+            )
+
     def register_device(
         self,
         *,
@@ -346,6 +364,7 @@ class RegisteredGamesClient:
         client_version: str,
         access_token: str,
     ) -> None:
+        self._check_epoch(access_token)
         self._request(
             "POST",
             f"{self._config.rest_url}/rpc/register_or_touch_device",

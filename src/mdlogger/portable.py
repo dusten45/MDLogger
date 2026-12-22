@@ -42,6 +42,7 @@ from . import __version__, db
 from .checksum import sha256_file
 from .enums import END_REASON_LABELS, RANK_TIER_LABELS, RESULT_LABELS, TURN_ORDER_LABELS
 from .local_reset import sync_directory
+from .migrations import GAME_EPOCH, has_current_games
 from .paths import secure_data_file
 from .profiles import ProfileKind
 
@@ -182,6 +183,7 @@ def export_portable_archive(
         seen.add(record["sync_id"])
 
     manifest = {
+        "game_epoch": GAME_EPOCH,
         "format_version": PORTABLE_FORMAT_VERSION,
         "archive_id": str(uuid.uuid4()),
         "created_at": _now_iso(),
@@ -280,6 +282,11 @@ def import_portable_archive(
     try:
         db.init_db(target_conn)
         target_conn.execute("BEGIN IMMEDIATE")
+        if not has_current_games(target_conn):
+            raise PortableArchiveError(
+                "이전 경기 기록은 가져올 수 없습니다.",
+                kind=PortableArchiveErrorKind.UNSUPPORTED_VERSION,
+            )
         if _completed_batch_matches(
             target_conn,
             manifest["archive_id"],
@@ -442,7 +449,11 @@ def _validate_manifest(manifest) -> ProfileKind:
         raise PortableArchiveError("manifest.json must be a JSON object")
 
     format_version = manifest.get("format_version")
-    if type(format_version) is not int or format_version != PORTABLE_FORMAT_VERSION:
+    if (
+        type(format_version) is not int
+        or format_version != PORTABLE_FORMAT_VERSION
+        or manifest.get("game_epoch") != GAME_EPOCH
+    ):
         raise PortableArchiveError(
             f"Unsupported archive format_version: {format_version!r}",
             kind=PortableArchiveErrorKind.UNSUPPORTED_VERSION,
@@ -590,6 +601,7 @@ def _validate_record(
         "played_at",
         "result",
         "turn_order",
+        "my_deck",
         "opp_deck",
         "turns",
         "end_reason",
@@ -614,7 +626,7 @@ def _validate_record(
         "event_points_after",
         "timezone_offset_minutes",
     }
-    nullable_core_fields = {"opp_deck", "turns", "end_reason"}
+    nullable_core_fields = {"turns", "end_reason"}
     for key, value in record.items():
         if value is None and (key not in required or key in nullable_core_fields):
             continue
@@ -655,19 +667,17 @@ def _validate_record(
         raise PortableArchiveError(
             f"기록 {line_number}행의 시간대 오프셋이 올바르지 않습니다."
         )
-    for key in ("played_at", "local_updated_at"):
-        value = record.get(key)
-        if value is not None:
-            try:
-                parsed = datetime.fromisoformat(value)
-                if len(value) < 19 or (
-                    key == "played_at" and parsed.tzinfo is not None
-                ):
-                    raise ValueError
-            except ValueError as error:
-                raise PortableArchiveError(
-                    f"기록 {line_number}행의 {key} 날짜가 올바르지 않습니다."
-                ) from error
+    try:
+        db.validate_game_fields(record)
+        updated = record.get("local_updated_at")
+        if updated is not None:
+            if len(updated) < 19:
+                raise ValueError
+            datetime.fromisoformat(updated)
+    except ValueError as error:
+        raise PortableArchiveError(
+            f"기록 {line_number}행의 덱 또는 날짜가 올바르지 않습니다."
+        ) from error
     kind = record.get("standing_kind")
     snapshots = {
         "rank": {
