@@ -1,7 +1,7 @@
 /* 통계 (spec §8.2). 카드 그리드 + 시계열 차트 + 덱 매치업 표. */
 
 .stats-page {
-    max-width: 720px;
+    max-width: 940px;
     margin: 0 auto;
 }
 
@@ -90,7 +90,7 @@
 
 .matchup-table th:first-child,
 .matchup-table td:first-child {
-    width: 40%;
+    width: 24%;
 }
 
 .matchup-table thead th {
@@ -104,4 +104,95 @@
     .stats-grid {
         grid-template-columns: repeat(4, 1fr);
     }
+}
+
+
+.stats-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.stats-page .stats-filter,
+.stats-page .stats-grid,
+.stats-actions .page-title {
+    margin: 0;
+}
+
+.stats-page select, .stats-page button, .stats-page label {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.stats-page label {
+    display: grid;
+    gap: var(--space-1);
+}
+
+.stats-actions, .outcomes {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+}
+
+.stats-actions label { flex: 1 1 9rem; }
+.stats-actions > select { width: auto; }
+.stats-actions > :last-child { margin-inline-start: auto; }
+.stats-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.stat-rate small, .stats-help { display: block; color: var(--text-secondary); font-size: var(--font-caption); }
+.stats-page summary { cursor: pointer; padding-block: var(--space-2); }
+.stats-page .matchup-table th, .stats-page .matchup-table td { vertical-align: top; }
+.compact-rate { display: none; }
+
+.outcomes span {
+    border-radius: var(--radius-control);
+    padding: var(--space-1) var(--space-2);
+    background: var(--surface-subtle);
+    font-weight: var(--font-weight-label);
+}
+
+.outcomes [data-result="W"] { background: var(--selection); }
+.moving-chart { display: flex; gap: var(--space-2); }
+.moving-chart svg { min-width: 0; }
+.moving-chart > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-size: var(--font-caption);
+    color: var(--text-secondary);
+}
+.series-chart input[type="range"] { width: 100%; padding: 0; }
+.comparison {
+    background: var(--surface);
+    border: var(--border-width) solid var(--divider);
+    border-radius: var(--radius-surface);
+}
+.compare-row {
+    display: grid;
+    grid-template-columns: 1fr 2fr 2fr 1fr;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    align-items: start;
+    overflow-wrap: anywhere;
+}
+.compare-row + .compare-row { border-top: var(--border-width) solid var(--divider); }
+.compare-row:first-child { color: var(--text-secondary); font-size: var(--font-caption); }
+.compare-change { text-align: end; }
+@media (max-width: 700px) {
+    .stats-sides { grid-template-columns: minmax(0,1fr); }
+    .compare-row { grid-template-columns: 1fr 1fr; }
+    .compare-row > strong { grid-column: 1; }
+    .compare-row > div:not(.compare-change) { grid-row: 2; }
+    .compare-change { grid-column: 2; grid-row: 1; }
+    .split-rate { display: none; }
+    .compact-rate { display: block; }
+    .stats-page .matchup-table th, .stats-page .matchup-table td { padding-inline: var(--space-1); }
+    .stats-page .matchup-table th:nth-child(2) { width: 28%; }
+    .stats-page .section-surface { padding-inline: var(--space-2); }
+    .stats-page .segmented { flex-wrap: wrap; }
+    .stats-page .segmented__button { height: auto; padding-inline: var(--space-1); }
 }

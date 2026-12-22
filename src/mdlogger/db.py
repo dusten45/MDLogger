@@ -13,6 +13,7 @@ import uuid
 from datetime import date, datetime
 from pathlib import Path
 
+from .analytics import summarize, top_decks
 from .environment import current_environment_id
 from .migrations import MigrationResult, migrate
 from .models import StandingKind
@@ -80,6 +81,20 @@ def _int_or_none(value) -> int | None:
     return int(value)
 
 
+def validate_game_fields(data: dict) -> None:
+    for key in ("my_deck", "opp_deck"):
+        value = data.get(key)
+        if not isinstance(value, str) or not re.fullmatch(r"\S+(?: \S+)*", value):
+            raise ValueError("내 덱과 상대 덱을 선택하세요.")
+    played = data.get("played_at")
+    if (
+        not isinstance(played, str)
+        or len(played) != 19
+        or datetime.fromisoformat(played).isoformat(timespec="seconds") != played
+    ):
+        raise ValueError("경기 시각이 올바르지 않습니다.")
+
+
 def _payload(data: dict) -> dict:
     """insert/update 바인딩용 정규화 페이로드.
 
@@ -87,12 +102,13 @@ def _payload(data: dict) -> dict:
     §2.5-1). ``score_after``는 컬럼 자체가 없다(레거시 없음, 정책 B-a').
     """
     payload = {
-        "played_at": data.get("played_at")
-        or datetime.now().isoformat(timespec="seconds"),
+        "played_at": data.get(
+            "played_at", datetime.now().isoformat(timespec="seconds")
+        ),
         "result": data["result"],
         "turn_order": data["turn_order"],
-        "my_deck": data.get("my_deck") or "",
-        "opp_deck": data["opp_deck"],
+        "my_deck": data.get("my_deck"),
+        "opp_deck": data.get("opp_deck"),
         "turns": int(data["turns"]),
         "end_reason": data["end_reason"],
         "note": data.get("note") or "",
@@ -107,6 +123,7 @@ def _payload(data: dict) -> dict:
         "event_points_before": None,
         "event_points_after": None,
     }
+    validate_game_fields(payload)
     kind = payload["standing_kind"]
     if kind == StandingKind.EVENT_POINTS.value:
         payload["event_points_before"] = _int_or_none(data.get("event_points_before"))
@@ -254,7 +271,7 @@ def get_last_game(conn: sqlite3.Connection) -> sqlite3.Row | None:
     """가장 최근 레코드 1건(없으면 None). 되돌리기 확인 표시용."""
     return conn.execute(
         "SELECT * FROM games WHERE deleted_at IS NULL"
-        " ORDER BY played_at DESC, id DESC LIMIT 1"
+        " ORDER BY played_at DESC, sync_id DESC LIMIT 1"
     ).fetchone()
 
 
@@ -291,13 +308,13 @@ def get_last_score(conn: sqlite3.Connection, mode_id: str | None = None) -> int:
         row = conn.execute(
             "SELECT event_points_after FROM games WHERE deleted_at IS NULL"
             " AND event_points_after IS NOT NULL"
-            " ORDER BY played_at DESC, id DESC LIMIT 1"
+            " ORDER BY played_at DESC, sync_id DESC LIMIT 1"
         ).fetchone()
     else:
         row = conn.execute(
             "SELECT event_points_after FROM games WHERE deleted_at IS NULL"
             " AND play_context_id=? AND event_points_after IS NOT NULL"
-            " ORDER BY played_at DESC, id DESC LIMIT 1",
+            " ORDER BY played_at DESC, sync_id DESC LIMIT 1",
             (ctx,),
         ).fetchone()
     if row is None or row["event_points_after"] is None:
@@ -314,7 +331,7 @@ def get_last_standing(conn: sqlite3.Connection, mode_id: str) -> tuple[str, int]
         "SELECT rank_tier_after, rank_division_after FROM games"
         " WHERE deleted_at IS NULL AND play_context_id=?"
         " AND rank_tier_after IS NOT NULL AND rank_division_after IS NOT NULL"
-        " ORDER BY played_at DESC, id DESC LIMIT 1",
+        " ORDER BY played_at DESC, sync_id DESC LIMIT 1",
         (ctx,),
     ).fetchone()
     if (
@@ -334,7 +351,7 @@ def get_last_rating(conn: sqlite3.Connection, mode_id: str) -> int | None:
     row = conn.execute(
         "SELECT rating_after FROM games WHERE deleted_at IS NULL AND play_context_id=?"
         " AND rating_after IS NOT NULL"
-        " ORDER BY played_at DESC, id DESC LIMIT 1",
+        " ORDER BY played_at DESC, sync_id DESC LIMIT 1",
         (ctx,),
     ).fetchone()
     if row is None or row["rating_after"] is None:
@@ -430,7 +447,7 @@ def get_last_my_deck(conn: sqlite3.Connection) -> str:
     """가장 최근 레코드의 내 덱(없으면 ""). 내 덱 프리필 기준."""
     row = conn.execute(
         "SELECT my_deck FROM games WHERE deleted_at IS NULL"
-        " ORDER BY played_at DESC, id DESC LIMIT 1"
+        " ORDER BY played_at DESC, sync_id DESC LIMIT 1"
     ).fetchone()
     if row is None or row["my_deck"] is None:
         return ""
@@ -463,7 +480,7 @@ def count_games(conn: sqlite3.Connection) -> int:
 
 def get_all_games(conn: sqlite3.Connection) -> list[sqlite3.Row]:
     return conn.execute(
-        "SELECT * FROM games WHERE deleted_at IS NULL ORDER BY played_at ASC, id ASC"
+        "SELECT * FROM games WHERE deleted_at IS NULL ORDER BY played_at ASC, sync_id ASC"
     ).fetchall()
 
 
@@ -520,7 +537,7 @@ def get_score_series(
         "SELECT played_at, event_points_after, result, standing_kind FROM games"
         " WHERE deleted_at IS NULL AND play_context_id=?"
         " AND standing_kind='event_points'"
-        " ORDER BY played_at ASC, id ASC",
+        " ORDER BY played_at ASC, sync_id ASC",
         (ctx,),
     ).fetchall()
 
@@ -536,7 +553,7 @@ def get_rank_series(
         "SELECT played_at, rank_tier_after, rank_division_after, result FROM games"
         " WHERE deleted_at IS NULL AND play_context_id=?"
         " AND standing_kind='rank' AND rank_tier_after IS NOT NULL"
-        " ORDER BY played_at ASC, id ASC",
+        " ORDER BY played_at ASC, sync_id ASC",
         (ctx,),
     ).fetchall()
 
@@ -552,7 +569,7 @@ def get_rating_series(
         "SELECT played_at, rating_after, result FROM games"
         " WHERE deleted_at IS NULL AND play_context_id=?"
         " AND standing_kind='rating' AND rating_after IS NOT NULL"
-        " ORDER BY played_at ASC, id ASC",
+        " ORDER BY played_at ASC, sync_id ASC",
         (ctx,),
     ).fetchall()
 
@@ -595,3 +612,95 @@ def get_deck_matchups(
             }
         )
     return out
+
+
+def get_analysis(
+    conn: sqlite3.Connection,
+    view: str,
+    mode_id: str | None = None,
+    compare_mode_id: str | None = None,
+) -> dict:
+    """Read a single profile snapshot. Do not load notes, sync IDs or outbox payloads."""
+    conn.execute("SAVEPOINT personal_analysis")
+    try:
+        if view == "seasons":
+            if (mode_id is None) != (compare_mode_id is None):
+                raise ValueError("Select two modes")
+            available = conn.execute(
+                """SELECT m.*, COUNT(g.id) AS games, MAX(g.played_at) AS last_played_at
+                   FROM play_modes m LEFT JOIN games g
+                     ON g.play_context_id=m.play_context_id AND g.deleted_at IS NULL
+                     AND g.result IN ('win','lose')
+                   WHERE COALESCE(m.play_context_id,'') <> ''
+                   GROUP BY m.id ORDER BY m.id DESC"""
+            ).fetchall()
+            options = {
+                row["id"]: row
+                for row in available
+                if row["standing_kind"] == "event_points"
+                or (
+                    row["id"].startswith(row["standing_kind"] + "-")
+                    and re.fullmatch(
+                        r"(rank|rating)-[0-9]{4}-(0[1-9]|1[0-2])", row["id"]
+                    )
+                )
+            }
+            data: dict = {"available": list(options.values())}
+            if mode_id is not None and compare_mode_id is not None:
+                a, b = options.get(mode_id), options.get(compare_mode_id)
+                if (
+                    not a
+                    or not b
+                    or a["standing_kind"] != b["standing_kind"]
+                    or a["play_context_id"] == b["play_context_id"]
+                ):
+                    raise ValueError("Incompatible modes")
+                data["a"] = _analysis_result(conn, a["play_context_id"], season=True)
+                data["b"] = _analysis_result(conn, b["play_context_id"], season=True)
+            return data
+
+        context = _resolve_context(conn, mode_id)
+        if compare_mode_id is not None or context in (_UNKNOWN_CONTEXT, ""):
+            raise ValueError("Invalid mode")
+        if view == "overview":
+            return _analysis_result(conn, context)
+        if view == "decks":
+            rows = conn.execute(
+                """SELECT my_deck,opp_deck,turn_order,COUNT(*) AS games,SUM(result='win') AS wins
+                   FROM games WHERE deleted_at IS NULL AND result IN ('win','lose')
+                     AND (? IS NULL OR play_context_id=?)
+                   GROUP BY my_deck,opp_deck,turn_order""",
+                (context, context),
+            ).fetchall()
+            return {"pairs": rows}
+        raise ValueError("Invalid view")
+    finally:
+        conn.execute("RELEASE personal_analysis")
+
+
+def _analysis_result(
+    conn: sqlite3.Connection, context: str | None, *, season: bool = False
+) -> dict:
+    extra = ""
+    if season:
+        extra = ", my_deck, opp_deck"
+    elif context:
+        extra = ", played_at, standing_kind, rank_tier_after, rank_division_after, rating_after, event_points_after"
+    rows = conn.execute(
+        f"""SELECT result,turn_order,turns{extra} FROM games
+            WHERE deleted_at IS NULL AND result IN ('win','lose')
+              AND (? IS NULL OR play_context_id=?)
+            ORDER BY played_at, sync_id""",
+        (context, context),
+    ).fetchall()
+    result: dict = {
+        "summary": summarize(rows),
+        "outcomes": "".join("W" if row["result"] == "win" else "L" for row in rows),
+    }
+    if season:
+        result["top_my"] = top_decks(row["my_deck"] for row in rows)
+        result["top_opp"] = top_decks(row["opp_deck"] for row in rows)
+    else:
+        result["recent_rows"] = rows[-100:]
+        result["series"] = rows if context else []
+    return result

@@ -3,9 +3,17 @@
 
 import { CLIENT_VERSION } from "../lib/build";
 import { getSupabaseClient } from "../lib/supabase";
+import type { Analysis, Season, Summary } from "./analytics";
 import type { Game, GamePayload } from "./types";
 
 const SYNC_SCHEMA_VERSION = 1;
+const GAME_EPOCH = "themes-1";
+
+async function requireGameEpoch(): Promise<void> {
+  const { data, error } = await getSupabaseClient().rpc("get_game_epoch");
+  if (error) throw error;
+  if (data !== GAME_EPOCH) throw new Error("서버 경기 데이터 전환을 기다리고 있습니다.");
+}
 const PAYLOAD_VERSION = 2;
 
 export interface ChangeResult {
@@ -38,41 +46,6 @@ export interface RecordState {
   last_game: Game | null;
   last_my_deck: string | null;
   latest_by_mode: Game[];
-}
-
-interface Summary {
-  total: number;
-  wins: number;
-  losses: number;
-  winrate: number;
-  first_games: number;
-  first_wins: number;
-  first_winrate: number;
-  second_games: number;
-  second_wins: number;
-  second_winrate: number;
-  avg_turns: number;
-}
-
-interface DeckMatchup {
-  deck: string;
-  games: number;
-  wins: number;
-  losses: number;
-  winrate: number;
-}
-
-export interface GameStatistics {
-  snapshot_version: number;
-  summary: Summary;
-  matchups: DeckMatchup[];
-  series: {
-    played_at: string;
-    standing_kind: string;
-    value: number | null;
-    tier: string | null;
-    division: number | null;
-  }[];
 }
 
 export interface HistoryCursor { played_at: string; id: string }
@@ -111,6 +84,7 @@ class GameMutationUnconfirmedError extends Error {
 
 async function applyChanges(changes: unknown[]): Promise<ChangeResult> {
   const { data, error, status } = await getSupabaseClient().rpc("apply_game_changes", {
+    p_epoch: GAME_EPOCH,
     sync_schema_version: SYNC_SCHEMA_VERSION,
     payload_version: PAYLOAD_VERSION,
     changes,
@@ -188,23 +162,77 @@ export async function deleteGame(
 }
 
 export async function getRecordState(localDate: string): Promise<RecordState> {
+  await requireGameEpoch();
   const { data, error } = await getSupabaseClient().rpc("get_record_state", { p_local_date: localDate });
   if (error) throw error;
   if (!data || !Array.isArray(data.latest_by_mode) || !data.today) throw new Error("기록 상태를 확인할 수 없습니다.");
   return data as RecordState;
 }
 
-export async function getGameStatistics(context: string | null): Promise<GameStatistics> {
-  const { data, error } = await getSupabaseClient().rpc("get_game_statistics", { p_context: context });
+const count = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0;
+
+function validSummary(value: Summary, outcomes: string) {
+  return value && [value.games, value.wins, value.first_games, value.first_wins, value.second_games,
+    value.second_wins, value.turns_sum, value.turns_count].every(count)
+    && value.first_games + value.second_games <= value.games
+    && value.first_wins <= value.first_games && value.second_wins <= value.second_games
+    && value.first_wins + value.second_wins <= value.wins
+    && value.turns_count <= value.games && typeof outcomes === "string"
+    && /^[WL]*$/.test(outcomes) && outcomes.length === value.games
+    && outcomes.replace(/L/g, "").length === value.wins;
+}
+
+function validSeason(season: Season | undefined, id: string | null) {
+  return season && season.mode_id === id && validSummary(season.summary, season.outcomes)
+    && [season.top_my, season.top_opp].every(rows => Array.isArray(rows)
+      && rows.every(row => row && typeof row.deck === "string" && count(row.games) && row.games > 0));
+}
+
+export function readAnalysis(value: unknown, view: Analysis["view"], mode: string | null, compare: string | null): Analysis {
+  const data = value as Analysis;
+  if (data?.view === view && data.mode_id === mode && count(data.snapshot_version)) {
+    switch (data.view) {
+      case "overview":
+        if (validSummary(data.summary, data.outcomes) && Array.isArray(data.recent_rows)
+            && data.recent_rows.length === Math.min(100, data.summary.games)
+            && data.recent_rows.every(row => row && ["win", "lose"].includes(row.result)
+              && [null, "first", "second"].includes(row.turn_order)
+              && (row.turns === null || Number.isSafeInteger(row.turns)))
+            && data.outcomes.endsWith(data.recent_rows.map(row => row.result === "win" ? "W" : "L").join(""))
+            && Array.isArray(data.series) && (mode || !data.series.length)
+            && data.series.every(p => p && typeof p.played_at === "string" &&
+              (p.standing_kind === "rank" ? typeof p.tier === "string" && count(p.division)
+              : ["rating", "event_points"].includes(p.standing_kind) && Number.isFinite(p.value)))) return data;
+        break;
+      case "decks":
+        if (Array.isArray(data.pairs) && data.pairs.every(row => row && count(row.wins)
+            && count(row.games) && row.games > 0 && row.wins <= row.games
+            && typeof row.my_deck === "string" && typeof row.opp_deck === "string"
+            && [null, "first", "second"].includes(row.turn_order))) return data;
+        break;
+      case "seasons":
+        if (Array.isArray(data.available) && data.available.every(m => m && typeof m.id === "string"
+            && typeof m.display_name === "string" && typeof m.play_context_id === "string"
+            && m.play_context_id && ["rank", "rating", "event_points"].includes(m.standing_kind)
+            && count(m.games) && (m.last_played_at === null || typeof m.last_played_at === "string"))
+            && (mode === null && compare === null ? !data.a && !data.b
+              : validSeason(data.a, mode) && validSeason(data.b, compare))) return data;
+    }
+  }
+  throw new Error("통계를 확인할 수 없습니다.");
+}
+
+export async function getPersonalAnalysis(view: Analysis["view"], mode: string | null, compare: string | null): Promise<Analysis> {
+  const { data, error } = await getSupabaseClient().rpc("get_personal_analysis", {
+    p_view: view, p_mode_id: mode, p_compare_mode_id: compare,
+  });
   if (error) throw error;
-  if (!data?.summary || !Array.isArray(data.matchups) || !Array.isArray(data.series)) throw new Error("통계를 확인할 수 없습니다.");
-  const stats = data as GameStatistics;
-  stats.matchups.sort((a, b) => b.games - a.games || a.deck.localeCompare(b.deck, "ko"));
-  return stats;
+  return readAnalysis(data, view, mode, compare);
 }
 
 export async function getHistoryPage(context: string | null, cursor: HistoryCursor | null = null,
   snapshotVersion: number | null = null): Promise<HistoryPageResult> {
+  await requireGameEpoch();
   const { data, error } = await getSupabaseClient().rpc("list_game_history", {
     p_context: context, p_before_played_at: cursor?.played_at ?? null,
     p_before_id: cursor?.id ?? null, p_limit: 100, p_snapshot_version: snapshotVersion,

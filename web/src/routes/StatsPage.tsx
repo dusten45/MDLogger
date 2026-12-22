@@ -1,242 +1,131 @@
-// 통계 화면: 서버의 동일 snapshot에서 전체 집계와 모드별 차트 값을 읽는다.
-
-import { useEffect, useMemo, useState } from "react";
-import { SeriesChart, type SeriesPoint } from "../components/stats/SeriesChart";
-import { getGameStatistics, type GameStatistics } from "../games/gameApi";
+import { useEffect, useRef, useState } from "react";
+import { useAuth } from "../auth/useAuth";
+import { DeckAnalysis, type Filters } from "../components/stats/DeckAnalysis";
+import { ConfidenceHelp } from "../components/stats/Metrics";
+import { OverviewPanel } from "../components/stats/OverviewPanel";
+import { SeasonComparison } from "../components/stats/SeasonComparison";
+import { fetchDecks } from "../decks/deckCatalog";
+import { seasonOptions, unrestricted, type Analysis, type Available } from "../games/analytics";
+import { getPersonalAnalysis } from "../games/gameApi";
 import { listGameModes } from "../games/modes";
-import { RANK_DIVISION_MAX, RANK_TIER_INDEX } from "../games/rank";
-import type { GameMode } from "../games/types";
-import { formatNumber, formatPlayedAt } from "../i18n/format";
-import { rankTierLabel } from "../i18n/messages";
+import type { GameMode, StandingKind } from "../games/types";
 import { formatModeName } from "../i18n/modeNames";
 import { useI18n } from "../i18n/useI18n";
-import type { UiLanguage } from "../settings/webSettings";
 import "./stats.css";
 
-interface Message {
-    kind: "error";
-    text: string;
-}
-
-const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 } as const;
-const PERCENT = { style: "percent", ...ONE_DECIMAL } as const;
+const views = { overview: "종합 분석", decks: "덱 분석", seasons: "시즌 비교" } as const;
 
 export function StatsPage() {
-    const { formatDeck, language, t } = useI18n();
-    const [modes, setModes] = useState<GameMode[]>([]);
-    const [stats, setStats] = useState<{ context: string | null; data: GameStatistics } | null>(null);
-    const [filter, setFilter] = useState<string>("all");
-    const [message, setMessage] = useState<Message | null>(null);
-    const [loading, setLoading] = useState(true);
+    const { isSessionCurrent } = useAuth();
+    const { language, t } = useI18n();
+    const [view, setView] = useState<Analysis["view"]>("overview");
+    const [info, setInfo] = useState<{ modes: GameMode[]; decks: string[] }>();
+    const [mode, setMode] = useState("");
+    const [size, setSize] = useState(20);
+    const [filters, setFilters] = useState<Filters>({ mine: unrestricted, opponent: unrestricted, order: "" });
+    const [available, setAvailable] = useState<Available[]>([]);
+    const [kind, setKind] = useState<StandingKind>("rank");
+    const [selected, setSelected] = useState<[string, string]>();
+    const [reply, setReply] = useState<{ key: string; data: Analysis }>();
+    const [error, setError] = useState("");
     const [reload, setReload] = useState(0);
-    const selectedMode = modes.find((mode) => mode.id === filter) ?? null;
-    const contextId = selectedMode?.play_context_id ?? null;
+    const version = useRef(0);
+    const seasons = seasonOptions(available, kind);
+    const latest = seasons[0];
+    const previous = seasons.find(row => row.play_context_id !== latest?.play_context_id);
+    const [a, b] = selected ?? [previous?.id, latest?.id];
+    const comparing = view === "seasons";
+    const first = comparing ? (a && b ? a : null) : mode || null;
+    const second = comparing && a && b ? b : null;
+    const key = JSON.stringify([view, first, second, reload]);
+    const data = reply?.key === key ? reply.data : null;
+    const current = info?.modes.find(row => row.id === mode);
 
     useEffect(() => {
+        if (info) return;
         let cancelled = false;
-        Promise.all([listGameModes({ includeInactive: true }), getGameStatistics(contextId)])
-            .then(([modeRows, data]) => {
-                if (cancelled) {
-                    return;
-                }
-                setModes(modeRows);
-                setStats({ context: contextId, data });
-                setMessage(null);
-            })
-            .catch(() => {
-                if (!cancelled) {
-                    setMessage({
-                        kind: "error",
-                        text: "통계를 불러오지 못했습니다.",
-                    });
-                }
-            })
-            .finally(() => {
-                if (!cancelled) {
-                    setLoading(false);
-                }
-            });
-        return () => {
-            cancelled = true;
-        };
-    }, [contextId, reload]);
+        Promise.all([listGameModes({ includeInactive: true }), fetchDecks()])
+            .then(([modes, decks]) => {
+                if (!cancelled && isSessionCurrent()) setInfo({ modes, decks });
+            }).catch(() => { if (!cancelled) setError("modes"); });
+        return () => { cancelled = true; };
+    }, [info, reload, isSessionCurrent]);
 
-    const data = stats?.context === contextId ? stats.data : null;
-    const summary = data?.summary;
-    const matchups = data?.matchups ?? [];
-
-    const series = useMemo(() => {
-        if (selectedMode === null || !data) {
-            return null;
+    useEffect(() => {
+        if (!info) return;
+        if (!comparing && first && !info.modes.some(m => m.id === first && m.play_context_id)) {
+            setError(key);
+            return;
         }
-        if (selectedMode.standing_kind !== "rank") {
-            return data.series.filter((point) => point.standing_kind === selectedMode.standing_kind).map((point): SeriesPoint => ({
-                label: `${formatPlayedAt(point.played_at, language, "short")} · ${formatNumber(point.value!, language)}`,
-                value: point.value!,
-            }));
-        }
-        return data.series.filter((point) => point.standing_kind === "rank").map((point): SeriesPoint => ({
-            label: rankLabel(point.tier!, point.division!, language),
-            value: rankValue(point.tier!, point.division!),
-        }));
-    }, [selectedMode, data, language]);
+        let cancelled = false;
+        getPersonalAnalysis(view, first, second).then(next => {
+            if (cancelled || !isSessionCurrent()) return;
+            if (next.snapshot_version < version.current) throw new Error("Stale snapshot");
+            version.current = next.snapshot_version;
+            if (next.view === "seasons") setAvailable(next.available);
+            setReply({ key, data: next });
+            setError("");
+        }).catch(() => { if (!cancelled && isSessionCurrent()) setError(key); });
+        return () => { cancelled = true; };
+    }, [info, comparing, view, first, second, key, isSessionCurrent]);
 
-    if (loading && modes.length === 0) {
-        return <p className="auth-loading">{t("통계를 불러오는 중...")}</p>;
+    function refresh() {
+        setError("");
+        setReply(undefined);
+        setInfo(undefined);
+        setReload(n => n + 1);
     }
-
-    return (
-        <section aria-labelledby="stats-title" className="stats-page">
-            <h1 id="stats-title" className="page-title">
-                {t("통계")}
-            </h1>
-
-            <div
-                className="segmented stats-filter"
-                role="group"
-                aria-label={t("모드 필터")}
-            >
-                <button
-                    type="button"
-                    className={
-                        filter === "all"
-                            ? "segmented__button segmented__button--active"
-                            : "segmented__button"
-                    }
-                    aria-pressed={filter === "all"}
-                    onClick={() => { setFilter("all"); setLoading(true); setReload((n) => n + 1); }}
-                >
-                    {t("전체")}
-                </button>
-                {modes.map((mode) => (
-                    <button
-                        key={mode.id}
-                        type="button"
-                        className={
-                            filter === mode.id
-                                ? "segmented__button segmented__button--active"
-                                : "segmented__button"
-                        }
-                        aria-pressed={filter === mode.id}
-                        onClick={() => { setFilter(mode.id); setLoading(true); setReload((n) => n + 1); }}
-                    >
-                        {formatModeName(mode.display_name, language)}
-                    </button>
-                ))}
-            </div>
-
-            {message ? (
-                <p className="form-message form-message--error" role="status">
-                    {t(message.text)}
-                </p>
-            ) : null}
-
-            <button type="button" onClick={() => { setLoading(true); setReload((n) => n + 1); }} disabled={loading}>
-                {t("새로고침")}
-            </button>
-            {loading ? <p role="status">{t("통계를 불러오는 중...")}</p> : null}
-
-            {summary ? <>
-                <div className="stats-grid">
-                    <StatCard label={t("전체")} value={formatNumber(summary.total, language)} />
-                    <StatCard label={t("승")} value={formatNumber(summary.wins, language)} />
-                    <StatCard label={t("패")} value={formatNumber(summary.losses, language)} />
-                    <StatCard
-                        label={t("승률")}
-                        value={formatNumber(summary.winrate / 100, language, PERCENT)}
-                    />
-                    <StatCard
-                        label={t("선공 승률")}
-                        value={formatNumber(summary.first_winrate / 100, language, PERCENT)}
-                    />
-                    <StatCard
-                        label={t("후공 승률")}
-                        value={formatNumber(summary.second_winrate / 100, language, PERCENT)}
-                    />
-                    <StatCard
-                        label={t("평균 턴")}
-                        value={formatNumber(summary.avg_turns, language, ONE_DECIMAL)}
-                    />
-                </div>
-
-                {series !== null ? (
-                    <section
-                        className="section-surface"
-                        aria-labelledby="series-title"
-                    >
-                        <h2 id="series-title" className="section-surface__title">
-                            {t("시계열")}
-                        </h2>
-                        <SeriesChart
-                            points={series}
-                            step={selectedMode?.standing_kind === "rank"}
-                        />
-                    </section>
-                ) : null}
-
-                <section
-                    className="section-surface"
-                    aria-labelledby="matchups-title"
-                >
-                    <h2 id="matchups-title" className="section-surface__title">
-                        {t("덱 매치업")}
-                    </h2>
-                    {matchups.length === 0 ? (
-                        <p className="page-description">{t("기록이 없습니다.")}</p>
-                    ) : (
-                        <table className="matchup-table">
-                            <thead>
-                                <tr>
-                                    <th scope="col">{t("상대 덱")}</th>
-                                    <th scope="col">{t("경기")}</th>
-                                    <th scope="col">{t("승")}</th>
-                                    <th scope="col">{t("패")}</th>
-                                    <th scope="col">{t("승률")}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {matchups.map((row) => (
-                                    <tr key={row.deck}>
-                                        <th scope="row">{formatDeck(row.deck)}</th>
-                                        <td>{formatNumber(row.games, language)}</td>
-                                        <td>{formatNumber(row.wins, language)}</td>
-                                        <td>{formatNumber(row.losses, language)}</td>
-                                        <td>{formatNumber(row.winrate / 100, language, PERCENT)}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    )}
-                </section>
-            </> : null}
-        </section>
-    );
-}
-
-function StatCard({
-    label: cardLabel,
-    value,
-}: {
-    label: string;
-    value: string;
-}) {
-    return (
-        <div className="stat-card">
-            <span className="stat-card__label">{cardLabel}</span>
-            <span className="stat-card__value">{value}</span>
+    function seasonPicker(label: "A" | "B", value: string, other: string) {
+        const otherContext = seasons.find(item => item.id === other)?.play_context_id;
+        return <label>{label}
+            <select value={value} onChange={e => setSelected(label === "A" ? [e.target.value, other] : [other, e.target.value])}>
+                {seasons.map(item => <option key={item.id} value={item.id}
+                    disabled={item.play_context_id === otherContext}>
+                    {formatModeName(item.display_name, language)} · {t("{n}판", { n: item.games })}
+                </option>)}
+            </select>
+        </label>;
+    }
+    return <section className="stats-page" aria-labelledby="stats-title">
+        <div className="stats-actions">
+            <h1 id="stats-title" className="page-title">{t("통계")}</h1>
+            <button type="button" onClick={refresh}>{t("새로고침")}</button>
         </div>
-    );
-}
-
-function rankValue(tier: string, division: number): number {
-    const tierIndex = RANK_TIER_INDEX[tier] ?? 0;
-    return tierIndex * 5 + (RANK_DIVISION_MAX - division);
-}
-
-function rankLabel(
-    tier: string,
-    division: number,
-    language: UiLanguage = "ko",
-): string {
-    return `${rankTierLabel(tier, language)} ${division}`;
+        <div className="segmented stats-filter" role="group" aria-label={t("통계")}>
+            {(Object.keys(views) as Analysis["view"][]).map(id => <button key={id} type="button"
+                className={"segmented__button" + (view === id ? " segmented__button--active" : "")}
+                aria-pressed={view === id} onClick={() => setView(id)}>{t(views[id])}</button>)}
+        </div>
+        {comparing ? <>
+            <select aria-label={t("모드")} value={kind} onChange={e => {
+                setKind(e.target.value as StandingKind);
+                setSelected(undefined);
+            }}>
+                <option value="rank">{t("랭크전")}</option>
+                <option value="rating">{t("레이팅전")}</option>
+                <option value="event_points">{t("이벤트")}</option>
+            </select>
+            {a && b && <div className="stats-actions">
+                {seasonPicker("A", a, b)}
+                <button type="button" aria-label={t("비교 순서 바꾸기")} onClick={() => setSelected([b, a])}>⇄</button>
+                {seasonPicker("B", b, a)}
+            </div>}
+        </> : <label>{t("모드 필터")}
+            <select value={mode} onChange={e => setMode(e.target.value)}>
+                <option value="">{t("전체")}</option>
+                {info?.modes.map(m => <option key={m.id} value={m.id} disabled={!m.play_context_id}>
+                    {formatModeName(m.display_name, language)}
+                </option>)}
+            </select>
+        </label>}
+        {error === key || error === "modes" ? <div role="alert">
+            <p>{t("통계를 불러오지 못했습니다.")}</p>
+            <button type="button" onClick={refresh}>{t("다시 시도")}</button>
+        </div> : !data || !info ? <p role="status">{t("통계를 불러오는 중...")}</p>
+            : data.view === "overview" ? <OverviewPanel data={data} size={size} onSize={setSize} mode={current} />
+            : data.view === "decks" ? <DeckAnalysis pairs={data.pairs} decks={info.decks} filters={filters} update={setFilters} />
+            : data.a && data.b ? <SeasonComparison a={data.a} b={data.b} />
+            : <p>{t("비교할 다른 회차가 필요합니다.")}</p>}
+        <ConfidenceHelp />
+    </section>;
 }

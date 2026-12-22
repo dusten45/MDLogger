@@ -1,37 +1,34 @@
-"""통계 / 기록 창 (별도 창, 탭 2개).
-
-- 통계 탭   : 요약 카드 · 점수 시계열(pyqtgraph, 앱 테마 동기화) · 덱별 매치업(선/후공 필터) · CSV/XLSX 내보내기
-- 기록 관리 : 전체 레코드 테이블 + 편집 / 삭제 / 새로고침
-
-단계 3(§9.3·§9.4) 반영:
-- 요약 카드는 폭에 따라 3+2 / 2+2+1 / 1열 grid로 재배치한다.
-- pyqtgraph 배경·축·격자·선 색상을 라이트/다크 테마 토큰과 동기화한다.
-- 시계열은 기록이 4개 미만이면 추세 선 대신 현재 값 안내, 0개면 빈 상태 안내를 보인다.
-- 선/후공 필터는 `SingleSelect`(segment 역할)로, 기록/매치업 테이블은 그리드를 줄이고
-  행 높이·선택 상태를 개선한다. 편집/삭제는 선택이 없으면 disabled + tooltip이다.
-"""
+"""Statistics and record management for the current local profile."""
 
 from __future__ import annotations
 
+import sqlite3
 from datetime import datetime
 from pathlib import Path
 
 import pyqtgraph as pg
-from PySide6.QtCore import QModelIndex, QPersistentModelIndex, QSize, Qt, Signal
-from PySide6.QtGui import QResizeEvent, QShowEvent
+from PySide6.QtCore import (
+    QModelIndex,
+    QPersistentModelIndex,
+    QSignalBlocker,
+    QSize,
+    Qt,
+    Signal,
+)
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
+    QComboBox,
     QDialog,
     QFileDialog,
     QFrame,
-    QGridLayout,
     QHBoxLayout,
     QHeaderView,
     QInputDialog,
     QLabel,
     QMessageBox,
     QPushButton,
+    QScrollArea,
     QStackedWidget,
     QStyledItemDelegate,
     QStyleOptionViewItem,
@@ -60,6 +57,7 @@ from ..models import StandingKind
 from ..paths import DB_PATH
 from ..portable import PortableArchiveError, PortableArchiveErrorKind
 from ..profiles import ProfileContext, ProfileKind
+from .analysis_panels import DeckPanel, OverviewPanel, SeasonPanel
 from .edit_dialog import EditDialog
 from .portable_import_dialog import PortableImportDialog
 from .theme import (
@@ -72,11 +70,8 @@ from .theme import (
     scaled,
     set_style_property,
 )
-from .widgets import Card, FlowLayout, SingleSelect
+from .widgets import FlowLayout
 
-# 통계 창 카드 배치 breakpoint (logical px). §9.3: 넓은 3+2 / 중간 2+2+1 / 좁은 1열.
-_CARD_WIDE = 720
-_CARD_MEDIUM = 520
 # 시계열이 이보다 적으면 추세를 과장하는 선 그래프 대신 현재 값 안내 (§9.3).
 _PLOT_MIN_POINTS = 4
 
@@ -161,7 +156,6 @@ class StatsWindow(QWidget):
         self._theme = theme
         self._profile = profile
         self._colors = LIGHT_COLORS
-        self._card_cols = 0
 
         app = QApplication.instance()
         self._app: QApplication | None = app if isinstance(app, QApplication) else None
@@ -181,17 +175,21 @@ class StatsWindow(QWidget):
             METRICS.space_2, METRICS.space_2, METRICS.space_2, METRICS.space_2
         )
 
-        # 상단 모드 필터: 전체 / 각 활성 모드 (spec §6.5, A1)
-        filter_row = QHBoxLayout()
-        filter_caption = QLabel(tr_text("모드"))
-        set_style_property(filter_caption, "tone", "muted")
-        filter_caption.setFont(font_for_role(filter_caption.font(), FontRole.LABEL))
-        filter_row.addWidget(filter_caption)
-        self._mode_filter = SingleSelect(self._mode_options())
-        self._mode_filter.setValue("all")
-        self._mode_filter.changed.connect(self._on_mode_filter)
+        self._mode_bar = QWidget()
+        filter_row = QHBoxLayout(self._mode_bar)
+        filter_row.setContentsMargins(0, 0, 0, 0)
+        self._mode_filter = QComboBox()
+        self._mode_filter.setAccessibleName(tr_text("모드 필터"))
+        self._mode_filter.currentIndexChanged.connect(self._on_mode_filter)
+        filter_row.addWidget(QLabel(tr_text("모드")))
         filter_row.addWidget(self._mode_filter, 1)
-        outer.addLayout(filter_row)
+        outer.addWidget(self._mode_bar)
+        self._retry = QPushButton(
+            tr_text("통계를 불러오지 못했습니다.") + " · " + tr_text("다시 시도")
+        )
+        self._retry.clicked.connect(self.refresh)
+        self._retry.hide()
+        outer.addWidget(self._retry)
 
         self._tabs = QTabWidget()
         self._stats_tab = self._build_stats_tab()
@@ -199,6 +197,9 @@ class StatsWindow(QWidget):
         self._tabs.addTab(self._stats_tab, tr_text("통계"))
         self._tabs.addTab(self._records_tab, tr_text("기록 관리"))
         outer.addWidget(self._tabs)
+        self._tabs.currentChanged.connect(self.refresh)
+        self._subtabs.currentChanged.connect(self.refresh)
+        self._seasons.changed.connect(self.refresh)
 
         # 시스템 테마가 바뀌면 pyqtgraph도 함께 갱신한다.
         if self._app is not None:
@@ -208,7 +209,6 @@ class StatsWindow(QWidget):
             self._theme.theme_changed.connect(self._apply_theme)
 
         self._apply_theme()
-        self._relayout_cards(self._stats_tab.width())
         self.refresh()
 
     # ===== 통계 탭 =====
@@ -217,78 +217,36 @@ class StatsWindow(QWidget):
         v = QVBoxLayout(w)
         v.setSpacing(METRICS.space_3)
 
-        # 요약 카드 (폭에 따라 3+2 / 2+2+1 / 1열 grid)
-        self._cards_grid = QGridLayout()
-        self._cards_grid.setSpacing(METRICS.space_2)
-        self._card_total = Card(tr_text("총 전적"))
-        self._card_overall = Card(tr_text("전체 승률"))
-        self._card_first = Card(tr_text("선공 승률"))
-        self._card_second = Card(tr_text("후공 승률"))
-        self._card_turns = Card(tr_text("평균 소요 턴"))
-        self._cards = [
-            self._card_total,
-            self._card_overall,
-            self._card_first,
-            self._card_second,
-            self._card_turns,
-        ]
-        v.addLayout(self._cards_grid)
-
-        # 점수 시계열 (제목이 있는 표면 안, §9.3)
-        v.addWidget(self._build_chart_panel(), 2)
-
-        # 매치업 헤더 + 선/후공 필터 (segment 역할)
-        mh = QHBoxLayout()
-        title = QLabel(tr_text("상대 덱별 매치업"))
-        set_style_property(title, "role", "section")
-        title.setFont(font_for_role(title.font(), FontRole.SECTION))
-        mh.addWidget(title)
-        mh.addStretch(1)
-        self._filter = SingleSelect(
-            [
-                ("all", tr_text("전체")),
-                ("first", turn_order_label("first")),
-                ("second", turn_order_label("second")),
-            ]
+        self._subtabs = QTabWidget()
+        self._overview = OverviewPanel(self._build_chart_panel())
+        self._deck_panel = DeckPanel(self._decks)
+        self._seasons = SeasonPanel()
+        for panel, title in (
+            (self._overview, "종합 분석"),
+            (self._deck_panel, "덱 분석"),
+            (self._seasons, "시즌 비교"),
+        ):
+            scroll = QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setFrameShape(QFrame.Shape.NoFrame)
+            scroll.setWidget(panel)
+            self._subtabs.addTab(scroll, tr_text(title))
+        v.addWidget(self._subtabs, 1)
+        help_text = QLabel(
+            tr_text(
+                "조건이 비슷한 경기를 독립적으로 치른다고 가정해 승률을 추정한 범위입니다. 상대나 덱 구성이 바뀌면 실제 승률도 달라질 수 있습니다."
+            )
         )
-        self._filter.setValue("all")
-        self._filter.changed.connect(self._refresh_matchups)
-        mh.addWidget(self._filter)
-        v.addLayout(mh)
-
-        # 매치업 테이블
-        self._mtable = _make_table(
-            [
-                tr_text("덱"),
-                tr_text("판수"),
-                tr_text("승"),
-                tr_text("패"),
-                tr_text("승률"),
-            ]
-        )
-        self._mtable.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
-        mhead = self._mtable.horizontalHeader()
-        mhead.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for col in range(1, 5):
-            mhead.setSectionResizeMode(col, QHeaderView.ResizeMode.ResizeToContents)
-        _install_elide(self._mtable)
-
-        self._matchup_empty = QLabel(tr_text("이 조건에 해당하는 기록이 없습니다."))
-        self._matchup_empty.setWordWrap(True)
-        self._matchup_empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        set_style_property(self._matchup_empty, "tone", "muted")
-
-        self._matchup_stack = QStackedWidget()
-        self._matchup_stack.addWidget(self._mtable)
-        self._matchup_stack.addWidget(self._matchup_empty)
-        v.addWidget(self._matchup_stack, 1)
+        help_text.setWordWrap(True)
+        set_style_property(help_text, "tone", "muted")
+        v.addWidget(help_text)
 
         # 내보내기 / 가져오기
         # 버튼 4개를 FlowLayout에 두어 좁은 폭(380px)이나 글자 확대 시에도
         # 줄바꿈되어 가로 넘침이 생기지 않게 한다(spec §7.3).
         ex = FlowLayout(spacing=METRICS.space_2)
-        csv_btn = QPushButton(tr_text("CSV 내보내기"))
-        xlsx_btn = QPushButton(tr_text("XLSX 내보내기"))
+        csv_btn = QPushButton(tr_text("전체 기록 CSV 내보내기"))
+        xlsx_btn = QPushButton(tr_text("전체 기록 XLSX 내보내기"))
         portable_export_btn = QPushButton(tr_text("휴대용 아카이브 내보내기"))
         portable_import_btn = QPushButton(tr_text("휴대용 아카이브 가져오기"))
         for btn in (csv_btn, xlsx_btn, portable_export_btn, portable_import_btn):
@@ -372,7 +330,7 @@ class StatsWindow(QWidget):
         )
         self._rtable.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         rhead = self._rtable.horizontalHeader()
-        rhead.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        rhead.setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
         rhead.setSectionResizeMode(10, QHeaderView.ResizeMode.Stretch)  # 메모 늘림
         # 긴 덱 이름은 열을 무한히 넓히지 않고 최대 폭에서 elide + tooltip으로 처리(§9.4)
         rhead.setMaximumSectionSize(scaled(280))
@@ -432,39 +390,63 @@ class StatsWindow(QWidget):
             axis.setTextPen(pg.mkPen(self._colors.chart_axis))
         self._plot.setLabel("left", tr_text("누적 점수"), color=self._colors.chart_axis)
         self._plot.showGrid(x=True, y=True, alpha=0.5)
-        self._refresh_plot()
-
-    # ===== 갱신 =====
-    def showEvent(self, event: QShowEvent) -> None:
-        super().showEvent(event)
-        # 최초 표시 뒤에야 탭의 실제 콘텐츠 폭이 확정된다.
-        self._relayout_cards(self._stats_tab.width())
-
-    def resizeEvent(self, event: QResizeEvent) -> None:
-        super().resizeEvent(event)
-        self._relayout_cards(self._stats_tab.width())
-
-    def _relayout_cards(self, width: int) -> None:
-        if width >= scaled(_CARD_WIDE):
-            cols = 3
-        elif width >= scaled(_CARD_MEDIUM):
-            cols = 2
-        else:
-            cols = 1
-        if cols == self._card_cols:
-            return
-        self._card_cols = cols
-        while self._cards_grid.count() > 0:
-            self._cards_grid.takeAt(0)
-        for i, card in enumerate(self._cards):
-            self._cards_grid.addWidget(card, i // cols, i % cols)
-        self._cards_grid.invalidate()
+        self._overview.apply_theme()
+        if self._overview.data and self._subtabs.currentIndex() == 0:
+            self._refresh_plot()
 
     def refresh(self) -> None:
-        self._refresh_cards()
-        self._refresh_plot()
-        self._refresh_matchups()
-        self._refresh_records()
+        records = self._tabs.currentIndex() == 1
+        view = self._subtabs.currentIndex()
+        self._mode_bar.setVisible(records or view != 2)
+        try:
+            self._modes = self._games.get_play_modes()
+            self._mode_name_by_ctx = {
+                m["play_context_id"]: m["display_name"] for m in self._modes
+            }
+            with QSignalBlocker(self._mode_filter):
+                self._mode_filter.clear()
+                self._mode_filter.addItem(tr_text("전체"), None)
+                for mode in self._modes:
+                    if mode["play_context_id"]:
+                        self._mode_filter.addItem(
+                            mode_display_name(mode["display_name"]), mode["id"]
+                        )
+                self._mode_filter.setCurrentIndex(
+                    self._mode_filter.findData(self._mode_id) if self._mode_id else 0
+                )
+            if (
+                (records or view != 2)
+                and self._mode_id
+                and self._mode_filter.currentIndex() < 0
+            ):
+                raise ValueError("Missing mode")
+            if records:
+                self._refresh_records()
+            elif view == 0:
+                self._overview.display(
+                    self._games.get_analysis("overview", self._mode_id), self._mode_id
+                )
+                self._refresh_plot()
+            elif view == 1:
+                self._deck_panel.display(
+                    self._games.get_analysis("decks", self._mode_id)
+                )
+            else:
+                available = self._games.get_analysis("seasons")["available"]
+                pair = self._seasons.select(available)
+                if pair:
+                    self._seasons.display(self._games.get_analysis("seasons", *pair))
+        except (sqlite3.Error, ValueError):
+            self._retry.show()
+            if not records:
+                self._subtabs.currentWidget().hide()
+            else:
+                self._rtable.clearContents()
+                self._rtable.setRowCount(0)
+            return
+        self._retry.hide()
+        if not records:
+            self._subtabs.currentWidget().show()
 
     def set_memo_enabled(self, enabled: bool) -> None:
         """기록 표의 메모 열 표시 여부 (P8, spec §5.4).
@@ -473,14 +455,8 @@ class StatsWindow(QWidget):
         """
         self._rtable.setColumnHidden(10, not enabled)
 
-    def _mode_options(self) -> list[tuple[str, str]]:
-        return [("all", tr_text("전체"))] + [
-            (str(m["id"]), mode_display_name(str(m["display_name"])))
-            for m in self._modes
-        ]
-
-    def _on_mode_filter(self, value: str) -> None:
-        self._mode_id = None if value == "all" else value
+    def _on_mode_filter(self) -> None:
+        self._mode_id = self._mode_filter.currentData()
         self.refresh()
 
     def _selected_mode(self):
@@ -491,53 +467,34 @@ class StatsWindow(QWidget):
                 return mode
         return None
 
-    def _refresh_cards(self) -> None:
-        s = self._games.get_summary(self._mode_id)
-        self._card_total.set_value(
-            tr_text(
-                "{total}판 {wins}승 {losses}패",
-                total=s["total"],
-                wins=s["wins"],
-                losses=s["losses"],
-            )
-        )
-        self._card_overall.set_value(f"{s['winrate']:.1f}%")
-        self._card_first.set_value(
-            f"{s['first_winrate']:.1f}%  ({s['first_wins']}/{s['first_games']})"
-        )
-        self._card_second.set_value(
-            f"{s['second_winrate']:.1f}%  ({s['second_wins']}/{s['second_games']})"
-        )
-        self._card_turns.set_value(f"{s['avg_turns']:.1f}")
-
     def _refresh_plot(self) -> None:
         colors = self._colors
         self._plot.clear()
         mode = self._selected_mode()
-        if mode is None:
-            # A1: 전체에서는 그래프를 그리지 않는다 (숫자 통계만)
-            self._chart_title.setText(tr_text("추세"))
-            self._sparse_label.setText(
-                tr_text(
-                    "전체에서는 그래프를 표시하지 않습니다.\n모드를 선택하면 추세가 표시됩니다."
-                )
-            )
-            self._plot_stack.setCurrentWidget(self._sparse_label)
+        if mode is None or not self._overview.data:
             return
         kind = mode["standing_kind"]
+        rows = [
+            row for row in self._overview.data["series"] if row["standing_kind"] == kind
+        ]
+        self._plot.getPlotItem().getAxis("left").setTicks(None)
         if kind == "rank":
             self._chart_title.setText(tr_text("랭크 진행"))
             self._plot.setLabel("left", tr_text("랭크"), color=colors.chart_axis)
             self._set_rank_axis_ticks()
-            self._render_series(self._games.get_rank_series(self._mode_id), "rank")
+            self._render_series(rows, "rank")
         elif kind == "rating":
             self._chart_title.setText(tr_text("레이팅 추이"))
             self._plot.setLabel("left", tr_text("레이팅"), color=colors.chart_axis)
-            self._render_series(self._games.get_rating_series(self._mode_id), "rating")
+            self._render_series(
+                [r for r in rows if r["rating_after"] is not None], "rating"
+            )
         else:
             self._chart_title.setText(tr_text("누적 점수"))
             self._plot.setLabel("left", tr_text("누적 점수"), color=colors.chart_axis)
-            self._render_series(self._games.get_score_series(self._mode_id), "score")
+            self._render_series(
+                [r for r in rows if r["event_points_after"] is not None], "score"
+            )
 
     def _set_rank_axis_ticks(self) -> None:
         """랭크 그래프 Y축 tick을 사람이 읽는 티어 이름으로 설정한다(spec §5.5)."""
@@ -604,7 +561,15 @@ class StatsWindow(QWidget):
             return f"{when}\n{value}" if when else value
 
         self._plot_stack.setCurrentWidget(self._plot)
-        self._plot.plot(xs, ys, pen=pg.mkPen(colors.chart_primary, width=scaled(2)))
+        if kind == "rank":
+            self._plot.plot(
+                xs,
+                ys,
+                stepMode="right",
+                pen=pg.mkPen(colors.chart_primary, width=scaled(2)),
+            )
+        else:
+            self._plot.plot(xs, ys, pen=pg.mkPen(colors.chart_primary, width=scaled(2)))
         scatter = pg.ScatterPlotItem(
             x=xs,
             y=ys,
@@ -617,20 +582,6 @@ class StatsWindow(QWidget):
             data=tips,
         )
         self._plot.addItem(scatter)
-
-    def _refresh_matchups(self, *_args) -> None:
-        tf = self._filter.value()
-        if tf == "all":
-            tf = None
-        data = self._games.get_deck_matchups(tf, self._mode_id)
-        self._mtable.setRowCount(len(data))
-        for i, row in enumerate(data):
-            self._mtable.setItem(i, 0, _cell(deck_display_name(row["deck"])))
-            self._mtable.setItem(i, 1, _cell(str(row["games"]), center=True))
-            self._mtable.setItem(i, 2, _cell(str(row["wins"]), center=True))
-            self._mtable.setItem(i, 3, _cell(str(row["losses"]), center=True))
-            self._mtable.setItem(i, 4, _cell(f"{row['winrate']:.1f}%", center=True))
-        self._matchup_stack.setCurrentIndex(1 if not data else 0)
 
     def _mode_badge(self, row) -> str:
         """기록 행의 모드 배지 (spec §6.5)."""
@@ -683,6 +634,17 @@ class StatsWindow(QWidget):
         if mode is not None:
             ctx = mode["play_context_id"]
             games = [g for g in games if g["play_context_id"] == ctx]
+        # 스크롤한 상태에서 셀마다 열 너비를 재계산하지 않고 갱신 후 한 번만 맞춘다.
+        self._rtable.setUpdatesEnabled(False)
+        try:
+            self._populate_records(games)
+            self._rtable.resizeColumnsToContents()
+        finally:
+            self._rtable.setUpdatesEnabled(True)
+        self._records_stack.setCurrentIndex(1 if not games else 0)
+        self._update_record_actions()
+
+    def _populate_records(self, games: list[sqlite3.Row]) -> None:
         self._rtable.setRowCount(len(games))
         for i, g in enumerate(games):
             id_item = _cell(str(g["id"]), center=True)
@@ -702,9 +664,6 @@ class StatsWindow(QWidget):
             )
             self._rtable.setItem(i, 9, _cell(self._record_state(g), center=True))
             self._rtable.setItem(i, 10, _cell(g["note"] or ""))
-
-        self._records_stack.setCurrentIndex(1 if not games else 0)
-        self._update_record_actions()
 
     # ===== 편집 / 삭제 =====
     def _selected_id(self) -> int | None:
