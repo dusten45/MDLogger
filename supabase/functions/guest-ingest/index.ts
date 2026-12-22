@@ -15,12 +15,13 @@ import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
 const MAX_BODY_BYTES = 256 * 1024;
 const MAX_BATCH_SIZE = 200;
-// 1단계 payload v2 (spec §4.5): 클라이언트 GUEST_INGEST_PAYLOAD_VERSION와 정렬한다.
+// v3 envelopes require an epoch. The underlying observation schema stays v2.
 const PAYLOAD_VERSION = 2;
 const RATE_WINDOW_MINUTES = 1;
 const RATE_MAX_PER_WINDOW = 10;
 
 interface GuestIngestRequest {
+    game_epoch?: string;
     batch_id: string;
     installation_id: string;
     client_version?: string;
@@ -156,7 +157,8 @@ function validateShape(body: unknown): GuestIngestRequest | string {
     ) {
         return "invalid_installation_id";
     }
-    if (request.payload_version !== PAYLOAD_VERSION) {
+    if (!(request.payload_version === 3 && request.game_epoch === "themes-1") &&
+        !(request.payload_version === PAYLOAD_VERSION && request.game_epoch === undefined)) {
         return "unsupported_payload_version";
     }
     if (!Array.isArray(request.observations)) {
@@ -253,10 +255,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     const { data, error } = await supabase.rpc("ingest_guest_batch", {
+        p_epoch: request.game_epoch ?? null,
         batch_id: request.batch_id,
         installation_id: request.installation_id,
         client_version: request.client_version ?? null,
-        payload_version: request.payload_version,
+        payload_version: PAYLOAD_VERSION,
         observations: request.observations,
     });
 
