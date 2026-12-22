@@ -8,23 +8,29 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt, Signal
+from unicodedata import normalize
+
+from PySide6.QtCore import QEvent, QPoint, QRect, QSignalBlocker, QSize, Qt, Signal
 from PySide6.QtWidgets import (
+    QApplication,
     QButtonGroup,
-    QComboBox,
-    QCompleter,
     QFrame,
     QGridLayout,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QLayout,
     QLayoutItem,
+    QLineEdit,
     QPushButton,
+    QTreeWidget,
+    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
 
-from ..i18n import deck_display_name, resolve_deck_input, result_label, tr_text
+from ..deck_selection import normalize_catalog, parse_deck, serialize_deck
+from ..i18n import deck_display_name, deck_search_terms, result_label, tr_text
 from .icons import load_icon
 from .theme import METRICS, FontRole, font_for_role, scaled, set_style_property
 
@@ -94,6 +100,8 @@ class FlowLayout(QLayout):
                 next_x = x + hint.width() + spacing
                 line_height = 0
             if not test_only:
+                if item is self._items[-1] and isinstance(item.widget(), QLineEdit):
+                    hint.setWidth(max(0, rect.right() - x + 1))
                 item.setGeometry(QRect(QPoint(x, y), hint))
             x = next_x
             line_height = max(line_height, hint.height())
@@ -236,117 +244,222 @@ class ResultSelect(QWidget):
                 self._group.setExclusive(True)
 
 
-class SearchableDeckCombo(QComboBox):
-    """타이핑하면 부분일치로 필터링되는 덱 콤보박스.
+class SearchableDeckCombo(QWidget):
+    """Tags hold canonical keys. The line edit only filters the remaining themes."""
 
-    타이핑은 '검색' 용도이며 최종값은 후보(또는 '기타') 중 하나로 확정된다.
-    한글 등 IME 입력이 `textEdited`를 거치지 않고 텍스트만 바꾸는 commit 경로와
-    조합(preedit) 단계 양쪽에서도 completer가 실시간으로 필터링되도록
-    `textChanged` 연결 + InputMethod 이벤트 필터를 사용한다.
-    """
+    changed = Signal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._decks: list[str] = []
-        self.setEditable(True)
-        self.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
-        self.setMaxVisibleItems(12)
-        self.setMinimumHeight(METRICS.control_height_small)
-
-        completer = self.completer()
-        if completer is not None:
-            completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
-            completer.setFilterMode(Qt.MatchFlag.MatchContains)
-            completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
-
-        # 실시간 필터링을 두 경로로 보장한다.
-        # 1) textChanged: 키보드뿐 아니라 실제 Linux IBus처럼 `textEdited`를
-        #    발화하지 않고 텍스트만 바꾸는 IME commit 경로까지 커버한다.
-        # 2) InputMethod 이벤트 필터: 조합(preedit) 단계에서도 반영한다.
-        line_edit = self.lineEdit()
-        if line_edit is not None:
-            line_edit.textChanged.connect(self._refresh_completer)
-            line_edit.installEventFilter(self)
-
-    def eventFilter(self, obj, event) -> bool:
-        # 한글 등 IME 조합(preedit) 단계에서도 completer가 실시간으로 갱신되도록
-        # 조합 중인 문자열까지 포함한 현재 텍스트로 completer를 갱신한다.
-        if obj is self.lineEdit() and event.type() == QEvent.Type.InputMethod:
-            preedit = event.preeditString()
-            if preedit:
-                text = obj.text()
-                pos = obj.cursorPosition()
-                effective = text[:pos] + preedit + text[pos:]
-                self._refresh_completer(effective)
-        return super().eventFilter(obj, event)
-
-    def _refresh_completer(self, text: str) -> None:
-        """현재 입력(조합 포함)을 prefix로 completer를 갱신하고 팝업을 띄운다."""
-        completer = self.completer()
-        if completer is None:
-            return
-        completer.setCompletionPrefix(text)
-        popup = completer.popup()
-        if popup is None:
-            return
-        if text and completer.completionCount() > 0:
-            completer.complete()
-        else:
-            popup.hide()
-
-    def _hide_completer_popup(self) -> None:
-        completer = self.completer()
-        if completer is not None and (popup := completer.popup()) is not None:
-            popup.hide()
-
-    def setEditText(self, text: str) -> None:
-        """프로그램이 넣는 기본값에서는 자동완성 팝업을 열지 않는다."""
-        display = deck_display_name(text) if text and text in self._decks else text
-        line_edit = self.lineEdit()
-        if line_edit is None:
-            super().setEditText(display)
-        else:
-            signals_blocked = line_edit.blockSignals(True)
-            try:
-                super().setEditText(display)
-            finally:
-                line_edit.blockSignals(signals_blocked)
-        self._hide_completer_popup()
+        self._selected: tuple[str, ...] = ()
+        self._snapshot: tuple[str, ...] | None = None
+        self._composing = False
+        self._flow = FlowLayout(self, spacing=METRICS.space_1)
+        self._search = QLineEdit()
+        self._search.setPlaceholderText(tr_text("덱 이름 또는 별칭"))
+        self._search.setMinimumHeight(METRICS.control_height_small)
+        self._flow.addWidget(self._search)
+        self.setFocusProxy(self._search)
+        self._popup = QTreeWidget(self)
+        self._popup.hide()
+        self._popup.setHeaderHidden(True)
+        self._popup.setRootIsDecorated(False)
+        self._popup.setColumnCount(2)
+        self._popup.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._popup.header().setStretchLastSection(False)
+        self._popup.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self._popup.header().resizeSection(1, scaled(44))
+        self._popup.itemClicked.connect(self._clicked)
+        self._search.textChanged.connect(self._show)
+        self._search.installEventFilter(self)
 
     def set_decks(self, decks: list[str]) -> None:
-        self._decks = list(decks)
-        line_edit = self.lineEdit()
-        combo_signals_blocked = self.blockSignals(True)
-        line_signals_blocked = (
-            line_edit.blockSignals(True) if line_edit is not None else False
-        )
-        try:
-            self.clear()
-            for deck in self._decks:
-                self.addItem(deck_display_name(deck), deck)
-            self.setEditText("")
-        finally:
-            self.blockSignals(combo_signals_blocked)
-            if line_edit is not None:
-                line_edit.blockSignals(line_signals_blocked)
-        self._hide_completer_popup()
+        self._decks = normalize_catalog(decks)
+        self.set_deck("")
+
+    def set_deck(self, value: str) -> None:
+        self._close()
+        self._select(parse_deck(value, self._decks), notify=False)
 
     def current_deck(self) -> str:
-        return self.currentText().strip()
-
-    def is_valid(self) -> bool:
-        return self.resolve() is not None
+        return serialize_deck(self._selected)
 
     def resolve(self) -> str | None:
-        """입력 텍스트를 후보 중 하나로 해석. 모호하면 None."""
-        return resolve_deck_input(self.current_deck(), self._decks)
+        return self.current_deck() or None
+
+    def _select(self, keys: tuple[str, ...], *, notify: bool = True) -> None:
+        self._selected = tuple(sorted(set(keys)))
+        self.clear_invalid()
+        self._flow.removeWidget(self._search)
+        while self._flow.count():
+            item = self._flow.takeAt(0)
+            if item and (button := item.widget()):
+                button.hide()
+                button.deleteLater()
+        for key in self._selected:
+            label = deck_display_name(key)
+            tag = QPushButton(f"{label}  ×")
+            tag.setAutoDefault(False)
+            tag.setAccessibleName(tr_text("{deck} 제거", deck=label))
+            set_style_property(tag, "role", "secondary")
+            tag.clicked.connect(lambda checked=False, k=key: self._remove(k))
+            self._flow.addWidget(tag)
+        self._flow.addWidget(self._search)
+        self._flow.invalidate()
+        self.updateGeometry()
+        if notify:
+            self.changed.emit(self.current_deck())
+
+    def _remove(self, key: str) -> None:
+        self._select(tuple(item for item in self._selected if item != key))
+        self._search.setFocus()
+        if self._snapshot is not None:
+            self._show(self._search.text())
+
+    def _clicked(self, item: QTreeWidgetItem, column: int) -> None:
+        key = item.data(0, Qt.ItemDataRole.UserRole)
+        if key and key not in self._selected:
+            self._select((*self._selected, key))
+            self._search.setFocus()
+            if column == 1:
+                self._clear_query()
+                self._show("")
+            else:
+                self._close()
+
+    def _clear_query(self) -> None:
+        with QSignalBlocker(self._search):
+            self._search.clear()
+        self._composing = False
+
+    def _close(self) -> None:
+        if self._snapshot is not None:
+            self._popup.hide()
+            self._snapshot = None
+            if app := QApplication.instance():
+                app.removeEventFilter(self)
+            self._clear_query()
+
+    def hideEvent(self, event) -> None:
+        self._close()
+        super().hideEvent(event)
+
+    def _show(self, query: str) -> None:
+        if self._snapshot is None:
+            self._snapshot = self._selected
+            if app := QApplication.instance():
+                app.installEventFilter(self)
+        self._popup.clear()
+        needle = normalize("NFKC", query.strip()).casefold()
+        for key in self._decks:
+            if key in self._selected or not any(
+                needle in normalize("NFKC", term).casefold()
+                for term in deck_search_terms(key)
+            ):
+                continue
+            label = deck_display_name(key)
+            item = QTreeWidgetItem([label, "＋"])
+            item.setData(0, Qt.ItemDataRole.UserRole, key)
+            item.setToolTip(0, label)
+            item.setToolTip(1, tr_text("{deck} 추가 후 계속 선택", deck=label))
+            item.setData(1, Qt.ItemDataRole.AccessibleTextRole, item.toolTip(1))
+            item.setTextAlignment(1, Qt.AlignmentFlag.AlignCenter)
+            item.setSizeHint(0, QSize(0, METRICS.control_height_small))
+            self._popup.addTopLevelItem(item)
+        if not self._popup.topLevelItemCount():
+            empty = QTreeWidgetItem([tr_text("일치하는 덱이 없습니다.")])
+            empty.setDisabled(True)
+            self._popup.addTopLevelItem(empty)
+        window = self.window()
+        if self._popup.parentWidget() is not window:
+            self._popup.setParent(window)
+        pos = self._search.mapTo(window, QPoint(0, 0))
+        width = min(window.width(), max(self.width(), scaled(260)))
+        below = pos.y() + self._search.height()
+        height = min(
+            scaled(260),
+            METRICS.control_height_small * self._popup.topLevelItemCount() + scaled(6),
+        )
+        above = window.height() - below < height and pos.y() > window.height() - below
+        height = min(height, pos.y() if above else window.height() - below)
+        self._popup.setGeometry(
+            max(0, min(self.mapTo(window, QPoint()).x(), window.width() - width)),
+            pos.y() - height if above else below,
+            width,
+            max(1, height),
+        )
+        self._popup.show()
+        self._popup.raise_()
+
+    def eventFilter(self, obj, event) -> bool:
+        kind = event.type()
+        if (
+            self._snapshot is not None
+            and kind == QEvent.Type.MouseButtonPress
+            and isinstance(obj, QWidget)
+        ):
+            if (
+                obj is not self
+                and not self.isAncestorOf(obj)
+                and obj is not self._popup
+                and not self._popup.isAncestorOf(obj)
+            ):
+                self._close()
+        if obj is not self._search:
+            return False
+        if kind == QEvent.Type.MouseButtonPress and self._snapshot is None:
+            self._show(obj.text())
+        elif (
+            kind == QEvent.Type.FocusOut
+            and event.reason() != Qt.FocusReason.MouseFocusReason
+        ):
+            self._close()
+        elif kind == QEvent.Type.InputMethod:
+            preedit = event.preeditString()
+            self._composing = bool(preedit)
+            pos = obj.cursorPosition()
+            if preedit or not event.commitString():
+                self._show(obj.text()[:pos] + preedit + obj.text()[pos:])
+        elif kind == QEvent.Type.KeyPress and not self._composing:
+            key = event.key()
+            if key in (Qt.Key.Key_Down, Qt.Key.Key_Up):
+                if self._snapshot is None:
+                    self._show(obj.text())
+                index = (
+                    self._popup.indexOfTopLevelItem(current)
+                    if (current := self._popup.currentItem())
+                    else -1
+                )
+                last = self._popup.topLevelItemCount() - 1
+                if key == Qt.Key.Key_Down:
+                    index = min(last, index + 1)
+                else:
+                    index = last if index < 0 else max(0, index - 1)
+                if candidate := self._popup.topLevelItem(index):
+                    self._popup.setCurrentItem(candidate)
+                return True
+            if self._snapshot is not None:
+                if key == Qt.Key.Key_Escape:
+                    self._select(self._snapshot)
+                    self._close()
+                    return True
+                if key in (Qt.Key.Key_Enter, Qt.Key.Key_Return):
+                    if item := self._popup.currentItem():
+                        self._clicked(
+                            item,
+                            1
+                            if event.modifiers() & Qt.KeyboardModifier.ShiftModifier
+                            else 0,
+                        )
+                    return True
+        return False
 
     def mark_invalid(self) -> None:
-        """theme QSS의 `[invalid="true"]` 상태를 켜 빨간 테두리로 표시한다."""
-        set_style_property(self, "invalid", True)
+        set_style_property(self._search, "invalid", True)
 
     def clear_invalid(self) -> None:
-        set_style_property(self, "invalid", None)
+        set_style_property(self._search, "invalid", None)
 
 
 class Stepper(QWidget):

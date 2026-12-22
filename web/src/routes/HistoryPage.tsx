@@ -93,7 +93,7 @@ export function HistoryPage() {
         const ticket = ++generation.current;
         Promise.all([
             listGameModes({ includeInactive: true }),
-            fetchDecks().catch(() => ["기타"]),
+            fetchDecks(),
             getHistoryPage(contextId),
         ])
             .then(([modeRows, deckRows, result]) => {
@@ -202,7 +202,7 @@ export function HistoryPage() {
             ...editForm,
             playedAt: editingGame.played_at,
             timezoneOffsetMinutes: editingGame.timezone_offset_minutes,
-        });
+        }, decks);
         if (result.error || !result.payload) {
             setMessage({
                 kind: "error",

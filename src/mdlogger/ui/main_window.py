@@ -5,10 +5,8 @@ from __future__ import annotations
 from PySide6.QtCore import Signal
 from PySide6.QtGui import QGuiApplication, QShowEvent
 from PySide6.QtWidgets import (
-    QFrame,
     QMainWindow,
     QMessageBox,
-    QScrollArea,
     QStackedWidget,
 )
 
@@ -57,12 +55,8 @@ class MainWindow(QMainWindow):
         self._stack = QStackedWidget()
         self._result_view = ResultView()
         self._detail_view = DetailView(self._decks)
-        self._detail_scroll = QScrollArea()
-        self._detail_scroll.setWidgetResizable(True)
-        self._detail_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self._detail_scroll.setWidget(self._detail_view)
         self._stack.addWidget(self._result_view)
-        self._stack.addWidget(self._detail_scroll)
+        self._stack.addWidget(self._detail_view)
         self.setCentralWidget(self._stack)
         self.resize(scaled(420), self._initial_main_window_height())
 
@@ -96,7 +90,7 @@ class MainWindow(QMainWindow):
     @property
     def has_pending_record(self) -> bool:
         """업데이트나 프로필 정리 중 입력 화면을 조용히 버리지 않는다."""
-        return self._stack.currentWidget() is self._detail_scroll
+        return self._stack.currentWidget() is self._detail_view
 
     def set_sync_coordinator(self, coordinator: SyncCoordinator) -> None:
         self._sync = coordinator
@@ -110,6 +104,7 @@ class MainWindow(QMainWindow):
         # 바뀌었는지 확인해 목록을 갱신한다. SYNCING은 주기 시작 전 상태다.
         if status.phase is not SyncPhase.SYNCING:
             self._reload_modes_if_changed()
+            self._refresh_stats()
         self.refresh_header()
 
     def request_sync(self, *, retry_failed: bool = False) -> None:
@@ -203,12 +198,11 @@ class MainWindow(QMainWindow):
                 rating = self._games.get_last_rating(mode.id)
                 if rating is not None:
                     self._detail_view.form.set_rating_before(rating)
-        self._detail_scroll.verticalScrollBar().setValue(0)
-        self._stack.setCurrentWidget(self._detail_scroll)
+        self._stack.setCurrentWidget(self._detail_view)
 
     def _initial_main_window_height(self) -> int:
         screen = self.screen() or QGuiApplication.primaryScreen()
-        detail_height = max(scaled(680), self._detail_view.minimumSizeHint().height())
+        detail_height = max(scaled(680), self._detail_view.preferred_height())
         if screen is None:
             return detail_height
 
@@ -287,7 +281,11 @@ class MainWindow(QMainWindow):
     def open_stats(self) -> None:
         from .stats_window import StatsWindow
 
+        if self._stats is not None and not self._stats.isVisible():
+            self._stats.deleteLater()
+            self._stats = None
         if self._stats is None:
+            self._decks = load_decks()
             self._stats = StatsWindow(
                 self._games, self._decks, theme=self._theme, profile=self._profile
             )

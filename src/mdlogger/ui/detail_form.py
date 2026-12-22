@@ -35,7 +35,7 @@ from ..enums import (
     rank_tiers_for_language,
     turn_orders_for_language,
 )
-from ..i18n import deck_display_name, tr_text
+from ..i18n import tr_text
 from ..models import GameMode, RankStanding, StandingKind
 from .theme import METRICS, FontRole, font_for_role, scaled, set_style_property
 from .widgets import SearchableDeckCombo, SingleSelect, Stepper
@@ -515,10 +515,33 @@ class DetailForm(QWidget):
 
     def _update_delta(self) -> None:
         kind = self._mode.standing_kind.value if self._mode is not None else None
+        if self._invalid_number() is not None:
+            self._delta.clear()
+            self._rating_delta.clear()
+            return
         if kind == StandingKind.RATING.value:
             self._update_rating_delta()
         else:
             self._update_score_delta()
+
+    def _invalid_number(self) -> QLineEdit | None:
+        """QIntValidator가 입력 중 허용하는 미완성 값은 계산하거나 저장하지 않는다."""
+        if self._mode is None or self._mode.standing_kind == StandingKind.RANK:
+            return None
+        fields = (
+            (self._rating_before, self._rating_delta_input, self._rating_after)
+            if self._mode.standing_kind == StandingKind.RATING
+            else (self._score_before, self._score_delta_input, self._score_after)
+        )
+        for line in fields:
+            if line.isHidden() or not line.text():
+                continue
+            # 기존 경기의 계산된 점수는 입력 한도를 넘을 수 있다. 메모 등의 수정은 허용한다.
+            if self._editing and not line.isModified():
+                continue
+            if not line.hasAcceptableInput() or not line.text().isdecimal():
+                return line
+        return None
 
     def _update_score_delta(self) -> None:
         if self._editing or self._score_input_mode is ScoreInputMode.DIRECT:
@@ -630,6 +653,15 @@ class DetailForm(QWidget):
         if self._mode is None:
             return values
 
+        invalid = self._invalid_number()
+        if invalid is not None:
+            self._validation_error = tr_text(
+                "{field} 입력 범위는 0~9,999,999입니다.",
+                field=invalid.placeholderText(),
+            )
+            invalid.setFocus()
+            return None
+
         kind = self._mode.standing_kind.value
         if kind == StandingKind.EVENT_POINTS.value:
             if self._editing:
@@ -717,9 +749,9 @@ class DetailForm(QWidget):
         self._reason.setValue(row["end_reason"])
         self._turns.set_value(int(row["turns"]) if row["turns"] else 1)
         self._my_deck.clear_invalid()
-        self._my_deck.setEditText(deck_display_name(row["my_deck"] or ""))
+        self._my_deck.set_deck(row["my_deck"] or "")
         self._deck.clear_invalid()
-        self._deck.setEditText(deck_display_name(row["opp_deck"] or ""))
+        self._deck.set_deck(row["opp_deck"] or "")
         self._note.setText(row["note"] or "")
 
         kind = row["standing_kind"]
@@ -767,9 +799,9 @@ class DetailForm(QWidget):
         self._reason.setValue("regular")
         self._turns.set_value(1)
         self._my_deck.clear_invalid()
-        self._my_deck.setEditText(deck_display_name(my_deck or ""))
+        self._my_deck.set_deck(my_deck or "")
         self._deck.clear_invalid()
-        self._deck.setEditText("")
+        self._deck.set_deck("")
         self._note.clear()
         self.set_score_base(score_base)
         self._rating_base = None

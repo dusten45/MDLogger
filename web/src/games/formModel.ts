@@ -1,6 +1,7 @@
 // 경기 입력 → 서버 payload 변환·검증 (데스크톱 `detail_form.py`의 `values()`와
 // 동일한 규칙, spec §7). React 폼과 분리해 단위 테스트 가능하게 한다.
 
+import { bundledThemes, parseDeck } from "../decks/deckSelection";
 import type { ScoreInputMode } from "../settings/webSettings";
 import { STANDING_KIND_LABELS } from "./labels";
 import { RankStanding } from "./rank";
@@ -67,11 +68,15 @@ function parseIntOrNull(text: string): number | null {
     return value;
 }
 
-export function buildGamePayload(state: GameFormState): GameFormResult {
-    const myDeck = state.myDeck.trim();
-    const oppDeck = state.oppDeck.trim();
-    if (!myDeck || !oppDeck) {
+export function buildGamePayload(state: GameFormState, decks: string[] = bundledThemes): GameFormResult {
+    const { myDeck, oppDeck } = state;
+    if (!parseDeck(myDeck, decks).length || !parseDeck(oppDeck, decks).length) {
         return { error: "내 덱 / 상대 덱을 후보에서 정확히 선택하세요" };
+    }
+    if (!/^(?!0000)\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(state.playedAt)
+        || !Number.isFinite(Date.parse(state.playedAt + "Z"))
+        || new Date(state.playedAt + "Z").toISOString().slice(0, 19) !== state.playedAt) {
+        return { error: "경기 시각이 올바르지 않습니다." };
     }
     if (state.mode === null) {
         return { error: "모드를 선택하세요" };

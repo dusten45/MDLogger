@@ -69,20 +69,28 @@ class LocalizationTests(unittest.TestCase):
                         extract_placeholders(source),
                     )
 
-    def test_bundled_deck_labels_resolve_with_legacy_keys_present(self) -> None:
+    def test_bundled_theme_labels_resolve_without_legacy_combinations(self) -> None:
         candidates = bundled_catalog() or []
         translations = bundled_deck_translations()
         self.assertTrue(candidates)
         self.assertLessEqual(set(candidates), translations.keys())
-        # 원격·로컬 목록을 병합한 사용자에게는 구형 키도 선택 후보에 남는다.
-        merged = list(dict.fromkeys([*candidates, *translations]))
-        for key in merged:
+        # Legacy combinations can share a label with canonical multi-theme names.
+        self.assertNotIn("낙인드테", candidates)
+        self.assertEqual(
+            deck_display_name("낙인 드래곤테일", "en"), "Branded Dracotail"
+        )
+        self.assertEqual(
+            deck_display_name("낙인 드래곤테일", "ja"), "烙印 ドラゴンテイル"
+        )
+        for key in candidates:
             for language in ("en", "ja"):
                 with self.subTest(deck=key, language=language):
                     label = deck_display_name(key, language)
                     self.assertTrue(label.strip())
                     self.assertNotRegex(label, "[가-힣]")
-                    self.assertEqual(resolve_deck_input(label, merged, language), key)
+                    self.assertEqual(
+                        resolve_deck_input(label, candidates, language), key
+                    )
 
     def test_community_deck_names_resolve_to_existing_keys(self) -> None:
         candidates = [

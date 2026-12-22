@@ -165,6 +165,242 @@ RANK_TIER_TRANSLATIONS: dict[str, dict[UiLanguage, str]] = {
 # ----- 공통 UI 메시지 카탈로그 (한국어 원문 키 기준) -----
 
 MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
+    "모드 필터": {
+        UiLanguage.KO: "모드 필터",
+        UiLanguage.EN: "Mode filter",
+        UiLanguage.JA: "モードで絞り込む",
+    },
+    "선공": {
+        UiLanguage.KO: "선공",
+        UiLanguage.EN: "Going first",
+        UiLanguage.JA: "先攻",
+    },
+    "후공": {
+        UiLanguage.KO: "후공",
+        UiLanguage.EN: "Going second",
+        UiLanguage.JA: "後攻",
+    },
+    "시즌 비교": {
+        UiLanguage.KO: "시즌 비교",
+        UiLanguage.EN: "Compare seasons",
+        UiLanguage.JA: "シーズン比較",
+    },
+    "이벤트": {
+        UiLanguage.KO: "이벤트",
+        UiLanguage.EN: "Event",
+        UiLanguage.JA: "イベント",
+    },
+    "비교 순서 바꾸기": {
+        UiLanguage.KO: "비교 순서 바꾸기",
+        UiLanguage.EN: "Swap seasons",
+        UiLanguage.JA: "比較順を入れ替え",
+    },
+    "비교할 다른 회차가 필요합니다.": {
+        UiLanguage.KO: "비교할 다른 회차가 필요합니다.",
+        UiLanguage.EN: "Select a second season or event to compare.",
+        UiLanguage.JA: "比較には別のシーズンまたはイベントが必要です。",
+    },
+    "지표": {UiLanguage.KO: "지표", UiLanguage.EN: "Metric", UiLanguage.JA: "項目"},
+    "최근": {UiLanguage.KO: "최근", UiLanguage.EN: "Recent", UiLanguage.JA: "直近"},
+    "차이": {UiLanguage.KO: "차이", UiLanguage.EN: "Difference", UiLanguage.JA: "差"},
+    "변화": {UiLanguage.KO: "변화", UiLanguage.EN: "Change", UiLanguage.JA: "変化"},
+    "현재 연속 결과": {
+        UiLanguage.KO: "현재 연속 결과",
+        UiLanguage.EN: "Current streak",
+        UiLanguage.JA: "現在の連勝・連敗",
+    },
+    "최다 연승": {
+        UiLanguage.KO: "최다 연승",
+        UiLanguage.EN: "Longest win streak",
+        UiLanguage.JA: "最多連勝",
+    },
+    "최다 연패": {
+        UiLanguage.KO: "최다 연패",
+        UiLanguage.EN: "Longest losing streak",
+        UiLanguage.JA: "最多連敗",
+    },
+    "최다 사용 덱": {
+        UiLanguage.KO: "최다 사용 덱",
+        UiLanguage.EN: "Most played decks",
+        UiLanguage.JA: "最多使用デッキ",
+    },
+    "최다 상대 덱": {
+        UiLanguage.KO: "최다 상대 덱",
+        UiLanguage.EN: "Most faced decks",
+        UiLanguage.JA: "最多対戦デッキ",
+    },
+    "전적": {UiLanguage.KO: "전적", UiLanguage.EN: "Record", UiLanguage.JA: "戦績"},
+    "정확히 일치": {
+        UiLanguage.KO: "정확히 일치",
+        UiLanguage.EN: "Exact match",
+        UiLanguage.JA: "完全一致",
+    },
+    "모두 포함(AND)": {
+        UiLanguage.KO: "모두 포함(AND)",
+        UiLanguage.EN: "All (AND)",
+        UiLanguage.JA: "すべて含む（AND）",
+    },
+    "하나 이상 포함(OR)": {
+        UiLanguage.KO: "하나 이상 포함(OR)",
+        UiLanguage.EN: "Any (OR)",
+        UiLanguage.JA: "いずれかを含む（OR）",
+    },
+    "테마 포함": {
+        UiLanguage.KO: "테마 포함",
+        UiLanguage.EN: "Contains themes",
+        UiLanguage.JA: "テーマを含む",
+    },
+    "종합 분석": {
+        UiLanguage.KO: "종합 분석",
+        UiLanguage.EN: "Overview",
+        UiLanguage.JA: "総合分析",
+    },
+    "덱 분석": {
+        UiLanguage.KO: "덱 분석",
+        UiLanguage.EN: "Deck analysis",
+        UiLanguage.JA: "デッキ分析",
+    },
+    "시계열": {
+        UiLanguage.KO: "시계열",
+        UiLanguage.EN: "Progress",
+        UiLanguage.JA: "推移",
+    },
+    "통계를 불러오지 못했습니다.": {
+        UiLanguage.KO: "통계를 불러오지 못했습니다.",
+        UiLanguage.EN: "Could not load statistics.",
+        UiLanguage.JA: "統計を読み込めませんでした。",
+    },
+    "직전 승": {
+        UiLanguage.KO: "직전 승",
+        UiLanguage.EN: "Last game won",
+        UiLanguage.JA: "直前は勝利",
+    },
+    "직전 패": {
+        UiLanguage.KO: "직전 패",
+        UiLanguage.EN: "Last game lost",
+        UiLanguage.JA: "直前は敗北",
+    },
+    "{n}연승": {
+        UiLanguage.KO: "{n}연승",
+        UiLanguage.EN: "{n} wins in a row",
+        UiLanguage.JA: "{n}連勝",
+    },
+    "{n}연패": {
+        UiLanguage.KO: "{n}연패",
+        UiLanguage.EN: "{n} losses in a row",
+        UiLanguage.JA: "{n}連敗",
+    },
+    "{n}판": {
+        UiLanguage.KO: "{n}판",
+        UiLanguage.EN: "{n} games",
+        UiLanguage.JA: "{n}戦",
+    },
+    "{n}판 더 필요합니다.": {
+        UiLanguage.KO: "{n}판 더 필요합니다.",
+        UiLanguage.EN: "Games still needed: {n}",
+        UiLanguage.JA: "あと{n}戦必要です。",
+    },
+    "{wins}승/{games}판": {
+        UiLanguage.KO: "{wins}승/{games}판",
+        UiLanguage.EN: "{wins}W/{games} games",
+        UiLanguage.JA: "{games}戦{wins}勝",
+    },
+    "90% 신뢰 구간": {
+        UiLanguage.KO: "90% 신뢰 구간",
+        UiLanguage.EN: "90% confidence interval",
+        UiLanguage.JA: "90%信頼区間",
+    },
+    "최근 경기": {
+        UiLanguage.KO: "최근 경기",
+        UiLanguage.EN: "Recent games",
+        UiLanguage.JA: "直近の対戦",
+    },
+    "경기 순번": {
+        UiLanguage.KO: "경기 순번",
+        UiLanguage.EN: "Game number",
+        UiLanguage.JA: "対戦番号",
+    },
+    "이동 승률": {
+        UiLanguage.KO: "이동 승률",
+        UiLanguage.EN: "Rolling win rate",
+        UiLanguage.JA: "移動勝率",
+    },
+    "기록이 없습니다.": {
+        UiLanguage.KO: "기록이 없습니다.",
+        UiLanguage.EN: "No games recorded.",
+        UiLanguage.JA: "記録がありません。",
+    },
+    "최근 10판": {
+        UiLanguage.KO: "최근 10판",
+        UiLanguage.EN: "Last 10 games",
+        UiLanguage.JA: "直近10戦",
+    },
+    "최신": {UiLanguage.KO: "최신", UiLanguage.EN: "Latest", UiLanguage.JA: "最新"},
+    "최근 {n}판 / 선택 {size}판": {
+        UiLanguage.KO: "최근 {n}판 / 선택 {size}판",
+        UiLanguage.EN: "Last {n} games / {size} selected",
+        UiLanguage.JA: "直近{n}戦 / 選択{size}戦",
+    },
+    "일치 방식": {
+        UiLanguage.KO: "일치 방식",
+        UiLanguage.EN: "Match type",
+        UiLanguage.JA: "一致条件",
+    },
+    "필터 초기화": {
+        UiLanguage.KO: "필터 초기화",
+        UiLanguage.EN: "Clear filters",
+        UiLanguage.JA: "絞り込みを解除",
+    },
+    "{deck} 제거": {
+        UiLanguage.KO: "{deck} 제거",
+        UiLanguage.EN: "Remove {deck}",
+        UiLanguage.JA: "{deck}を外す",
+    },
+    "덱 이름 또는 별칭": {
+        UiLanguage.KO: "덱 이름 또는 별칭",
+        UiLanguage.EN: "Deck name or alias",
+        UiLanguage.JA: "デッキ名または別名",
+    },
+    "{deck} 추가 후 계속 선택": {
+        UiLanguage.KO: "{deck} 추가 후 계속 선택",
+        UiLanguage.EN: "Add {deck} and keep choosing",
+        UiLanguage.JA: "{deck}を追加して選択を続ける",
+    },
+    "일치하는 덱이 없습니다.": {
+        UiLanguage.KO: "일치하는 덱이 없습니다.",
+        UiLanguage.EN: "No matching decks.",
+        UiLanguage.JA: "一致するデッキがありません。",
+    },
+    "내 덱별 성적": {
+        UiLanguage.KO: "내 덱별 성적",
+        UiLanguage.EN: "My deck results",
+        UiLanguage.JA: "自分のデッキ別戦績",
+    },
+    "조건이 비슷한 경기를 독립적으로 치른다고 가정해 승률을 추정한 범위입니다. 상대나 덱 구성이 바뀌면 실제 승률도 달라질 수 있습니다.": {
+        UiLanguage.KO: "조건이 비슷한 경기를 독립적으로 치른다고 가정해 승률을 추정한 범위입니다. 상대나 덱 구성이 바뀌면 실제 승률도 달라질 수 있습니다.",
+        UiLanguage.EN: "This range estimates your win rate assuming independent games under similar conditions. Your actual win rate may change with the opponents and decks you face.",
+        UiLanguage.JA: "同じような条件で各対戦が独立していると仮定した勝率の推定範囲です。対戦相手やデッキ構成が変わると、実際の勝率も変わることがあります。",
+    },
+    "경기 시각이 올바르지 않습니다.": {
+        UiLanguage.KO: "경기 시각이 올바르지 않습니다.",
+        UiLanguage.EN: "Invalid game time.",
+        UiLanguage.JA: "対戦日時が正しくありません。",
+    },
+    "서버 경기 데이터 전환을 기다리고 있습니다.": {
+        UiLanguage.KO: "서버 경기 데이터 전환을 기다리고 있습니다.",
+        UiLanguage.EN: "Waiting for the server to switch to the new game format.",
+        UiLanguage.JA: "サーバーの対戦データ切り替えを待っています。",
+    },
+    "기존 경기 데이터 전환이 아직 승인되지 않았습니다.": {
+        UiLanguage.KO: "기존 경기 데이터 전환이 아직 승인되지 않았습니다.",
+        UiLanguage.EN: "The game data transition has not been approved yet.",
+        UiLanguage.JA: "既存の対戦データの切り替えはまだ承認されていません。",
+    },
+    "이전 경기 기록은 가져올 수 없습니다.": {
+        UiLanguage.KO: "이전 경기 기록은 가져올 수 없습니다.",
+        UiLanguage.EN: "Earlier game records cannot be imported.",
+        UiLanguage.JA: "以前の対戦記録はインポートできません。",
+    },
     # ----- 공통 / 내비게이션 / 기본 버튼 -----
     "기록": {
         UiLanguage.KO: "기록",
@@ -593,6 +829,11 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
         UiLanguage.KO: "경기 전/후 점수를 입력하세요",
         UiLanguage.EN: "Please enter points before and after the match.",
         UiLanguage.JA: "対戦前後のポイントを入力してください",
+    },
+    "{field} 입력 범위는 0~9,999,999입니다.": {
+        UiLanguage.KO: "{field} 입력 범위는 0~9,999,999입니다.",
+        UiLanguage.EN: "Enter a whole number from 0 to 9,999,999 for {field}.",
+        UiLanguage.JA: "{field}には0～9,999,999の整数を入力してください。",
     },
     "점수 변동폭을 입력하세요": {
         UiLanguage.KO: "점수 변동폭을 입력하세요",
@@ -2205,15 +2446,15 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
         UiLanguage.EN: "No records match this filter.",
         UiLanguage.JA: "この条件に一致する記録はありません。",
     },
-    "CSV 내보내기": {
-        UiLanguage.KO: "CSV 내보내기",
-        UiLanguage.EN: "Export CSV",
-        UiLanguage.JA: "CSVエクスポート",
+    "전체 기록 CSV 내보내기": {
+        UiLanguage.KO: "전체 기록 CSV 내보내기",
+        UiLanguage.EN: "Export All Games to CSV",
+        UiLanguage.JA: "全記録をCSVで出力",
     },
-    "XLSX 내보내기": {
-        UiLanguage.KO: "XLSX 내보내기",
-        UiLanguage.EN: "Export XLSX",
-        UiLanguage.JA: "XLSXエクスポート",
+    "전체 기록 XLSX 내보내기": {
+        UiLanguage.KO: "전체 기록 XLSX 내보내기",
+        UiLanguage.EN: "Export All Games to XLSX",
+        UiLanguage.JA: "全記録をXLSXで出力",
     },
     "휴대용 아카이브 내보내기": {
         UiLanguage.KO: "휴대용 아카이브 내보내기",
@@ -3608,6 +3849,11 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
         UiLanguage.EN: "Could not save the archive. Check available disk space and write permission for the destination folder.",
         UiLanguage.JA: "アーカイブを保存できませんでした。空き容量と保存先フォルダーへの書き込み権限を確認してください。",
     },
+    "이미 있는 기록은 건너뛰며 삭제한 기록은 복원하지 않습니다.": {
+        UiLanguage.KO: "이미 있는 기록은 건너뛰며 삭제한 기록은 복원하지 않습니다.",
+        UiLanguage.EN: "Existing records are skipped. Deleted records are not restored.",
+        UiLanguage.JA: "既存の記録はスキップされ、削除した記録は復元されません。",
+    },
     "이미 가져온 아카이브입니다.": {
         UiLanguage.KO: "이미 가져온 아카이브입니다.",
         UiLanguage.EN: "This archive has already been imported.",
@@ -4498,6 +4744,16 @@ def deck_display_name(
     if resolved is UiLanguage.KO:
         return deck_key
     translations = bundled_deck_translations() if catalog is None else catalog
+    if " " in deck_key:
+        from .deck_selection import parse_deck
+        from .decks import bundled_catalog
+
+        keys = parse_deck(deck_key, bundled_catalog() or ())
+        if keys:
+            return " ".join(
+                translations[k].display_name(resolved) if k in translations else k
+                for k in keys
+            )
     entry = translations.get(deck_key)
     if entry is None:
         return deck_key

@@ -1,6 +1,7 @@
 // 덱 다국어 표시명 및 검색 별칭 사전 (데스크톱 `src/mdlogger/data/deck_translations.json`과 동일).
 // 저장값(`my_deck`, `opp_deck`)은 항상 정본 한국어 덱 키를 유지하며, 화면 표시와 검색에만 사용한다.
 
+import { parseDeck } from "../decks/deckSelection";
 import { parseUiLanguage, type UiLanguage } from "../settings/webSettings";
 
 export interface DeckTranslationEntry {
@@ -11,6 +12,26 @@ export interface DeckTranslationEntry {
 
 export const DECK_TRANSLATIONS: Readonly<Record<string, DeckTranslationEntry>> =
     {
+        "K9": { en: "K9", ja: "K9", aliases: ["케이나인", "ケーナイン"] },
+        "VS": { en: "Vanquish Soul", ja: "ヴァンキッシュ・ソウル", aliases: ["뱅키시 소울", "VS"] },
+        "데먼스미스": { en: "Fiendsmith", ja: "デモンスミス", aliases: ["데먼", "데스스미스"] },
+        "마기스토스": { en: "Magistus", ja: "マギストス", aliases: ["마기"] },
+        "마술사": { en: "Pendulum Magician", ja: "魔術師", aliases: ["펜듈럼 마술사"] },
+        "머메일": { en: "Mermail", ja: "水精鱗", aliases: ["マーメイル"] },
+        "백룡": { en: "Blue-Eyes", ja: "青眼", aliases: ["푸른 눈", "Blue Eyes", "ブルーアイズ"] },
+        "비틀트루퍼": { en: "Beetrooper", ja: "ビートルーパー", aliases: ["비틀"] },
+        "비포스": { en: "Battlewasp", ja: "B・F", aliases: ["비 포스", "ビー・フォース"] },
+        "십이수": { en: "Zoodiac", ja: "十二獣", aliases: ["십이"] },
+        "아다마시아": { en: "Adamancipator", ja: "アダマシア", aliases: ["아다마"] },
+        "아마조네스": { en: "Amazoness", ja: "アマゾネス", aliases: [] },
+        "언체인드": { en: "Unchained", ja: "破械", aliases: ["언체", "파계"] },
+        "원석": { en: "Primite", ja: "原石", aliases: ["프리마이트"] },
+        "젬나이트": { en: "Gem-Knight", ja: "ジェムナイト", aliases: ["Gem Knight"] },
+        "천년": { en: "Millennium", ja: "千年", aliases: ["천년의"] },
+        "트라이브리게이드": { en: "Tri-Brigade", ja: "鉄獣戦線", aliases: ["트라게", "トライブリゲード"] },
+        "해피": { en: "Harpie", ja: "ハーピィ", aliases: ["하피"] },
+        "해황": { en: "Atlantean", ja: "海皇", aliases: [] },
+        "황금궤": { en: "Shining Sarcophagus", ja: "光の黄金櫃", aliases: ["빛의 황금궤"] },
         K9VS: {
             en: "K9 Vanquish Soul",
             ja: "K9VS",
@@ -661,6 +682,8 @@ export function formatDeckName(
     if (lang === "ko") {
         return cleaned;
     }
+    const keys = parseDeck(cleaned);
+    if (keys.length) return keys.map(key => DECK_TRANSLATIONS[key]?.[lang] || key).join(" ");
     const entry = DECK_TRANSLATIONS[cleaned];
     if (!entry) {
         return cleaned;
