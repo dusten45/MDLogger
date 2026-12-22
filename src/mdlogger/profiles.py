@@ -33,7 +33,7 @@ from .paths import (
 
 _PROFILE_STATE_VERSION = 1
 # Release gate. Do not enable before the separately approved server cutover.
-PROFILE_CUTOVER_APPROVED = False
+PROFILE_CUTOVER_APPROVED = True
 _PRIVATE_DIR_MODE = 0o700
 _PRIVATE_FILE_MODE = 0o600
 
