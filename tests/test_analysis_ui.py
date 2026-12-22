@@ -86,6 +86,8 @@ class AnalysisUiTests(unittest.TestCase):
         self.assertIn("9,999,999", form.validation_error() or "")
         form._score_delta_input.setText("9999999")
         self.assertIsNotNone(form.values())
+        form.set_result("lose")
+        self.assertIsNone(form.values())
 
     def test_swap_events(self):
         games = GameService.open(":memory:")

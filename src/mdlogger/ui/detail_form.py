@@ -683,6 +683,11 @@ class DetailForm(QWidget):
                 delta = int(delta_text)
                 before = self._score_base
                 after = before + delta if self._result == "win" else before - delta
+                if after < 0:
+                    self._validation_error = tr_text(
+                        "경기 후 점수는 0 이상의 정수여야 합니다"
+                    )
+                    return None
                 values["event_points_before"] = before
                 values["event_points_after"] = after
             else:  # DIRECT
