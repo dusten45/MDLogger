@@ -107,7 +107,7 @@ export function RecordPage() {
                     type="button"
                     className="undo-button"
                     onClick={handleUndo}
-                    disabled={saving || !!attempt || !lastGame}
+                    disabled={saving || !!attempt || !ready || !lastGame}
                 >
                     {t("마지막 기록 취소")}
                 </button>

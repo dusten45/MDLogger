@@ -141,6 +141,7 @@ def environment(run: Path) -> dict[str, str]:
         QT_QPA_PLATFORM="offscreen",
         GIT_CONFIG_NOSYSTEM="1",
         GIT_TERMINAL_PROMPT="0",
+        VITE_THEME_CATALOG_ENABLED="false",
         VITE_SUPABASE_URL="https://offline.invalid",
         VITE_SUPABASE_ANON_KEY="offline",
     )

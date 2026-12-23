@@ -2431,6 +2431,11 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
         UiLanguage.EN: "Avg Turns",
         UiLanguage.JA: "平均ターン数",
     },
+    "선택 해제": {
+        UiLanguage.KO: "선택 해제",
+        UiLanguage.EN: "Clear selection",
+        UiLanguage.JA: "選択を解除",
+    },
     "상대 덱별 매치업": {
         UiLanguage.KO: "상대 덱별 매치업",
         UiLanguage.EN: "Matchups by Opponent Deck",

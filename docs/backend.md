@@ -5,7 +5,7 @@
 
 ## 구성
 
-Git이 추적하는 `migrations/`의 SQL 파일은 `0001`~`0028`, `0030`~`0031`, `0035`, 아래 표의 타임스탬프 두 건이다. 검토판의 `0036`과 `0037`은 운영 적용 시 부여된 버전으로 파일명만 변경했다. 이미 적용한 SQL을 다시 실행하지 않는다. 로컬 작업 폴더에는 Git이 추적하지 않는 SQL도 있을 수 있으므로 reset이나 배포 전에는 실제 파일 목록을 확인한다.
+Git이 추적하는 `migrations/`의 SQL 파일은 `0001`~`0028`, `0030`~`0031`, `0035`, 아래 표의 타임스탬프 세 건이다. 검토판의 `0036`과 `0037`은 운영 적용 시 부여된 버전으로 파일명만 변경했다. 이미 적용한 SQL을 다시 실행하지 않는다. 로컬 작업 폴더에는 Git이 추적하지 않는 SQL도 있을 수 있으므로 reset이나 배포 전에는 실제 파일 목록을 확인한다.
 
 | 범위 | 주요 역할 |
 | --- | --- |
@@ -18,6 +18,7 @@ Git이 추적하는 `migrations/`의 SQL 파일은 `0001`~`0028`, `0030`~`0031`,
 | `0035` | 랭크·레이팅 모드 월간 자동 롤오버 원장·RPC 및 `pg_cron` 스케줄 |
 | [`20261222165952`](../supabase/migrations/20261222165952_game_epoch.sql) | 경기 전환 상태, 등록·게스트 쓰기 검사, 신버전 테마 캐시 |
 | [`20261222170000`](../supabase/migrations/20261222170000_personal_analysis.sql) | 본인 경기의 종합·덱·시즌 분석 RPC |
+| [20261223013415](../supabase/migrations/20261223013415_undo_latest_game.sql) | 본인의 최신 경기 ID·변경 버전을 등록 쓰기와 같은 계정별 잠금 아래 확인한 뒤 취소하는 `undo_latest_game` RPC |
 
 [`config.toml`](../supabase/config.toml)은 로컬 프로젝트 ID를 `mdlogger`로 두고 TOTP 등록·검증을 켠다. 이는 앱이 모든 사용자에게 MFA를 요구한다는 뜻이 아니다. Edge Function **4개**에 모두 `verify_jwt = true`를 명시한다. 게스트 클라이언트는 사용자 로그인 토큰 대신 공개 anon 키를 보내며, 나머지 세 함수는 `getUser`로 요청자도 확인한다.
 
@@ -26,7 +27,7 @@ Git이 추적하는 `migrations/`의 SQL 파일은 `0001`~`0028`, `0030`~`0031`,
 | `guest-ingest` | 로그인 없는 게스트의 분석 필드 allowlist 업로드, rate limit, upsert/withdraw |
 | `account-delete` | 요청자 인증 후 Auth 삭제, 개인 데이터 FK cascade와 보완 정리 |
 | `revoke-sessions` | 요청자 전체 refresh 세션 폐기와 장치 행 정리 |
-| `deck-catalog` | 로그인 사용자용 읽기 전용 프록시. 사용자가 새 목록 게시를 확인한 뒤 서버에 `THEME_CATALOG_URL`을 설정한다. `theme_catalog_cache`를 5분 간격으로 재검증하며 구형 캐시와 ETag는 재사용하지 않는다. |
+| `deck-catalog` | 로그인 사용자용 읽기 전용 프록시. 기본 원본은 데스크톱과 같은 공개 Gist다. 서버의 `THEME_CATALOG_URL`로 원본을 재지정할 수 있다. `theme_catalog_cache`를 5분 간격으로 재검증하며 구형 캐시와 ETag는 재사용하지 않는다. |
 
 ## 현재 계약
 
