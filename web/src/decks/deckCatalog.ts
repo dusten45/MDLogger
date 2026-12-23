@@ -14,7 +14,7 @@ export function readCatalog(response: unknown, previous: string[]): string[] {
 }
 
 export async function fetchDecks(): Promise<string[]> {
-    if (import.meta.env.VITE_THEME_CATALOG_ENABLED !== "true") return bundledThemes;
+    if (import.meta.env.VITE_THEME_CATALOG_ENABLED === "false") return bundledThemes;
     try {
         const { data, error } = await getSupabaseClient().functions.invoke("deck-catalog", { method: "GET" });
         if (!error) lastGood = readCatalog(data, lastGood);

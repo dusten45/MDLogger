@@ -161,6 +161,15 @@ export async function deleteGame(
   }
 }
 
+export async function undoLatestGame(game: CreateResult): Promise<boolean> {
+  const { data, error } = await getSupabaseClient().rpc("undo_latest_game", {
+    p_id: game.id, p_change_version: game.change_version, p_epoch: GAME_EPOCH,
+  });
+  if (error) throw error;
+  if (typeof data !== "boolean") throw new GameMutationUnconfirmedError();
+  return data;
+}
+
 export async function getRecordState(localDate: string): Promise<RecordState> {
   await requireGameEpoch();
   const { data, error } = await getSupabaseClient().rpc("get_record_state", { p_local_date: localDate });

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pyqtgraph as pg
 from PySide6.QtCore import QSignalBlocker, Qt, Signal
+from PySide6.QtGui import QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
@@ -297,12 +298,26 @@ class DeckPanel(QWidget):
         layout.addLayout(actions)
         self.tables = []
         for title in ("내 덱별 성적", "상대 덱별 매치업"):
-            layout.addWidget(_label(tr(title)))
+            if self.tables:
+                self.matchup_title = _label(tr(title))
+                self.clear_focus = QPushButton(tr("선택 해제"))
+                self.clear_focus.clicked.connect(lambda: self._focus(""))
+                self.clear_focus.hide()
+                heading = QHBoxLayout()
+                heading.addWidget(self.matchup_title, 1)
+                heading.addWidget(self.clear_focus)
+                layout.addLayout(heading)
+            else:
+                layout.addWidget(_label(tr(title)))
             table = _table(title)
             self.tables.append(table)
             layout.addWidget(table)
         self.tables[0].cellClicked.connect(self._choose)
-        self.tables[0].cellActivated.connect(self._choose)
+        self.focused_deck = ""
+        for key in ("Return", "Enter", "Space"):
+            shortcut = QShortcut(key, self.tables[0])
+            shortcut.setContext(Qt.ShortcutContext.WidgetShortcut)
+            shortcut.activated.connect(self._choose_current)
 
     def display(self, data: dict):
         self.matchups = a.Matchups(data["pairs"], self.themes)
@@ -317,14 +332,22 @@ class DeckPanel(QWidget):
             self.order.setCurrentIndex(0)
         self._filter()
 
-    def _choose(self, row: int, _column: int):
-        field, mode = self.inputs[0]
-        field.set_deck(self.groups[row][0])
-        with QSignalBlocker(mode):
-            mode.setCurrentIndex(mode.findData("exact"))
-        self._filter()
+    def _choose_current(self):
+        row = self.tables[0].currentRow()
+        if row >= 0:
+            self._choose(row, 0)
 
-    def _filter(self):
+    def _choose(self, row: int, _column: int):
+        deck = self.groups[row][0]
+        self._focus("" if deck == self.focused_deck else deck)
+
+    def _focus(self, deck: str):
+        self.focused_deck = deck
+        if not deck:
+            self.tables[0].clearSelection()
+        self._filter(rebuild=False)
+
+    def _filter(self, *_args, rebuild=True):
         if self.matchups is None:
             return
         mine, other = [
@@ -334,7 +357,20 @@ class DeckPanel(QWidget):
             for field, mode in self.inputs
         ]
         order = self.order.currentData()
-        self.groups, opponents = self.matchups.filter(mine, other, order)
+        if rebuild:
+            self.focused_deck = ""
+            self.tables[0].clearSelection()
+        if self.focused_deck:
+            mine = a.DeckFilter(parse_deck(self.focused_deck, self.themes), "exact")
+        groups, opponents = self.matchups.filter(mine, other, order)
+        if rebuild:
+            self.groups = groups
+        title = tr("상대 덱별 매치업")
+        if self.focused_deck:
+            title += " · " + deck_display_name(self.focused_deck)
+            title += " · " + tr("{n}판", n=sum(s.games for _, s in opponents))
+        self.matchup_title.setText(title)
+        self.clear_focus.setVisible(bool(self.focused_deck))
         count = sum(summary.games for _, summary in self.groups)
         self.total.setText(
             tr("{n}판", n=count) if count else tr("이 조건에 해당하는 기록이 없습니다.")
@@ -343,6 +379,8 @@ class DeckPanel(QWidget):
         if not order:
             headers += ["선공 승률", "후공 승률"]
         for table, groups in zip(self.tables, (self.groups, opponents), strict=True):
+            if not rebuild and table is self.tables[0]:
+                continue
             rows = []
             for key, s in groups:
                 row = [

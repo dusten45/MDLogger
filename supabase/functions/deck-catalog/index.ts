@@ -134,7 +134,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const now = Date.now();
-  const gistUrl = Deno.env.get("THEME_CATALOG_URL");
+  const gistUrl = Deno.env.get("THEME_CATALOG_URL") ??
+    "https://gist.githubusercontent.com/dusten45/f7c427c57a0842f05cf8b2e3aeb011c3/raw/decks.json";
   if (!gistUrl?.startsWith("https://")) return jsonResponse(503, { code: "catalog_disabled" });
 
   // TTL 안이면 캐시 반환.

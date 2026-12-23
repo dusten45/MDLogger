@@ -61,7 +61,7 @@ SETTINGS_PATH = DATA_DIR / "settings.json"
 #       SHA 없는 "latest raw" URL(.../raw/decks.json)을 써야 한다.
 DECKS_REMOTE_URL = os.environ.get(
     "MDLOGGER_THEME_CATALOG_URL",
-    "",
+    "https://gist.githubusercontent.com/dusten45/f7c427c57a0842f05cf8b2e3aeb011c3/raw/decks.json",
 ).strip()
 
 DECKS_SYNC_STATE_PATH = DATA_DIR / "themes-v1-sync.json"

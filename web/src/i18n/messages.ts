@@ -33,6 +33,7 @@ export const RANK_TIER_TRANSLATIONS: Readonly<Record<string, MessageEntry>> = {
 };
 
 export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
+    "선택 해제": { ko: "선택 해제", en: "Clear selection", ja: "選択を解除" },
     "시즌 비교": { ko: "시즌 비교", en: "Compare seasons", ja: "シーズン比較" },
     "이벤트": { ko: "이벤트", en: "Event", ja: "イベント" },
     "비교 순서 바꾸기": { ko: "비교 순서 바꾸기", en: "Swap seasons", ja: "比較順を入れ替え" },
@@ -556,6 +557,16 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
             en: "Record saved, but failed to fetch the latest state. Please refresh before entering the next match.",
             ja: "記録を保存しましたが最新状態の取得に失敗しました。更新してから次の記録を入力してください。",
         },
+    "마지막 기록을 취소할까요?": {
+        ko: "마지막 기록을 취소할까요?",
+        en: "Undo the latest match?",
+        ja: "最新の記録を取り消しますか？",
+    },
+    "최근 기록이 변경되어 취소하지 않았습니다. 다시 확인하세요.": {
+        ko: "최근 기록이 변경되어 취소하지 않았습니다. 다시 확인하세요.",
+        en: "The latest match changed. Nothing was removed. Please check again.",
+        ja: "最新の記録が変更されたため、取り消しませんでした。もう一度確認してください。",
+    },
     "취소할 기록이 없습니다.": {
         ko: "취소할 기록이 없습니다.",
         en: "No record to undo.",

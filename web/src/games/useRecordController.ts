@@ -2,11 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/useAuth";
 import { fetchDecks } from "../decks/deckCatalog";
 import { classifyOperationError, formatOperationError, type OperationError } from "../i18n/errors";
-import { translateMessage } from "../i18n/messages";
+import { formatDeckName } from "../i18n/deckTranslations";
+import { formatPlayedAt } from "../i18n/format";
+import { formatModeName } from "../i18n/modeNames";
+import { resultLabel, translateMessage, turnOrderLabel } from "../i18n/messages";
 import { useSettings } from "../settings/useSettings";
 import {
-    createGame, deleteGame, getRecordState, prepareCreate, GameConflictError,
-    GameMutationRejectedError, type CreateAttempt, type CreateResult, type RecordState,
+    createGame, undoLatestGame, getRecordState, prepareCreate, GameConflictError,
+    GameMutationRejectedError, type CreateAttempt, type RecordState,
 } from "./gameApi";
 import { buildGamePayload, type GameFormState } from "./formModel";
 import { getLastUsedModeId, resolveInitialModeId, setLastUsedModeId } from "./modeSelection";
@@ -23,7 +26,7 @@ export function useRecordController() {
     const [modes, setModes] = useState<GameMode[]>([]);
     const [decks, setDecks] = useState<string[]>([]);
     const [record, setRecord] = useState<RecordState | null>(null);
-    const [lastGame, setLastGame] = useState<CreateResult | null>(null);
+    const lastGame = record?.last_game;
     const [ready, setReady] = useState(false);
     const [attempt, setAttempt] = useState<CreateAttempt | null>(null);
     const pending = useRef<CreateAttempt | null>(null);
@@ -52,7 +55,7 @@ export function useRecordController() {
         return () => { active.current = false; reading.current += 1; };
     }, []);
 
-    async function refreshRecord(reset: boolean, replaceUndo = false) {
+    async function refreshRecord(reset: boolean) {
         const generation = ++reading.current;
         let state: RecordState;
         try {
@@ -64,7 +67,6 @@ export function useRecordController() {
         if (!isActive() || generation !== reading.current) return false;
         setRecord(state);
         setReady(true);
-        if (replaceUndo) setLastGame(state.last_game);
         const next = applyMode(formRef.current, formRef.current.mode, state, settingsRef.current, reset);
         setForm(next);
         setBaseline(next);
@@ -91,8 +93,6 @@ export function useRecordController() {
                 setMessage(confirmation.current ? { kind: "success", text: confirmation.current } : null);
                 loaded.current = true;
                 setRecord(state);
-                // 확인한 영수증의 버전은 이후 다른 기기의 수정이나 삭제로 교체하지 않는다.
-                setLastGame((previous) => previous ?? state.last_game);
                 setReady(true);
                 const initialId = resolveInitialModeId(modeRows, settingsRef.current.default_mode, getLastUsedModeId());
                 const mode = modeRows.find((row) => row.id === initialId) ?? null;
@@ -144,9 +144,8 @@ export function useRecordController() {
         setSaving(true);
         setMessage(null);
         try {
-            let saved: CreateResult;
             try {
-                saved = await createGame(submitted);
+                await createGame(submitted);
             } catch (error) {
                 if (!isActive() || pending.current !== submitted) return;
                 if (error instanceof GameConflictError || error instanceof GameMutationRejectedError) {
@@ -162,7 +161,6 @@ export function useRecordController() {
             if (!isActive() || pending.current !== submitted) return;
             pending.current = null;
             setAttempt(null);
-            setLastGame(saved);
             setReady(false);
             confirmation.current = "기록을 저장했습니다.";
             setMessage({ kind: "success", text: confirmation.current });
@@ -183,32 +181,52 @@ export function useRecordController() {
     }
 
     async function handleUndo() {
-        if (!isActive() || submitting.current || pending.current) return;
-        if (!lastGame) {
-            setMessage({ kind: "error", text: "취소할 기록이 없습니다." });
-            return;
-        }
+        if (!isActive() || !ready || submitting.current || pending.current || !lastGame) return;
         confirmation.current = null;
         submitting.current = true;
         reading.current += 1;
         setSaving(true);
         setMessage(null);
         try {
-            await deleteGame(lastGame.id, lastGame.change_version);
+            const state = await getRecordState(localDateString(new Date()));
             if (!isActive()) return;
-            setLastGame(null);
+            setRecord(state);
+            const game = state.last_game;
+            if (!game) {
+                setMessage({ kind: "error", text: "취소할 기록이 없습니다." });
+                return;
+            }
+            const language = settingsRef.current.ui_language;
+            const mode = modes.find(m => m.play_context_id === game.play_context_id);
+            const detail = [
+                translateMessage("마지막 기록을 취소할까요?", language),
+                "",
+                [formatPlayedAt(game.played_at, language), mode ? formatModeName(mode.display_name, language) : game.play_context_id].filter(Boolean).join(" · "),
+                [game.my_deck, game.opp_deck].map(deck => formatDeckName(deck ?? "", language)).join(" vs "),
+                [turnOrderLabel(game.turn_order, language), resultLabel(game.result, language),
+                    game.turns === null ? "" : translateMessage("{turns}턴", language, { turns: game.turns })].filter(Boolean).join(" · "),
+            ].join("\n");
+            if (!window.confirm(detail) || !isActive()) return;
+            const applied = await undoLatestGame(game);
+            if (!isActive()) return;
+            if (!applied) {
+                const latest = await getRecordState(localDateString(new Date()));
+                if (!isActive()) return;
+                setRecord(latest);
+                setMessage({ kind: "error", text: "최근 기록이 변경되어 취소하지 않았습니다. 다시 확인하세요." });
+                return;
+            }
             setReady(false);
             confirmation.current = "마지막 기록을 취소했습니다.";
             setMessage({ kind: "success", text: confirmation.current });
             try {
-                await refreshRecord(true, true);
+                await refreshRecord(true);
             } catch {
                 if (isActive()) setMessage({ kind: "success", text: "기록은 취소했습니다. 최신 상태를 새로고침하세요." });
             }
         } catch (error) {
             if (!isActive()) return;
             setReady(false);
-            setLastGame(null);
             setMessage({ kind: "error", failure: classifyOperationError("undoGame", error) });
         } finally {
             submitting.current = false;
@@ -230,7 +248,7 @@ export function useRecordController() {
         if (modes.length === 0) { open(); return; }
         setReady(false);
         try {
-            if (await refreshRecord(false, lastGame === null)) {
+            if (await refreshRecord(false)) {
                 confirmation.current = null;
                 setMessage(null);
             }
