@@ -11,6 +11,7 @@ from __future__ import annotations
 from unicodedata import normalize
 
 from PySide6.QtCore import QEvent, QPoint, QRect, QSignalBlocker, QSize, Qt, Signal
+from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
@@ -32,7 +33,14 @@ from PySide6.QtWidgets import (
 from ..deck_selection import normalize_catalog, parse_deck, serialize_deck
 from ..i18n import deck_display_name, deck_search_terms, result_label, tr_text
 from .icons import load_icon
-from .theme import METRICS, FontRole, font_for_role, scaled, set_style_property
+from .theme import (
+    METRICS,
+    SEGMENT_CHECKED_WEIGHT,
+    FontRole,
+    font_for_role,
+    scaled,
+    set_style_property,
+)
 
 
 class FlowLayout(QLayout):
@@ -108,6 +116,19 @@ class FlowLayout(QLayout):
         return y + line_height - rect.y()
 
 
+class _SegmentButton(QPushButton):
+    def sizeHint(self) -> QSize:
+        # Qt의 기본 여백은 유지하고 선택 시 굵어지는 글자 폭만 미리 확보한다.
+        hint = super().sizeHint()
+        font = self.font()
+        font.setWeight(SEGMENT_CHECKED_WEIGHT)
+        flags = Qt.TextFlag.TextShowMnemonic
+        normal = self.fontMetrics().size(flags, self.text())
+        checked = QFontMetrics(font, self).size(flags, self.text())
+        hint.setWidth(hint.width() + max(0, checked.width() - normal.width()))
+        return hint
+
+
 class SingleSelect(QWidget):
     """(value, label) 옵션 중 하나만 선택하는 버튼 그룹.
 
@@ -132,7 +153,7 @@ class SingleSelect(QWidget):
             layout = FlowLayout(self, spacing=METRICS.space_2)
 
         for i, (value, text) in enumerate(options):
-            btn = QPushButton(text)
+            btn = _SegmentButton(text)
             btn.setCheckable(True)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.setMinimumHeight(METRICS.control_height)

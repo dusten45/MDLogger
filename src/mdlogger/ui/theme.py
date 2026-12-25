@@ -97,6 +97,8 @@ class AccentTokens:
     dark_text_on_accent: str
 
 
+SEGMENT_CHECKED_WEIGHT = QFont.Weight.DemiBold
+
 _ui_scale = 1.0
 _application_base_font: QFont | None = None
 _scaled_style: _ScaledStyle | None = None
@@ -691,7 +693,7 @@ QPushButton[role="segment"]:checked {{
     background-color: {colors.selection};
     color: {colors.text_primary};
     border-color: {colors.accent};
-    font-weight: 600;
+    font-weight: {SEGMENT_CHECKED_WEIGHT.value};
 }}
 QPushButton[role="segment"]:focus {{ border-color: {colors.focus_ring}; }}
 QPushButton[role="icon"] {{
