@@ -101,6 +101,7 @@ COPILOT.md
 docs/*
 !docs/web.md
 !docs/backend.md
+!docs/i18n.md
 !docs/release.md
 !docs/privacy-policy.md
 !docs/terms-of-service.md

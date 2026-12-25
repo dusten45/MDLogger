@@ -37,6 +37,7 @@ For the browser app, use the Node version in [`web/.nvmrc`](web/.nvmrc) and foll
 | --- | --- |
 | [`src/mdlogger/`](src/mdlogger/) | PySide6 desktop UI, SQLite profiles, account and sync logic, exports and updater. [`_version.py`](src/mdlogger/_version.py) is the desktop version source. |
 | [`web/`](web/) | React/TypeScript web client, PWA assets, web development and deployment commands. |
+| [`docs/i18n.md`](docs/i18n.md) | How to translate both clients, add a language and keep saved data compatible. |
 | [`supabase/`](supabase/) | Database migrations, access policies, RPCs and Edge Functions shared by the clients. |
 | [`tests/`](tests/) and [CI](.github/workflows/ci.yml) | Desktop regression tests (`uv run python -m unittest discover -s tests`) and the checks run for both clients. |
 | [`docs/release.md`](docs/release.md) | Windows release workflow, signing, license checks and verification before and after publication. |
