@@ -59,7 +59,11 @@ class AnalysisTests(unittest.TestCase):
         for mine, op, other, op2, games, wins in CASES["filters"]:
             left = a.DeckFilter(parse_deck(mine, themes), op)
             right = a.DeckFilter(parse_deck(other, themes), op2)
-            for groups in model.filter(left, right):
+            mine, opponents = model.filter(left, right)
+            for deck, summary in mine:
+                focused = model.opponents(deck, left, right)
+                self.assertEqual(sum(s.games for _, s in focused), summary.games)
+            for groups in (mine, opponents):
                 self.assertEqual(
                     (sum(s.games for _, s in groups), sum(s.wins for _, s in groups)),
                     (games, wins),

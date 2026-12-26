@@ -4,12 +4,20 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from math import floor, sqrt
-from typing import Literal
+from typing import TYPE_CHECKING, Literal, TypedDict
 
 from .deck_selection import parse_deck
 
+if TYPE_CHECKING:
+    from sqlite3 import Row
+
 WINDOWS = (10, 20, 50, 100)
+DEFAULT_WINDOW = 20
+RECENT_LIMIT = 100  # SQLite/RPC result contract, independent of the picker.
+
 Z = 1.6448536269514722
+
+type Field = Literal["overall", "first", "second", "turns"]
 
 
 def wilson(wins: int, games: int) -> tuple[float, float] | None:
@@ -51,7 +59,10 @@ class Summary:
     turns_sum: int = 0
     turns_count: int = 0
 
-    def add(self, games: int, wins: int, order: str | None) -> None:
+    def add(
+        self, games: int, wins: int, order: str | None, turns: int | None = None
+    ) -> None:
+        """단일 경기만 턴 수를 제공한다. 덱별 집계에는 턴 표본이 없다."""
         self.games += games
         self.wins += wins
         if order == "first":
@@ -60,8 +71,11 @@ class Summary:
         elif order == "second":
             self.second_games += games
             self.second_wins += wins
+        if isinstance(turns, int) and turns >= 0:
+            self.turns_sum += turns
+            self.turns_count += 1
 
-    def sample(self, field: str) -> tuple[int, int]:
+    def sample(self, field: Field) -> tuple[int, int]:
         if field == "turns":
             return self.turns_sum, self.turns_count
         if field == "first":
@@ -71,7 +85,37 @@ class Summary:
         return self.wins, self.games
 
 
-def difference(a: Summary, b: Summary, field: str) -> str:
+class Overview(TypedDict):
+    summary: Summary
+    outcomes: str
+    recent_rows: list["Row"]
+    series: list["Row"]
+
+
+class DeckAnalysis(TypedDict):
+    pairs: list["Row"]
+
+
+class Season(TypedDict):
+    summary: Summary
+    outcomes: str
+    top_my: list[tuple[str, int]]
+    top_opp: list[tuple[str, int]]
+
+
+class SeasonOptions(TypedDict):
+    available: list["Row"]
+
+
+class SeasonComparison(SeasonOptions):
+    a: Season
+    b: Season
+
+
+type Analysis = Overview | DeckAnalysis | SeasonOptions | SeasonComparison
+
+
+def difference(a: Summary, b: Summary, field: Field) -> str:
     x, n = a.sample(field)
     y, m = b.sample(field)
     scale = 1 if field == "turns" else 100
@@ -83,11 +127,7 @@ def summarize(rows: Iterable) -> Summary:
     for row in rows:
         if row["result"] not in ("win", "lose"):
             continue
-        summary.add(1, int(row["result"] == "win"), row["turn_order"])
-        turns = row["turns"]
-        if isinstance(turns, int) and turns >= 0:
-            summary.turns_sum += turns
-            summary.turns_count += 1
+        summary.add(1, row["result"] == "win", row["turn_order"], row["turns"])
     return summary
 
 
@@ -142,26 +182,56 @@ class DeckFilter:
 class Matchups:
     """Parse each distinct combination once per snapshot, across both sides."""
 
-    def __init__(self, pairs: Sequence, themes: Sequence[str]):
+    def __init__(self, pairs: Sequence, themes: Sequence[str] | frozenset[str]):
         self._pairs = pairs
-        names = {row[field] for row in pairs for field in ("my_deck", "opp_deck")}
-        self._keys = {name: frozenset(parse_deck(name, themes)) for name in names}
+        self._themes = frozenset(themes)
+        self._keys: dict[str, frozenset[str]] = {}
+
+    def _decode(self, name: str) -> frozenset[str]:
+        if name not in self._keys:
+            self._keys[name] = frozenset(parse_deck(name, self._themes))
+        return self._keys[name]
 
     def filter(self, mine: DeckFilter, opponent: DeckFilter, order: str | None = None):
-        left = defaultdict(Summary)
+        left: dict[str, Summary] = defaultdict(Summary)
+        right = self._aggregate(mine, opponent, order, left=left)
+        return self._ordered(left), right
+
+    def opponents(
+        self,
+        deck: str,
+        mine: DeckFilter,
+        opponent: DeckFilter,
+        order: str | None = None,
+    ):
+        return self._aggregate(mine, opponent, order, deck=deck)
+
+    def _aggregate(
+        self,
+        mine: DeckFilter,
+        opponent: DeckFilter,
+        order: str | None,
+        *,
+        left: dict[str, Summary] | None = None,
+        deck: str | None = None,
+    ):
         right = defaultdict(Summary)
         for pair in self._pairs:
-            a, b, turn = pair["my_deck"], pair["opp_deck"], pair["turn_order"]
+            a = pair["my_deck"]
+            if deck is not None and a != deck:
+                continue
+            b, turn = pair["opp_deck"], pair["turn_order"]
             if (
                 (order and turn != order)
-                or not mine.accepts(self._keys[a])
-                or not opponent.accepts(self._keys[b])
+                or (mine.keys and not mine.accepts(self._decode(a)))
+                or (opponent.keys and not opponent.accepts(self._decode(b)))
             ):
                 continue
-            for summary in (left[a], right[b]):
-                summary.add(pair["games"], pair["wins"], turn)
+            if left is not None:
+                left[a].add(pair["games"], pair["wins"], turn)
+            right[b].add(pair["games"], pair["wins"], turn)
+        return self._ordered(right)
 
-        def ordered(groups):
-            return sorted(groups.items(), key=lambda item: (-item[1].games, item[0]))
-
-        return ordered(left), ordered(right)
+    @staticmethod
+    def _ordered(groups: dict[str, Summary]) -> list[tuple[str, Summary]]:
+        return sorted(groups.items(), key=lambda item: (-item[1].games, item[0]))
