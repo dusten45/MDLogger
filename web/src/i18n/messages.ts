@@ -28,11 +28,16 @@ export const RANK_TIER_TRANSLATIONS: Readonly<Record<string, MessageEntry>> = {
     silver: { ko: "실버", en: "Silver", ja: "シルバー" },
     gold: { ko: "골드", en: "Gold", ja: "ゴールド" },
     platinum: { ko: "플래티넘", en: "Platinum", ja: "プラチナ" },
-    diamond: { ko: "다이아몬드", en: "Diamond", ja: "ダイヤ" },
+    diamond: { ko: "다이아몬드", en: "Diamond", ja: "ダイヤモンド" },
     master: { ko: "마스터", en: "Master", ja: "マスター" },
 };
 
 export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
+    "소요 턴은 1~99 사이의 정수로 입력하세요.": {
+        ko: "소요 턴은 1~99 사이의 정수로 입력하세요.",
+        en: "Enter a whole number of turns from 1 to 99.",
+        ja: "ターン数は1～99の整数で入力してください。",
+    },
     "선택 해제": { ko: "선택 해제", en: "Clear selection", ja: "選択を解除" },
     "시즌 비교": { ko: "시즌 비교", en: "Compare seasons", ja: "シーズン比較" },
     "이벤트": { ko: "이벤트", en: "Event", ja: "イベント" },
@@ -170,7 +175,7 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
     실버: { ko: "실버", en: "Silver", ja: "シルバー" },
     골드: { ko: "골드", en: "Gold", ja: "ゴールド" },
     플래티넘: { ko: "플래티넘", en: "Platinum", ja: "プラチナ" },
-    다이아몬드: { ko: "다이아몬드", en: "Diamond", ja: "ダイヤ" },
+    다이아몬드: { ko: "다이아몬드", en: "Diamond", ja: "ダイヤモンド" },
     마스터: { ko: "마스터", en: "Master", ja: "マスター" },
     "{before} 유지": {
         ko: "{before} 유지",
@@ -358,25 +363,25 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
     선택하세요: { ko: "선택하세요", en: "Select...", ja: "選択してください" },
     "종료 방식": { ko: "종료 방식", en: "End Reason", ja: "決着方法" },
     "모드 상태": { ko: "모드 상태", en: "Standing", ja: "モード状態" },
-    메모: { ko: "메모", en: "Memo", ja: "メモ" },
+    메모: { ko: "메모", en: "Note", ja: "メモ" },
     "메모 (선택)": {
         ko: "메모 (선택)",
-        en: "Memo (optional)",
+        en: "Note (optional)",
         ja: "メモ (任意)",
     },
     "경기 전 점수": {
         ko: "경기 전 점수",
-        en: "Score Before",
+        en: "Points Before",
         ja: "対戦前ポイント",
     },
     "경기 후 점수": {
         ko: "경기 후 점수",
-        en: "Score After",
+        en: "Points After",
         ja: "対戦後ポイント",
     },
     "점수 변동폭": {
         ko: "점수 변동폭",
-        en: "Score Delta",
+        en: "Point Delta",
         ja: "ポイント増減",
     },
     "경기 전 레이팅": {
@@ -408,7 +413,7 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
     "경기 전 단계": {
         ko: "경기 전 단계",
         en: "Division Before",
-        ja: "対戦前段階",
+        ja: "対戦前ディビジョン",
     },
     "빠른 변동": {
         ko: "빠른 변동",
@@ -435,7 +440,7 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
     "경기 후 단계": {
         ko: "경기 후 단계",
         en: "Division After",
-        ja: "対戦後段階",
+        ja: "対戦後ディビジョン",
     },
 
     // 폼 검증·컨트롤러·API 메시지
@@ -443,6 +448,11 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
         ko: "내 덱 / 상대 덱을 후보에서 정확히 선택하세요",
         en: "Please select both My Deck and Opponent Deck from the list.",
         ja: "自分のデッキと相手のデッキを候補から選択してください。",
+    },
+    "이 모드는 더 이상 기록할 수 없습니다. 모드를 다시 선택하세요.": {
+        ko: "이 모드는 더 이상 기록할 수 없습니다. 모드를 다시 선택하세요.",
+        en: "This mode is unavailable. Select another mode.",
+        ja: "このモードでは記録できません。モードを選び直してください。",
     },
     "모드를 선택하세요": {
         ko: "모드를 선택하세요",
@@ -461,22 +471,22 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
     },
     "경기 전/후 점수를 입력하세요": {
         ko: "경기 전/후 점수를 입력하세요",
-        en: "Please enter the score before and after the match.",
+        en: "Please enter points before and after the match.",
         ja: "対戦前後のポイントを入力してください。",
     },
     "점수 변동폭을 입력하세요": {
         ko: "점수 변동폭을 입력하세요",
-        en: "Please enter the score delta.",
+        en: "Please enter the point delta.",
         ja: "ポイント増減を入力してください。",
     },
     "경기 후 점수는 0 이상이어야 합니다.": {
         ko: "경기 후 점수는 0 이상이어야 합니다.",
-        en: "Score after match must be 0 or higher.",
+        en: "Points after the match must be 0 or higher.",
         ja: "対戦後ポイントは0以上である必要があります。",
     },
     "경기 후 점수를 입력하세요": {
         ko: "경기 후 점수를 입력하세요",
-        en: "Please enter the score after the match.",
+        en: "Please enter the points after the match.",
         ja: "対戦後ポイントを入力してください。",
     },
     "경기 전/후 레이팅을 입력하세요": {
@@ -519,10 +529,10 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
         en: "Failed to load the record screen.",
         ja: "記録画面を読み込めませんでした。",
     },
-    "모드를 바꾸면 입력한 점수/레이팅 값이 초기화됩니다. 계속할까요?": {
-        ko: "모드를 바꾸면 입력한 점수/레이팅 값이 초기화됩니다. 계속할까요?",
-        en: "Changing the mode will reset the entered score/rating values. Continue?",
-        ja: "モードを変更すると入力中のポイント/レートが初期化されます。続行しますか？",
+    "모드를 바꾸면 입력한 점수, 레이팅, 랭크가 초기화됩니다. 계속할까요?": {
+        ko: "모드를 바꾸면 입력한 점수, 레이팅, 랭크가 초기화됩니다. 계속할까요?",
+        en: "Changing modes will reset any score, rating or rank you entered. Continue?",
+        ja: "モードを変更すると、入力したポイント、レート、ランクが初期化されます。続行しますか？",
     },
     "입력을 확인하세요.": {
         ko: "입력을 확인하세요.",
@@ -561,6 +571,46 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
         ko: "마지막 기록을 취소할까요?",
         en: "Undo the latest match?",
         ja: "最新の記録を取り消しますか？",
+    },
+    "경기 전 상태가 바뀌었습니다. 확인 후 다시 저장하세요.": {
+        ko: "경기 전 상태가 바뀌었습니다. 확인 후 다시 저장하세요.",
+        en: "The starting value changed. Review it and save again.",
+        ja: "対戦前の値が変わりました。確認してから再度保存してください。",
+    },
+    "마지막 기록을 취소했습니다. 작성 중인 경기의 새 기준값을 확인하세요.": {
+        ko: "마지막 기록을 취소했습니다. 작성 중인 경기의 새 기준값을 확인하세요.",
+        en: "Latest match undone. Check the updated starting value in your draft.",
+        ja: "最新の記録を取り消しました。入力中の対戦の新しい開始値を確認してください。",
+    },
+    "경기 전 상태를 확인하지 못해 저장하지 않았습니다. 다시 시도하세요.": {
+        ko: "경기 전 상태를 확인하지 못해 저장하지 않았습니다. 다시 시도하세요.",
+        en: "Couldn’t check the starting value. Nothing was saved. Please try again.",
+        ja: "対戦前の値を確認できなかったため、保存しませんでした。もう一度お試しください。",
+    },
+    "저장하지 않은 수정 내용을 버릴까요?": {
+        ko: "저장하지 않은 수정 내용을 버릴까요?",
+        en: "Discard your unsaved edits?",
+        ja: "未保存の変更を破棄しますか？",
+    },
+    "최신 기록에 수정 내용을 옮겼습니다. 확인 후 저장하세요.": {
+        ko: "최신 기록에 수정 내용을 옮겼습니다. 확인 후 저장하세요.",
+        en: "Your edits are now in the latest version. Review them before saving.",
+        ja: "最新の記録に変更を反映しました。確認してから保存してください。",
+    },
+    "다른 기기에서 변경한 기록입니다. 아래 최신 기록과 작성 중인 내용을 비교하세요.": {
+        ko: "다른 기기에서 변경한 기록입니다. 아래 최신 기록과 작성 중인 내용을 비교하세요.",
+        en: "This match changed on another device. Compare the latest version below with your draft.",
+        ja: "別の端末で記録が変更されました。以下の最新の記録と編集中の内容を比較してください。",
+    },
+    "수정 내용을 유지했습니다. 새로고침 후 최신 기록을 확인하세요. 삭제된 기록은 수정할 수 없습니다.": {
+        ko: "수정 내용을 유지했습니다. 새로고침 후 최신 기록을 확인하세요. 삭제된 기록은 수정할 수 없습니다.",
+        en: "Your edits are still here. Refresh to check the latest version. Deleted matches can’t be edited.",
+        ja: "編集中の内容は残っています。更新して最新の記録を確認してください。削除された記録は編集できません。",
+    },
+    "내가 수정한 항목만 최신 기록에 옮기기": {
+        ko: "내가 수정한 항목만 최신 기록에 옮기기",
+        en: "Apply only my edits to the latest version",
+        ja: "変更した項目だけを最新の記録に反映",
     },
     "최근 기록이 변경되어 취소하지 않았습니다. 다시 확인하세요.": {
         ko: "최근 기록이 변경되어 취소하지 않았습니다. 다시 확인하세요.",
@@ -736,6 +786,16 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
         en: "Failed to load statistics.",
         ja: "統計を読み込めませんでした。",
     },
+    "통계를 갱신하고 있습니다…": {
+        ko: "통계를 갱신하고 있습니다…",
+        en: "Refreshing statistics…",
+        ja: "統計を更新しています…",
+    },
+    "최신 통계를 불러오지 못해 이전 결과를 표시합니다.": {
+        ko: "최신 통계를 불러오지 못해 이전 결과를 표시합니다.",
+        en: "Could not refresh statistics. Showing previous results.",
+        ja: "統計を更新できなかったため、前回の結果を表示しています。",
+    },
     "통계를 불러오는 중...": {
         ko: "통계를 불러오는 중...",
         en: "Loading statistics...",
@@ -831,11 +891,11 @@ export const MESSAGE_CATALOG: Readonly<Record<string, MessageEntry>> = {
         en: "Failed to load mode list.",
         ja: "モード一覧を読み込めませんでした。",
     },
-    "메모 사용": { ko: "메모 사용", en: "Enable Memo", ja: "メモを使用" },
-    "끄면 입력과 기록 열에서 메모를 숨깁니다. 기존 메모는 삭제하지 않습니다.": {
-        ko: "끄면 입력과 기록 열에서 메모를 숨깁니다. 기존 메모는 삭제하지 않습니다.",
-        en: "Hides the memo field in forms and history when turned off. Existing memos are preserved.",
-        ja: "オフにすると入力欄と履歴からメモを非表示にします。既存のメモは削除されません。",
+    "메모 사용": { ko: "메모 사용", en: "Enable Notes", ja: "メモを使用" },
+    "끄면 새 경기의 메모 입력란을 숨깁니다. 기존 메모는 기록 수정 화면에서 확인할 수 있습니다.": {
+        ko: "끄면 새 경기의 메모 입력란을 숨깁니다. 기존 메모는 기록 수정 화면에서 확인할 수 있습니다.",
+        en: "Turn this off to hide the note field for new games. Existing notes remain available when you edit a game.",
+        ja: "オフにすると新しい対戦のメモ入力欄を非表示にします。既存のメモは記録の編集画面で確認できます。",
     },
     "기본 모드": { ko: "기본 모드", en: "Default Mode", ja: "デフォルトモード" },
     "현재 목록에 없는 모드": {

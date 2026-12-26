@@ -16,6 +16,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
+from unicodedata import normalize
 
 from PySide6.QtCore import QCoreApplication, QLibraryInfo, QLocale, QTranslator
 
@@ -165,6 +166,271 @@ RANK_TIER_TRANSLATIONS: dict[str, dict[UiLanguage, str]] = {
 # ----- 공통 UI 메시지 카탈로그 (한국어 원문 키 기준) -----
 
 MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
+    "XLSX 셀의 글자 수 제한을 초과했습니다. CSV 또는 휴대용 아카이브로 내보내세요.": {
+        UiLanguage.KO: "XLSX 셀의 글자 수 제한을 초과했습니다. CSV 또는 휴대용 아카이브로 내보내세요.",
+        UiLanguage.EN: "A value exceeds the XLSX cell character limit. Export as CSV or a portable archive.",
+        UiLanguage.JA: "XLSXのセルの文字数制限を超えています。CSVまたはポータブルアーカイブでエクスポートしてください。",
+    },
+    "게스트 기록 {count}건을 계정으로 가져왔습니다.": {
+        UiLanguage.KO: "게스트 기록 {count}건을 계정으로 가져왔습니다.",
+        UiLanguage.EN: "Imported {count} guest records into your account.",
+        UiLanguage.JA: "ゲストの記録を{count}件アカウントに取り込みました。",
+    },
+    "게스트 기록 가져오기 완료": {
+        UiLanguage.KO: "게스트 기록 가져오기 완료",
+        UiLanguage.EN: "Guest Import Complete",
+        UiLanguage.JA: "ゲストの記録の取り込みが完了しました",
+    },
+    "계속하려면 듀얼 데이터 사용 안내를 확인해 주세요.": {
+        UiLanguage.KO: "계속하려면 듀얼 데이터 사용 안내를 확인해 주세요.",
+        UiLanguage.EN: "Review the duel data notice to continue.",
+        UiLanguage.JA: "続けるにはデュエルデータの利用に関するお知らせを確認してください。",
+    },
+    "충돌 조회 실패": {
+        UiLanguage.KO: "충돌 조회 실패",
+        UiLanguage.EN: "Could Not Load Conflicts",
+        UiLanguage.JA: "競合の読み込みに失敗しました",
+    },
+    "충돌 정보를 불러오지 못했습니다. 잠시 후 다시 열어 주세요.": {
+        UiLanguage.KO: "충돌 정보를 불러오지 못했습니다. 잠시 후 다시 열어 주세요.",
+        UiLanguage.EN: "Could not load conflict details. Please reopen this window in a moment.",
+        UiLanguage.JA: "競合の詳細を読み込めませんでした。しばらくしてからこの画面を開き直してください。",
+    },
+    "온라인 계정 설정이 없습니다. 게스트로 계속해 주세요.": {
+        UiLanguage.KO: "온라인 계정 설정이 없습니다. 게스트로 계속해 주세요.",
+        UiLanguage.EN: "Online accounts are not configured. Please continue as a guest.",
+        UiLanguage.JA: "オンラインアカウントが設定されていません。ゲストとして続けてください。",
+    },
+    "온라인 계정 설정이 없습니다.": {
+        UiLanguage.KO: "온라인 계정 설정이 없습니다.",
+        UiLanguage.EN: "Online accounts are not configured.",
+        UiLanguage.JA: "オンラインアカウントが設定されていません。",
+    },
+    "회원가입 세션을 확인할 수 없습니다.": {
+        UiLanguage.KO: "회원가입 세션을 확인할 수 없습니다.",
+        UiLanguage.EN: "Could not verify your sign-up session.",
+        UiLanguage.JA: "登録時のセッションを確認できませんでした。",
+    },
+    "인증 메일을 다시 보냈습니다.": {
+        UiLanguage.KO: "인증 메일을 다시 보냈습니다.",
+        UiLanguage.EN: "Verification email sent again.",
+        UiLanguage.JA: "確認メールを再送信しました。",
+    },
+    "계정이 존재하면 비밀번호 재설정 메일을 보냈습니다. 메일함을 확인해 주세요.": {
+        UiLanguage.KO: "계정이 존재하면 비밀번호 재설정 메일을 보냈습니다. 메일함을 확인해 주세요.",
+        UiLanguage.EN: "If an account exists, a password reset email has been sent. Check your inbox.",
+        UiLanguage.JA: "アカウントが登録されている場合は、パスワード再設定メールを送信しました。受信トレイを確認してください。",
+    },
+    "로그아웃되었습니다. 다시 로그인해 주세요.": {
+        UiLanguage.KO: "로그아웃되었습니다. 다시 로그인해 주세요.",
+        UiLanguage.EN: "You have been logged out. Please log in again.",
+        UiLanguage.JA: "ログアウトしました。もう一度ログインしてください。",
+    },
+    "저장된 등록 프로필 정보가 올바르지 않습니다.": {
+        UiLanguage.KO: "저장된 등록 프로필 정보가 올바르지 않습니다.",
+        UiLanguage.EN: "The saved account profile is invalid.",
+        UiLanguage.JA: "保存されたアカウントのプロフィール情報が正しくありません。",
+    },
+    "OS 보안 저장소를 사용할 수 없습니다. 설정을 확인한 뒤 다시 로그인해 주세요.": {
+        UiLanguage.KO: "OS 보안 저장소를 사용할 수 없습니다. 설정을 확인한 뒤 다시 로그인해 주세요.",
+        UiLanguage.EN: "The system credential store is unavailable. Check your settings and log in again.",
+        UiLanguage.JA: "OSの認証情報ストアを利用できません。設定を確認してから再度ログインしてください。",
+    },
+    "자동 로그인 저장 실패": {
+        UiLanguage.KO: "자동 로그인 저장 실패",
+        UiLanguage.EN: "Could Not Save Automatic Login",
+        UiLanguage.JA: "自動ログイン設定の保存に失敗しました",
+    },
+    "앱 초기화 보류": {
+        UiLanguage.KO: "앱 초기화 보류",
+        UiLanguage.EN: "App Reset on Hold",
+        UiLanguage.JA: "アプリの初期化を保留しました",
+    },
+    "동기화 작업이 아직 종료되지 않았습니다. 잠시 후 다시 시도해 주세요.": {
+        UiLanguage.KO: "동기화 작업이 아직 종료되지 않았습니다. 잠시 후 다시 시도해 주세요.",
+        UiLanguage.EN: "Sync is still running. Please try again shortly.",
+        UiLanguage.JA: "同期がまだ完了していません。しばらくしてからもう一度お試しください。",
+    },
+    "앱 데이터 복구 필요": {
+        UiLanguage.KO: "앱 데이터 복구 필요",
+        UiLanguage.EN: "App Data Recovery Required",
+        UiLanguage.JA: "アプリデータの復旧が必要です",
+    },
+    "로그아웃 실패": {
+        UiLanguage.KO: "로그아웃 실패",
+        UiLanguage.EN: "Log Out Failed",
+        UiLanguage.JA: "ログアウトに失敗しました",
+    },
+    "재시도": {
+        UiLanguage.KO: "재시도",
+        UiLanguage.EN: "Retry",
+        UiLanguage.JA: "再試行",
+    },
+    "데이터 내보내기": {
+        UiLanguage.KO: "데이터 내보내기",
+        UiLanguage.EN: "Export Data",
+        UiLanguage.JA: "データのエクスポート",
+    },
+    "내 데이터 저장": {
+        UiLanguage.KO: "내 데이터 저장",
+        UiLanguage.EN: "Save My Data",
+        UiLanguage.JA: "自分のデータを保存",
+    },
+    "데이터 내보내기 완료": {
+        UiLanguage.KO: "데이터 내보내기 완료",
+        UiLanguage.EN: "Data Export Complete",
+        UiLanguage.JA: "データのエクスポートが完了しました",
+    },
+    "모든 기기 로그아웃 실패": {
+        UiLanguage.KO: "모든 기기 로그아웃 실패",
+        UiLanguage.EN: "Could Not Log Out on All Devices",
+        UiLanguage.JA: "すべての端末からのログアウトに失敗しました",
+    },
+    "모든 기기 로그아웃": {
+        UiLanguage.KO: "모든 기기 로그아웃",
+        UiLanguage.EN: "Log Out on All Devices",
+        UiLanguage.JA: "すべての端末からログアウト",
+    },
+    "계정 삭제 완료": {
+        UiLanguage.KO: "계정 삭제 완료",
+        UiLanguage.EN: "Account Deleted",
+        UiLanguage.JA: "アカウントの削除が完了しました",
+    },
+    "서버 계정이 삭제되었습니다. 로컬 데이터는 그대로 유지됩니다.": {
+        UiLanguage.KO: "서버 계정이 삭제되었습니다. 로컬 데이터는 그대로 유지됩니다.",
+        UiLanguage.EN: "Your account has been deleted from the server. Local data has been kept.",
+        UiLanguage.JA: "サーバー上のアカウントを削除しました。端末上のデータはそのまま残っています。",
+    },
+    "이미 가입된 이메일입니다. 로그인하거나 비밀번호를 재설정해 주세요.": {
+        UiLanguage.KO: "이미 가입된 이메일입니다. 로그인하거나 비밀번호를 재설정해 주세요.",
+        UiLanguage.EN: "This email address is already registered. Log in or reset your password.",
+        UiLanguage.JA: "このメールアドレスは登録済みです。ログインするか、パスワードを再設定してください。",
+    },
+    "사용할 수 있는 올바른 이메일 주소를 입력해 주세요.": {
+        UiLanguage.KO: "사용할 수 있는 올바른 이메일 주소를 입력해 주세요.",
+        UiLanguage.EN: "Enter a valid email address you can access.",
+        UiLanguage.JA: "受信できる有効なメールアドレスを入力してください。",
+    },
+    "이 이메일 주소는 현재 가입에 사용할 수 없습니다. 다른 주소를 입력해 주세요.": {
+        UiLanguage.KO: "이 이메일 주소는 현재 가입에 사용할 수 없습니다. 다른 주소를 입력해 주세요.",
+        UiLanguage.EN: "This email address cannot currently be used to sign up. Try another address.",
+        UiLanguage.JA: "現在このメールアドレスでは登録できません。別のメールアドレスをお試しください。",
+    },
+    "비밀번호가 서버의 보안 기준을 충족하지 않습니다. 더 길고 복잡하게 입력해 주세요.": {
+        UiLanguage.KO: "비밀번호가 서버의 보안 기준을 충족하지 않습니다. 더 길고 복잡하게 입력해 주세요.",
+        UiLanguage.EN: "Your password does not meet the server requirements. Use a longer, more complex password.",
+        UiLanguage.JA: "パスワードがサーバーの安全基準を満たしていません。より長く複雑なパスワードを入力してください。",
+    },
+    "현재 새 계정을 만들 수 없습니다. 잠시 후 다시 시도해 주세요.": {
+        UiLanguage.KO: "현재 새 계정을 만들 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        UiLanguage.EN: "Cannot create a new account right now. Please try again shortly.",
+        UiLanguage.JA: "現在、新しいアカウントを作成できません。しばらくしてからもう一度お試しください。",
+    },
+    "입력 내용을 확인해 주세요. 문제가 계속되면 로그인 또는 비밀번호 재설정을 시도해 주세요.": {
+        UiLanguage.KO: "입력 내용을 확인해 주세요. 문제가 계속되면 로그인 또는 비밀번호 재설정을 시도해 주세요.",
+        UiLanguage.EN: "Check your details. If the problem persists, try logging in or resetting your password.",
+        UiLanguage.JA: "入力内容を確認してください。問題が続く場合は、ログインまたはパスワードの再設定をお試しください。",
+    },
+    "이메일 또는 비밀번호가 올바르지 않습니다.": {
+        UiLanguage.KO: "이메일 또는 비밀번호가 올바르지 않습니다.",
+        UiLanguage.EN: "Incorrect email address or password.",
+        UiLanguage.JA: "メールアドレスまたはパスワードが正しくありません。",
+    },
+    "세션이 만료되었습니다. 다시 로그인해 주세요.": {
+        UiLanguage.KO: "세션이 만료되었습니다. 다시 로그인해 주세요.",
+        UiLanguage.EN: "Your session has expired. Please log in again.",
+        UiLanguage.JA: "セッションの有効期限が切れました。もう一度ログインしてください。",
+    },
+    "이메일 인증이 필요합니다. 메일함을 확인해 주세요.": {
+        UiLanguage.KO: "이메일 인증이 필요합니다. 메일함을 확인해 주세요.",
+        UiLanguage.EN: "Email verification is required. Check your inbox.",
+        UiLanguage.JA: "メールアドレスの確認が必要です。受信トレイを確認してください。",
+    },
+    "요청이 너무 잦아 잠시 제한됐습니다. 잠시 후 다시 시도해 주세요.": {
+        UiLanguage.KO: "요청이 너무 잦아 잠시 제한됐습니다. 잠시 후 다시 시도해 주세요.",
+        UiLanguage.EN: "Too many requests. Please try again shortly.",
+        UiLanguage.JA: "リクエストが多すぎるため一時的に制限されています。しばらくしてからもう一度お試しください。",
+    },
+    "설정 파일을 읽을 수 없어 기본 설정으로 시작합니다. 원본 파일은 변경하지 않았습니다. 점수 입력 방식을 확인해 주세요.": {
+        UiLanguage.KO: "설정 파일을 읽을 수 없어 기본 설정으로 시작합니다. 원본 파일은 변경하지 않았습니다. 점수 입력 방식을 확인해 주세요.",
+        UiLanguage.EN: "Could not read the settings file. Default settings are in use. The original file was left unchanged. Check the score input method.",
+        UiLanguage.JA: "設定ファイルを読み込めないため、初期設定で起動しました。元のファイルは変更していません。スコアの入力方法を確認してください。",
+    },
+    "설정 파일이 손상되어 기본 설정으로 시작합니다. 원본 파일은 변경하지 않았습니다. 점수 입력 방식을 확인해 주세요.": {
+        UiLanguage.KO: "설정 파일이 손상되어 기본 설정으로 시작합니다. 원본 파일은 변경하지 않았습니다. 점수 입력 방식을 확인해 주세요.",
+        UiLanguage.EN: "The settings file is damaged. Default settings are in use. The original file was left unchanged. Check the score input method.",
+        UiLanguage.JA: "設定ファイルが破損しているため、初期設定で起動しました。元のファイルは変更していません。スコアの入力方法を確認してください。",
+    },
+    "지원하지 않는 설정 형식이므로 기본 설정으로 시작합니다. 원본 파일은 변경하지 않았습니다. 점수 입력 방식을 확인해 주세요.": {
+        UiLanguage.KO: "지원하지 않는 설정 형식이므로 기본 설정으로 시작합니다. 원본 파일은 변경하지 않았습니다. 점수 입력 방식을 확인해 주세요.",
+        UiLanguage.EN: "This settings format is unsupported. Default settings are in use. The original file was left unchanged. Check the score input method.",
+        UiLanguage.JA: "未対応の設定形式のため、初期設定で起動しました。元のファイルは変更していません。スコアの入力方法を確認してください。",
+    },
+    "서버를 확인할 수 없어 충돌 해결을 보류했습니다.": {
+        UiLanguage.KO: "서버를 확인할 수 없어 충돌 해결을 보류했습니다.",
+        UiLanguage.EN: "Conflict resolution is on hold because the server could not be reached.",
+        UiLanguage.JA: "サーバーに接続できないため、競合の解決を保留しました。",
+    },
+    "프로필을 닫아 충돌 해결을 취소했습니다.": {
+        UiLanguage.KO: "프로필을 닫아 충돌 해결을 취소했습니다.",
+        UiLanguage.EN: "Conflict resolution was cancelled because the profile was closed.",
+        UiLanguage.JA: "プロフィールを閉じたため、競合の解決をキャンセルしました。",
+    },
+    "세션을 확인할 수 없어 충돌 해결을 보류했습니다.": {
+        UiLanguage.KO: "세션을 확인할 수 없어 충돌 해결을 보류했습니다.",
+        UiLanguage.EN: "Conflict resolution is on hold because your session could not be verified.",
+        UiLanguage.JA: "セッションを確認できないため、競合の解決を保留しました。",
+    },
+    "다시 로그인한 뒤 충돌을 해결해 주세요.": {
+        UiLanguage.KO: "다시 로그인한 뒤 충돌을 해결해 주세요.",
+        UiLanguage.EN: "Log in again to resolve the conflict.",
+        UiLanguage.JA: "もう一度ログインしてから競合を解決してください。",
+    },
+    "현재 프로필에서는 온라인 동기화를 사용할 수 없습니다.": {
+        UiLanguage.KO: "현재 프로필에서는 온라인 동기화를 사용할 수 없습니다.",
+        UiLanguage.EN: "Online sync is unavailable for this profile.",
+        UiLanguage.JA: "このプロフィールではオンライン同期を利用できません。",
+    },
+    "기록을 불러오지 못했습니다. 다시 시도해 주세요.": {
+        UiLanguage.KO: "기록을 불러오지 못했습니다. 다시 시도해 주세요.",
+        UiLanguage.EN: "Couldn’t load the match. Please try again.",
+        UiLanguage.JA: "対戦記録を読み込めませんでした。もう一度お試しください。",
+    },
+    "기록을 삭제하지 못했습니다. 다시 시도해 주세요.": {
+        UiLanguage.KO: "기록을 삭제하지 못했습니다. 다시 시도해 주세요.",
+        UiLanguage.EN: "Couldn’t delete the match. Please try again.",
+        UiLanguage.JA: "対戦記録を削除できませんでした。もう一度お試しください。",
+    },
+    "경기 전 상태가 바뀌었습니다. 확인 후 다시 저장하세요.": {
+        UiLanguage.KO: "경기 전 상태가 바뀌었습니다. 확인 후 다시 저장하세요.",
+        UiLanguage.EN: "The starting value changed. Review it and save again.",
+        UiLanguage.JA: "対戦前の値が変わりました。確認してから再度保存してください。",
+    },
+    "이 모드는 더 이상 기록할 수 없습니다. 모드를 다시 선택하세요.": {
+        UiLanguage.KO: "이 모드는 더 이상 기록할 수 없습니다. 모드를 다시 선택하세요.",
+        UiLanguage.EN: "This mode is unavailable. Select another mode.",
+        UiLanguage.JA: "このモードでは記録できません。モードを選び直してください。",
+    },
+    "기록을 저장하지 못했습니다. 다시 시도해 주세요.": {
+        UiLanguage.KO: "기록을 저장하지 못했습니다. 다시 시도해 주세요.",
+        UiLanguage.EN: "Couldn’t save the match. Please try again.",
+        UiLanguage.JA: "対戦記録を保存できませんでした。もう一度お試しください。",
+    },
+    "기록은 저장했지만 마지막 모드를 기억하지 못했습니다.": {
+        UiLanguage.KO: "기록은 저장했지만 마지막 모드를 기억하지 못했습니다.",
+        UiLanguage.EN: "The match was saved, but the last mode couldn’t be remembered.",
+        UiLanguage.JA: "対戦記録は保存しましたが、最後に使用したモードを保存できませんでした。",
+    },
+    "변경 사항은 저장했습니다. 동기화 상태와 기록 목록을 다시 확인해 주세요.": {
+        UiLanguage.KO: "변경 사항은 저장했습니다. 동기화 상태와 기록 목록을 다시 확인해 주세요.",
+        UiLanguage.EN: "Your changes were saved. Check the sync status and the match list.",
+        UiLanguage.JA: "変更を保存しました。同期状態と記録一覧をもう一度確認してください。",
+    },
+    "기록이 변경되었습니다. 최신 기록을 확인한 뒤 다시 시도해 주세요.": {
+        UiLanguage.KO: "기록이 변경되었습니다. 최신 기록을 확인한 뒤 다시 시도해 주세요.",
+        UiLanguage.EN: "This record has changed. Check the latest record and try again.",
+        UiLanguage.JA: "記録が変更されました。最新の記録を確認してからもう一度お試しください。",
+    },
     "모드 필터": {
         UiLanguage.KO: "모드 필터",
         UiLanguage.EN: "Mode filter",
@@ -172,12 +438,12 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
     },
     "선공": {
         UiLanguage.KO: "선공",
-        UiLanguage.EN: "Going first",
+        UiLanguage.EN: "Going First",
         UiLanguage.JA: "先攻",
     },
     "후공": {
         UiLanguage.KO: "후공",
-        UiLanguage.EN: "Going second",
+        UiLanguage.EN: "Going Second",
         UiLanguage.JA: "後攻",
     },
     "시즌 비교": {
@@ -319,6 +585,16 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
         UiLanguage.KO: "경기 순번",
         UiLanguage.EN: "Game number",
         UiLanguage.JA: "対戦番号",
+    },
+    "그래프를 준비하고 있습니다…": {
+        UiLanguage.KO: "그래프를 준비하고 있습니다…",
+        UiLanguage.EN: "Preparing charts…",
+        UiLanguage.JA: "グラフを準備しています…",
+    },
+    "그래프를 불러오지 못했습니다.": {
+        UiLanguage.KO: "그래프를 불러오지 못했습니다.",
+        UiLanguage.EN: "Could not load charts.",
+        UiLanguage.JA: "グラフを読み込めませんでした。",
     },
     "이동 승률": {
         UiLanguage.KO: "이동 승률",
@@ -3601,7 +3877,7 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
     },
     "로그인으로 돌아가기": {
         UiLanguage.KO: "로그인으로 돌아가기",
-        UiLanguage.EN: "Back to Sign In",
+        UiLanguage.EN: "Back to Log In",
         UiLanguage.JA: "ログインに戻る",
     },
     "새 계정 만들기": {
@@ -3633,6 +3909,16 @@ MESSAGE_CATALOG: dict[str, dict[UiLanguage, str]] = {
         UiLanguage.KO: "온라인 계정 설정이 없습니다. 게스트로는 계속 사용할 수 있습니다.",
         UiLanguage.EN: "Online account configuration is unavailable. You can continue as a guest.",
         UiLanguage.JA: "オンラインアカウント設定がありません。ゲストとして継続利用できます。",
+    },
+    "온라인 기능을 확인하고 있습니다…": {
+        UiLanguage.KO: "온라인 기능을 확인하고 있습니다…",
+        UiLanguage.EN: "Checking online access…",
+        UiLanguage.JA: "オンライン機能を確認しています…",
+    },
+    "저장된 로그인 정보를 확인하고 있습니다…": {
+        UiLanguage.KO: "저장된 로그인 정보를 확인하고 있습니다…",
+        UiLanguage.EN: "Checking your saved session…",
+        UiLanguage.JA: "保存されたログイン情報を確認しています…",
     },
     "요청을 처리하고 있습니다…": {
         UiLanguage.KO: "요청을 처리하고 있습니다…",
@@ -4731,11 +5017,21 @@ def bundled_deck_translations() -> dict[str, DeckTranslation]:
     return parse_deck_translations(data)
 
 
+def _theme_keys(themes: frozenset[str] | Sequence[str] | None) -> frozenset[str]:
+    if themes is None:
+        # 화면에서는 명시적으로 목록을 넘긴다. 단독 호출은 기존 활성 목록을 쓴다.
+        from .decks import active_themes
+
+        themes = active_themes()
+    return frozenset(themes)
+
+
 def deck_display_name(
     deck_key: str | None,
     language: UiLanguage | str | None = None,
     *,
     catalog: Mapping[str, DeckTranslation] | None = None,
+    themes: frozenset[str] | Sequence[str] | None = None,
 ) -> str:
     """저장된 한국어 덱 키에 대응하는 현재 언어의 표시명을 반환한다.
 
@@ -4751,9 +5047,8 @@ def deck_display_name(
     translations = bundled_deck_translations() if catalog is None else catalog
     if " " in deck_key:
         from .deck_selection import parse_deck
-        from .decks import bundled_catalog
 
-        keys = parse_deck(deck_key, bundled_catalog() or ())
+        keys = parse_deck(deck_key, _theme_keys(themes))
         if keys:
             return " ".join(
                 translations[k].display_name(resolved) if k in translations else k
@@ -4785,6 +5080,7 @@ def resolve_deck_input(
     language: UiLanguage | str | None = None,
     *,
     catalog: Mapping[str, DeckTranslation] | None = None,
+    themes: frozenset[str] | Sequence[str] | None = None,
 ) -> str | None:
     """사용자 입력(원문·번역 표시명·별칭·부분 문자열)을 후보의 한국어 저장 키로 해석한다.
 
@@ -4794,26 +5090,35 @@ def resolve_deck_input(
     cleaned = text.strip()
     if not cleaned:
         return None
-    query = cleaned.casefold()
+
+    def folded(value: str) -> str:
+        return normalize("NFKC", value).casefold()
+
+    query = folded(cleaned)
     translations = bundled_deck_translations() if catalog is None else catalog
     resolved_lang = (
         _current_language if language is None else normalize_ui_language(language)
     )
 
     # 1) 저장 키(한국어 원문) 정확 일치 우선
-    for deck in candidates:
-        if deck.casefold() == query:
-            return deck
+    if cleaned in candidates:
+        return cleaned
+    key_exact = [deck for deck in candidates if folded(deck) == query]
+    if key_exact:
+        return key_exact[0] if len(key_exact) == 1 else None
+
+    # 후보에는 조합도 포함될 수 있으므로 테마 목록과 분리한다.
+    themes = _theme_keys(themes)
+
+    def display(deck: str) -> str:
+        return folded(
+            deck_display_name(
+                deck, language=resolved_lang, catalog=translations, themes=themes
+            )
+        )
 
     # 2) 현재 표시 언어의 표시명 정확 일치 (단일 후보일 때만 확정)
-    display_exact = [
-        deck
-        for deck in candidates
-        if deck_display_name(
-            deck, language=resolved_lang, catalog=translations
-        ).casefold()
-        == query
-    ]
+    display_exact = [deck for deck in candidates if display(deck) == query]
     if len(display_exact) == 1:
         return display_exact[0]
     if len(display_exact) > 1:
@@ -4824,7 +5129,7 @@ def resolve_deck_input(
         deck
         for deck in candidates
         if any(
-            term.casefold() == query
+            folded(term) == query
             for term in deck_search_terms(deck, catalog=translations)
         )
     ]
@@ -4835,13 +5140,7 @@ def resolve_deck_input(
 
     # 4) 저장 키 + 현재 언어 표시명 부분 일치 (단일 후보일 때만 확정)
     primary_partial = [
-        deck
-        for deck in candidates
-        if query in deck.casefold()
-        or query
-        in deck_display_name(
-            deck, language=resolved_lang, catalog=translations
-        ).casefold()
+        deck for deck in candidates if query in folded(deck) or query in display(deck)
     ]
     if len(primary_partial) == 1:
         return primary_partial[0]
@@ -4853,7 +5152,7 @@ def resolve_deck_input(
         deck
         for deck in candidates
         if any(
-            query in term.casefold()
+            query in folded(term)
             for term in deck_search_terms(deck, catalog=translations)
         )
     ]

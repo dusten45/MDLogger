@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from .db import COLUMNS
+from .i18n import tr_text
 
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n")
 
@@ -39,6 +40,18 @@ def export_xlsx(path: str | Path, rows: Sequence) -> None:
     ws = wb.active
     ws.title = "games"
     ws.append(COLUMNS)
-    for row in rows:
-        ws.append(_row_values(row))
+    for index, row in enumerate(rows, start=2):
+        for column, value in enumerate(_row_values(row), start=1):
+            if isinstance(value, str):
+                value = value.replace("\r\n", "\n").replace("\r", "\n")
+                # openpyxl silently truncates longer strings when assigning a cell.
+                if len(value) > 32_767:
+                    raise ValueError(
+                        tr_text(
+                            "XLSX 셀의 글자 수 제한을 초과했습니다. CSV 또는 휴대용 아카이브로 내보내세요."
+                        )
+                    )
+            cell = ws.cell(index, column, value)
+            if isinstance(value, str):
+                cell.data_type = "s"  # Keep #N/A and similar notes as text.
     wb.save(str(path))

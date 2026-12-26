@@ -82,6 +82,9 @@ class LocalizationTests(unittest.TestCase):
         self.assertEqual(
             deck_display_name("낙인 드래곤테일", "ja"), "烙印 ドラゴンテイル"
         )
+        self.assertEqual(
+            resolve_deck_input("Branded Yummy", ["낙인 야미"], "en"), "낙인 야미"
+        )
         for key in candidates:
             for language in ("en", "ja"):
                 with self.subTest(deck=key, language=language):

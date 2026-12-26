@@ -41,21 +41,12 @@ export function formatStandingChange(
 ): string {
     const kind = game.standing_kind;
     const locale = parseUiLanguage(language);
-    if (kind === "event_points") {
-        const before = game.event_points_before;
-        const after = game.event_points_after;
-        if (before === null || after === null) {
-            return "—";
-        }
-        return `${formatNumber(before, locale)} → ${formatNumber(after, locale)}`;
-    }
-    if (kind === "rating") {
-        const before = game.rating_before;
-        const after = game.rating_after;
-        if (before === null || after === null) {
-            return "—";
-        }
-        return `${formatNumber(before, locale)} → ${formatNumber(after, locale)}`;
+    if (kind === "event_points" || kind === "rating") {
+        const before = kind === "rating" ? game.rating_before : game.event_points_before;
+        const after = kind === "rating" ? game.rating_after : game.event_points_after;
+        if (before === null && after === null) return "—";
+        const display = (value: number | null) => value === null ? "—" : formatNumber(value, locale);
+        return `${display(before)} → ${display(after)}`;
     }
     if (kind === "rank") {
         const beforeTier = game.rank_tier_before;

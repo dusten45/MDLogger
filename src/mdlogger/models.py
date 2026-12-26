@@ -1,7 +1,7 @@
 """경기 모드·랭크 도메인 모델 (1단계).
 
 문자열·임의 dict 사용을 줄이고 명시적 모델로 다룬다(로드맵 6.2, spec §2).
-검증 규칙은 spec §2.5를 따른다. 티어 순서·단계 범위는 `enums.py`가 단일 출처다.
+검증 규칙은 spec §2.5를 따른다. 티어 순서와 단계 범위는 표시 언어와 무관하다.
 """
 
 from __future__ import annotations
@@ -9,13 +9,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from .enums import (
-    RANK_DIVISION_MAX,
-    RANK_DIVISION_MIN,
-    RANK_TIER_INDEX,
-    RANK_TIERS,
-)
-from .i18n import rank_tier_label
+RANK_CODES = ("rookie", "bronze", "silver", "gold", "platinum", "diamond", "master")
+RANK_TIER_INDEX = {code: index for index, code in enumerate(RANK_CODES)}
+RANK_DIVISION_MIN = 1
+RANK_DIVISION_MAX = 5
 
 
 class StandingKind(StrEnum):
@@ -32,12 +29,12 @@ class RankTierError(ValueError):
 
 def _upper_tier(tier: str) -> str:
     index = RANK_TIER_INDEX[tier]
-    return RANK_TIERS[index + 1][0]
+    return RANK_CODES[index + 1]
 
 
 def _lower_tier(tier: str) -> str:
     index = RANK_TIER_INDEX[tier]
-    return RANK_TIERS[index - 1][0]
+    return RANK_CODES[index - 1]
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,13 +52,9 @@ class RankStanding:
                 f"단계는 {RANK_DIVISION_MIN}~{RANK_DIVISION_MAX}이어야 합니다: {self.division}"
             )
 
-    @property
-    def label(self) -> str:
-        return f"{rank_tier_label(self.tier)} {self.division}"
-
     def promoted(self) -> RankStanding:
         """한 단계 승급(+1). 최고(마스터 1)면 그대로 유지 (spec §2.2)."""
-        if self.tier == RANK_TIERS[-1][0] and self.division == RANK_DIVISION_MIN:
+        if self.tier == RANK_CODES[-1] and self.division == RANK_DIVISION_MIN:
             return self
         if self.division == RANK_DIVISION_MIN:
             return RankStanding(_upper_tier(self.tier), RANK_DIVISION_MAX)
@@ -69,7 +62,7 @@ class RankStanding:
 
     def demoted(self) -> RankStanding:
         """한 단계 강등(-1). 최저(루키 5)면 그대로 유지 (spec §2.2)."""
-        if self.tier == RANK_TIERS[0][0] and self.division == RANK_DIVISION_MAX:
+        if self.tier == RANK_CODES[0] and self.division == RANK_DIVISION_MAX:
             return self
         if self.division == RANK_DIVISION_MAX:
             return RankStanding(_lower_tier(self.tier), RANK_DIVISION_MIN)
@@ -90,3 +83,19 @@ class GameMode:
     sort_order: int = 0
     is_active: bool = True
     season_label: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RecordBase:
+    """입력을 시작할 때 읽은 모드와 직전 경기의 상태. 수동 입력과 구분한다."""
+
+    mode: GameMode
+    value: RankStanding | int | None
+
+
+class RecordBaseChanged(Exception):
+    """쓰기 잠금 안에서 발견한 새 기준. 기록할 수 없는 모드라면 None이다."""
+
+    def __init__(self, current: RecordBase | None):
+        super().__init__()
+        self.current = current
