@@ -58,10 +58,72 @@ test("ordered outcomes, Wilson limits, actual recent samples and changes", () =>
     }
 });
 
+test("new and edited drafts keep user input when the underlying game changes", async () => {
+    const { rebaseDraft, changedEditFields } = await load("games/formModel.ts");
+    const previous = { scoreBase: 1000, ratingBase: null, rankBefore: null, rankAfter: null, note: "", turns: 1 };
+    const draft = { ...previous, note: "메모", scoreDelta: "120" };
+    assert.equal(rebaseDraft(draft, previous, { ...previous }), null);
+    assert.deepEqual(rebaseDraft(draft, previous, { ...previous, scoreBase: 800 }), { ...draft, scoreBase: 800 });
+    const changes = changedEditFields(previous, { turns: 1, note: draft.note });
+    assert.deepEqual({ ...previous, turns: 9, ...changes }, { ...previous, turns: 9, note: "메모" });
+});
+
+test("a memo edit preserves missing points without allowing existing scores to be cleared", async () => {
+    const { buildGamePayload, gameToFormState } = await load("games/formModel.ts");
+    const mode = { standing_kind: "event_points", play_context_id: "wcq_2026" };
+    const game = {
+        ...mode, played_at: "2026-12-01T12:00:00", result: "win", turns: null, my_deck: "낙인", opp_deck: "야미",
+        event_points_before: null, event_points_after: 120,
+    };
+    const form = gameToFormState(game, mode, { memo_enabled: true, score_input_mode: "delta" });
+    const { payload } = buildGamePayload({ ...form, note: "메모" });
+    assert.equal(payload.event_points_before, null);
+    assert.equal(payload.turns, null);
+    assert.ok(buildGamePayload({ ...form, scoreAfter: "" }).error);
+});
+
+test("analysis requests share work but cannot outlive a write, refresh or login", async () => {
+    const { SessionQueries } = await load("games/sessionQueries.ts");
+    let current = true;
+    let request = Promise.withResolvers();
+    const queries = new SessionQueries(() => current, () => request.promise);
+    const fetch = () => queries.analysis("decks", null, null);
+    const cached = () => queries.cachedAnalysis("decks", null, null);
+    const result = { view: "decks", mode_id: null, snapshot_version: 2, pairs: [] };
+    const previous = fetch();
+    assert.equal(fetch(), previous);
+    queries.invalidate();
+    const old = request;
+    request = Promise.withResolvers();
+    request.resolve(result);
+    assert.equal(await fetch(), result);
+    old.resolve(result);
+    await assert.rejects(previous);
+    assert.equal(cached(), result);
+    request = Promise.withResolvers();
+    const superseded = fetch();
+    const firstRead = request;
+    request = Promise.withResolvers();
+    const refreshed = queries.analysis("decks", null, null, "fresh");
+    request.resolve(result);
+    assert.equal(await refreshed, result);
+    firstRead.resolve({ ...result, snapshot_version: 3 });
+    await assert.rejects(superseded);
+    assert.equal(cached(), result);
+    const pending = fetch();
+    current = false;
+    await assert.rejects(pending);
+    assert.equal(cached(), undefined);
+});
+
 test("both sides of the matchup use the same sample", () => {
     const filter = analysis.indexPairs(cases.pairs, bundledThemes);
     for (const [deck,match,other,op,n,w] of cases.filters) {
         const result = filter({deck,match},{deck:other,match:op},"");
+        for (const { deck, summary } of result.mine) {
+            assert.equal(result.opponentsFor(deck).reduce((sum, row) => sum + row.summary.games, 0), summary.games);
+        }
+        assert.equal(result.opponentsFor(""), result.opponent);
         for (const rows of [result.mine,result.opponent]) {
             assert.equal(rows.reduce((x,r) => x+r.summary.games,0),n);
             assert.equal(rows.reduce((x,r) => x+r.summary.wins,0),w);

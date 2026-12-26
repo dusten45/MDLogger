@@ -31,10 +31,12 @@ export function CompareRow({ label, left, right, delta }: {
 
 export function Metrics({ a, b, recent = false }: { a: Summary; b: Summary; recent?: boolean }) {
     const { t } = useI18n();
-    const labels = [t("전체 승률"), t("선공 승률"), t("후공 승률"), t("평균 턴")];
-    return <>{fields.map((field, index) => {
+    const labels: Record<Field, string> = {
+        overall: t("전체 승률"), first: t("선공 승률"), second: t("후공 승률"), turns: t("평균 턴"),
+    };
+    return <>{fields.map(field => {
         const diff = recent && a.games === b.games ? "—" : difference(a, b, field);
-        return <CompareRow key={field} label={labels[index]}
+        return <CompareRow key={field} label={labels[field]}
             left={<Measure summary={recent ? b : a} field={field} />}
             right={<Measure summary={recent ? a : b} field={field} />}
             delta={diff === "—" ? diff : diff + (field === "turns" ? " " + t("턴") : "%p")} />;

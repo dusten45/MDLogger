@@ -1,7 +1,8 @@
-import { byCodePoint, parseDeck } from "../decks/deckSelection";
+import { byCodePoint, parseDeck, type ThemeKeys } from "../decks/deckSelection";
 import type { GameMode, Result, StandingKind, TurnOrder } from "./types";
 
-export const windows = [10, 20, 50, 100];
+export const windows = [10, 20, 50, 100] as const;
+export const defaultWindow: typeof windows[number] = 20;
 export const fields = ["overall", "first", "second", "turns"] as const;
 export type Field = typeof fields[number];
 export interface Summary {
@@ -143,20 +144,17 @@ export interface DeckFilter { deck: string; match: "exact" | "all" | "any" }
 export const unrestricted: DeckFilter = { deck: "", match: "all" };
 export interface Group { deck: string; summary: Summary }
 
-export function indexPairs(pairs: Pair[], themes: string[]) {
+export function indexPairs(pairs: Pair[], themes: ThemeKeys) {
+    const catalog = "has" in themes ? themes : new Set(themes);
     const keys = new Map<string, Set<string>>();
     function decode(deck: string) {
-        if (!keys.has(deck)) keys.set(deck, new Set(parseDeck(deck, themes)));
+        if (!keys.has(deck)) keys.set(deck, new Set(parseDeck(deck, catalog)));
         return keys.get(deck)!;
     }
-    for (const row of pairs) {
-        decode(row.my_deck);
-        decode(row.opp_deck);
-    }
     function predicate({ deck, match }: DeckFilter) {
-        const wanted = [...decode(deck)];
         if (!deck) return () => true;
         if (match === "exact") return (key: string) => key === deck;
+        const wanted = [...decode(deck)];
         return (key: string) => match === "any"
             ? wanted.some(item => decode(key).has(item))
             : wanted.length > 0 && wanted.every(item => decode(key).has(item));
@@ -165,18 +163,33 @@ export function indexPairs(pairs: Pair[], themes: string[]) {
         return [...map].map(([deck, summary]) => ({ deck, summary }))
             .sort((a, b) => b.summary.games - a.summary.games || byCodePoint(a.deck, b.deck));
     }
-    return (mine: DeckFilter, opponent: DeckFilter, order: TurnOrder | "") => {
-        const left = new Map<string, Summary>(), right = new Map<string, Summary>();
-        const myMatch = predicate(mine), oppMatch = predicate(opponent);
-        for (const row of pairs) {
-            if ((order && row.turn_order !== order) || !myMatch(row.my_deck) || !oppMatch(row.opp_deck)) continue;
-            for (const [groups, key] of [[left, row.my_deck], [right, row.opp_deck]] as const) {
-                const summary = groups.get(key) ?? empty();
-                add(summary, row.games, row.wins, row.turn_order);
-                groups.set(key, summary);
-            }
+    function accumulate(groups: Map<string, Summary>, key: string, row: Pair) {
+        let summary = groups.get(key);
+        if (!summary) {
+            summary = empty();
+            groups.set(key, summary);
         }
-        return { mine: ordered(left), opponent: ordered(right) };
+        add(summary, row.games, row.wins, row.turn_order);
+    }
+    return (mine: DeckFilter, opponent: DeckFilter, order: TurnOrder | "") => {
+        const myMatch = predicate(mine), oppMatch = predicate(opponent);
+        function aggregate(left?: Map<string, Summary>, focus?: string) {
+            const right = new Map<string, Summary>();
+            for (const row of pairs) {
+                if ((focus && row.my_deck !== focus) || (order && row.turn_order !== order)
+                    || !myMatch(row.my_deck) || !oppMatch(row.opp_deck)) continue;
+                if (left) accumulate(left, row.my_deck, row);
+                accumulate(right, row.opp_deck, row);
+            }
+            return ordered(right);
+        }
+        const left = new Map<string, Summary>();
+        const opponents = aggregate(left);
+        return {
+            mine: ordered(left),
+            opponent: opponents,
+            opponentsFor: (deck: string) => deck ? aggregate(undefined, deck) : opponents,
+        };
     };
 }
 

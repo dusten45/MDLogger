@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useAuth } from "../auth/useAuth";
 import { DeckAnalysis, type Filters } from "../components/stats/DeckAnalysis";
 import { ConfidenceHelp } from "../components/stats/Metrics";
 import { OverviewPanel } from "../components/stats/OverviewPanel";
 import { SeasonComparison } from "../components/stats/SeasonComparison";
-import { fetchDecks } from "../decks/deckCatalog";
-import { seasonOptions, unrestricted, type Analysis, type Available } from "../games/analytics";
-import { getPersonalAnalysis } from "../games/gameApi";
-import { listGameModes } from "../games/modes";
+import { defaultWindow, seasonOptions, unrestricted, type Analysis, type Available } from "../games/analytics";
+import { useSessionQueries } from "../games/recordContext";
+import { useNetworkStatus } from "../lib/useNetworkStatus";
 import type { GameMode, StandingKind } from "../games/types";
 import { formatModeName } from "../i18n/modeNames";
 import { useI18n } from "../i18n/useI18n";
@@ -17,19 +16,26 @@ const views = { overview: "종합 분석", decks: "덱 분석", seasons: "시즌
 
 export function StatsPage() {
     const { isSessionCurrent } = useAuth();
+    const queries = useSessionQueries();
+    const revision = useSyncExternalStore(queries.subscribe, queries.getRevision);
+    const online = useNetworkStatus();
     const { language, t } = useI18n();
     const [view, setView] = useState<Analysis["view"]>("overview");
-    const [info, setInfo] = useState<{ modes: GameMode[]; decks: string[] }>();
+    const [modes, setModes] = useState<GameMode[] | undefined>(() => queries.cachedModes(true));
+    const [checkingModes, setCheckingModes] = useState(false);
+    const [decks, setDecks] = useState(() => queries.cachedDecks());
+    const [modesFailed, setModesFailed] = useState(false);
     const [mode, setMode] = useState("");
-    const [size, setSize] = useState(20);
+    const [size, setSize] = useState<number>(defaultWindow);
     const [filters, setFilters] = useState<Filters>({ mine: unrestricted, opponent: unrestricted, order: "" });
-    const [available, setAvailable] = useState<Available[]>([]);
+    const [available, setAvailable] = useState<Available[]>(() => {
+        const cached = queries.cachedAnalysis("seasons", null, null);
+        return cached?.view === "seasons" ? cached.available : [];
+    });
     const [kind, setKind] = useState<StandingKind>("rank");
     const [selected, setSelected] = useState<[string, string]>();
-    const [reply, setReply] = useState<{ key: string; data: Analysis }>();
-    const [error, setError] = useState("");
     const [reload, setReload] = useState(0);
-    const version = useRef(0);
+    const refreshRequested = useRef(false);
     const seasons = seasonOptions(available, kind);
     const latest = seasons[0];
     const previous = seasons.find(row => row.play_context_id !== latest?.play_context_id);
@@ -37,42 +43,55 @@ export function StatsPage() {
     const comparing = view === "seasons";
     const first = comparing ? (a && b ? a : null) : mode || null;
     const second = comparing && a && b ? b : null;
-    const key = JSON.stringify([view, first, second, reload]);
-    const data = reply?.key === key ? reply.data : null;
-    const current = info?.modes.find(row => row.id === mode);
+    // A quick return to the same filter or coming back online starts a new
+    // check even when its cache key is identical to the last successful one.
+    const request = useMemo(() => ({ view, first, second, revision, reload, online }),
+        [view, first, second, revision, reload, online]);
+    const [reply, setReply] = useState<{ request: typeof request; data?: Analysis }>();
+    const completed = reply?.request === request ? reply : undefined;
+    const failed = completed && !completed.data;
+    const current = modes?.find(row => row.id === mode);
+    const needsMode = !comparing && !!first;
+    const waitingForMode = needsMode && (!modes || checkingModes || modesFailed);
+    const invalidMode = needsMode && !!modes && !current?.play_context_id;
+    const data = online && (!needsMode || current?.play_context_id)
+        ? completed?.data ?? queries.cachedAnalysis(view, first, second)
+        : undefined;
 
     useEffect(() => {
-        if (info) return;
+        if (!online) return;
         let cancelled = false;
-        Promise.all([listGameModes({ includeInactive: true }), fetchDecks()])
-            .then(([modes, decks]) => {
-                if (!cancelled && isSessionCurrent()) setInfo({ modes, decks });
-            }).catch(() => { if (!cancelled) setError("modes"); });
+        queries.modes(true, reload > 0).then(rows => {
+            if (!cancelled && isSessionCurrent()) {
+                setModes(rows);
+                setCheckingModes(false);
+                setModesFailed(false);
+            }
+        }).catch(() => { if (!cancelled && isSessionCurrent()) setModesFailed(true); });
+        queries.decks.read(reload > 0).then(rows => {
+            if (!cancelled && isSessionCurrent()) setDecks(rows);
+        });
         return () => { cancelled = true; };
-    }, [info, reload, isSessionCurrent]);
+    }, [queries, reload, isSessionCurrent, online]);
 
     useEffect(() => {
-        if (!info) return;
-        if (!comparing && first && !info.modes.some(m => m.id === first && m.play_context_id)) {
-            setError(key);
-            return;
-        }
+        // The all-modes overview has no dependency on either catalog.
+        if (!request.online || waitingForMode || invalidMode) return;
         let cancelled = false;
-        getPersonalAnalysis(view, first, second).then(next => {
+        const freshness = refreshRequested.current ? "fresh" : "shared";
+        refreshRequested.current = false;
+        queries.analysis(request.view, request.first, request.second, freshness).then(next => {
             if (cancelled || !isSessionCurrent()) return;
-            if (next.snapshot_version < version.current) throw new Error("Stale snapshot");
-            version.current = next.snapshot_version;
             if (next.view === "seasons") setAvailable(next.available);
-            setReply({ key, data: next });
-            setError("");
-        }).catch(() => { if (!cancelled && isSessionCurrent()) setError(key); });
+            setReply({ request, data: next });
+        }).catch(() => { if (!cancelled && isSessionCurrent()) setReply({ request }); });
         return () => { cancelled = true; };
-    }, [info, comparing, view, first, second, key, isSessionCurrent]);
+    }, [queries, request, waitingForMode, invalidMode, isSessionCurrent]);
 
     function refresh() {
-        setError("");
-        setReply(undefined);
-        setInfo(undefined);
+        refreshRequested.current = true;
+        setModesFailed(false);
+        setCheckingModes(true);
         setReload(n => n + 1);
     }
     function seasonPicker(label: "A" | "B", value: string, other: string) {
@@ -113,18 +132,24 @@ export function StatsPage() {
         </> : <label>{t("모드 필터")}
             <select value={mode} onChange={e => setMode(e.target.value)}>
                 <option value="">{t("전체")}</option>
-                {info?.modes.map(m => <option key={m.id} value={m.id} disabled={!m.play_context_id}>
+                {modes?.map(m => <option key={m.id} value={m.id} disabled={!m.play_context_id}>
                     {formatModeName(m.display_name, language)}
                 </option>)}
             </select>
         </label>}
-        {error === key || error === "modes" ? <div role="alert">
-            <p>{t("통계를 불러오지 못했습니다.")}</p>
+        {(failed || modesFailed || invalidMode) && <div role="alert">
+            <p>{modesFailed ? t("모드 목록을 불러오지 못했습니다.")
+                : data ? t("최신 통계를 불러오지 못해 이전 결과를 표시합니다.") : t("통계를 불러오지 못했습니다.")}</p>
             <button type="button" onClick={refresh}>{t("다시 시도")}</button>
-        </div> : !data || !info ? <p role="status">{t("통계를 불러오는 중...")}</p>
+        </div>}
+        {data && !completed && !(waitingForMode && modesFailed)
+            && <p role="status">{t("통계를 갱신하고 있습니다…")}</p>}
+        {!data
+            ? online && !failed && !invalidMode && !(waitingForMode && modesFailed)
+                && <p role="status">{t("통계를 불러오는 중...")}</p>
             : data.view === "overview" ? <OverviewPanel data={data} size={size} onSize={setSize} mode={current} />
-            : data.view === "decks" ? <DeckAnalysis pairs={data.pairs} decks={info.decks} filters={filters} update={setFilters} />
-            : data.a && data.b ? <SeasonComparison a={data.a} b={data.b} />
+            : data.view === "decks" ? <DeckAnalysis pairs={data.pairs} decks={decks} filters={filters} update={setFilters} />
+            : data.a && data.b ? <SeasonComparison decks={decks} a={data.a} b={data.b} />
             : <p>{t("비교할 다른 회차가 필요합니다.")}</p>}
         <ConfidenceHelp />
     </section>;

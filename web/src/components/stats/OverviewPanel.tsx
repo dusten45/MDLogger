@@ -41,14 +41,23 @@ export function OverviewPanel({ data, size, onSize, mode }: {
     const { summary, outcomes } = data;
     const recent = summarize(data.recent_rows.slice(-size));
     const streak = useMemo(() => streaks(outcomes), [outcomes]);
-    const series = useMemo(() => data.series.filter(p => p.standing_kind === mode?.standing_kind)
-        .map(p => p.standing_kind === "rank" ? {
-            label: rankTierLabel(p.tier!, language) + " " + p.division,
-            value: (RANK_TIER_INDEX[p.tier!] ?? 0) * 5 + RANK_DIVISION_MAX - p.division!,
-        } : {
-            label: formatPlayedAt(p.played_at, language, "short") + " · " + formatNumber(p.value!, language),
-            value: p.value!,
-        }), [data, mode, language]);
+    const series = useMemo(() => {
+        const points = data.series.filter(p => p.standing_kind === mode?.standing_kind);
+        // Only the two endpoints are displayed or announced.
+        function label(p: Overview["series"][number] | undefined) {
+            if (!p) return "";
+            return p.standing_kind === "rank"
+                ? rankTierLabel(p.tier!, language) + " " + p.division
+                : formatPlayedAt(p.played_at, language, "short") + " · " + formatNumber(p.value!, language);
+        }
+        return {
+            values: points.map(p => p.standing_kind === "rank"
+                ? (RANK_TIER_INDEX[p.tier!] ?? 0) * 5 + RANK_DIVISION_MAX - p.division!
+                : p.value!),
+            firstLabel: label(points[0]),
+            lastLabel: label(points[points.length - 1]),
+        };
+    }, [data.series, mode?.standing_kind, language]);
     const current = !streak.length ? "—" : streak.length === 1
         ? t(streak.previous === "W" ? "직전 승" : "직전 패")
         : t(streak.previous === "W" ? "{n}연승" : "{n}연패", { n: streak.length });
@@ -80,7 +89,7 @@ export function OverviewPanel({ data, size, onSize, mode }: {
         </section>
         {mode && <section className="section-surface">
             <h2 className="section-surface__title">{t("시계열")}</h2>
-            <SeriesChart points={series} step={mode.standing_kind === "rank"} />
+            <SeriesChart {...series} step={mode.standing_kind === "rank"} />
         </section>}
     </>;
 }

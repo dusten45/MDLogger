@@ -2,14 +2,14 @@ import { streaks, type Season, type TopDeck } from "../../games/analytics";
 import { useI18n } from "../../i18n/useI18n";
 import { CompareRow, Metrics } from "./Metrics";
 
-function TopList({ rows }: { rows: TopDeck[] }) {
+function TopList({ rows, decks }: { rows: TopDeck[]; decks: string[] }) {
     const { t, formatDeck } = useI18n();
     return rows.length ? <>{rows.map(row => <div key={row.deck}>
-        {formatDeck(row.deck)} · {t("{n}판", { n: row.games })}
+        {formatDeck(row.deck, decks)} · {t("{n}판", { n: row.games })}
     </div>)}</> : <>—</>;
 }
 
-export function SeasonComparison({ a, b }: { a: Season; b: Season }) {
+export function SeasonComparison({ a, b, decks }: { a: Season; b: Season; decks: string[] }) {
     const { t } = useI18n();
     const left = a.summary, right = b.summary;
     const sa = streaks(a.outcomes), sb = streaks(b.outcomes);
@@ -27,7 +27,7 @@ export function SeasonComparison({ a, b }: { a: Season; b: Season }) {
         <Metrics a={left} b={right} />
         {count(t("최다 연승"), sa.longestWin, sb.longestWin, true)}
         {count(t("최다 연패"), sa.longestLoss, sb.longestLoss, true)}
-        <CompareRow label={t("최다 사용 덱")} left={<TopList rows={a.top_my} />} right={<TopList rows={b.top_my} />} />
-        <CompareRow label={t("최다 상대 덱")} left={<TopList rows={a.top_opp} />} right={<TopList rows={b.top_opp} />} />
+        <CompareRow label={t("최다 사용 덱")} left={<TopList decks={decks} rows={a.top_my} />} right={<TopList decks={decks} rows={b.top_my} />} />
+        <CompareRow label={t("최다 상대 덱")} left={<TopList decks={decks} rows={a.top_opp} />} right={<TopList decks={decks} rows={b.top_opp} />} />
     </div>;
 }

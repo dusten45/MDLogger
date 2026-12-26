@@ -1,15 +1,13 @@
 // 경량 SVG 시계열 차트 (외부 차트 라이브러리 없음, spec §8.2).
 // 색상만으로 의미를 전달하지 않고 첫/마지막 라벨과 접근성 요약을 함께 표시한다.
 
+import { memo } from "react";
 import { useI18n } from "../../i18n/useI18n";
 
-export interface SeriesPoint {
-    label: string;
-    value: number;
-}
-
 export interface SeriesChartProps {
-    points: SeriesPoint[];
+    values: number[];
+    firstLabel: string;
+    lastLabel: string;
     step?: boolean;
 }
 
@@ -17,35 +15,34 @@ const WIDTH = 320;
 const HEIGHT = 160;
 const PADDING = 24;
 
-export function SeriesChart({ points, step = false }: SeriesChartProps) {
+export const SeriesChart = memo(function SeriesChart({ values, firstLabel, lastLabel, step = false }: SeriesChartProps) {
     const { t } = useI18n();
-    if (points.length < 2) {
+    if (values.length < 2) {
         return <p className="chart-empty">{t("표시할 데이터가 부족합니다.")}</p>;
     }
 
-    const values = points.map((point) => point.value);
-    const min = Math.min(...values);
-    const max = Math.max(...values);
+    let min = values[0], max = values[0];
+    for (const value of values) {
+        min = Math.min(min, value);
+        max = Math.max(max, value);
+    }
     const range = max - min || 1;
 
     const x = (index: number) =>
-        PADDING + (index / (points.length - 1)) * (WIDTH - PADDING * 2);
+        PADDING + (index / (values.length - 1)) * (WIDTH - PADDING * 2);
     const y = (value: number) =>
         HEIGHT - PADDING - ((value - min) / range) * (HEIGHT - PADDING * 2);
 
-    const path = points
-        .map((point, index) => {
-            if (index === 0) {
-                return `M ${x(index).toFixed(1)} ${y(point.value).toFixed(1)}`;
-            }
-            if (step) {
-                return `H ${x(index).toFixed(1)} V ${y(point.value).toFixed(1)}`;
-            }
-            return `L ${x(index).toFixed(1)} ${y(point.value).toFixed(1)}`;
-        })
-        .join(" ");
+    // Zero-length round strokes preserve every dot in a single SVG element.
+    const dots: string[] = [];
+    const path = values.map((value, index) => {
+        const px = x(index).toFixed(2), py = y(value).toFixed(2);
+        dots.push(`M${px} ${py}h0`);
+        if (!index) return `M${px} ${py}`;
+        return step ? `H${px}V${py}` : `L${px} ${py}`;
+    }).join("");
 
-    const summary = `${points[0].label} → ${points[points.length - 1].label}`;
+    const summary = `${firstLabel} → ${lastLabel}`;
 
     return (
         <figure className="series-chart">
@@ -63,21 +60,12 @@ export function SeriesChart({ points, step = false }: SeriesChartProps) {
                     className="series-chart__axis"
                 />
                 <path d={path} className="series-chart__line" fill="none" />
-                {points.map((point, index) => (
-                    <circle
-                        key={`${point.label}-${index}`}
-                        cx={x(index)}
-                        cy={y(point.value)}
-                        r={3}
-                        className="series-chart__dot"
-                    />
-                ))}
+                <path d={dots.join("")} className="series-chart__dots" fill="none" />
             </svg>
             <figcaption className="series-chart__caption">
-                <span>{points[0].label}</span>
-                <span>{points[points.length - 1].label}</span>
+                <span>{firstLabel}</span>
+                <span>{lastLabel}</span>
             </figcaption>
         </figure>
     );
-}
-
+});

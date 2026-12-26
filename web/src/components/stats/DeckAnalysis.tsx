@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { indexPairs, unrestricted, type DeckFilter, type Group, type Pair } from "../../games/analytics";
 import type { TurnOrder } from "../../games/types";
 import { useI18n } from "../../i18n/useI18n";
@@ -23,30 +23,54 @@ function Side({ id, label, filter, update, decks }: {
     </div>;
 }
 
-function Results({ title, rows, split, selected, choose }: {
-    title: string; rows: Group[]; split: boolean; selected?: string; choose?(deck: string): void;
+// Follow the breakpoint of the stats filters. Mount just one set of split
+// rates per row, even on a table with hundreds of different deck combinations.
+const compactView = window.matchMedia("(max-width: 700px)");
+function watchLayout(notify: () => void) {
+    compactView.addEventListener("change", notify);
+    return () => compactView.removeEventListener("change", notify);
+}
+const isCompact = () => compactView.matches;
+
+const ResultRow = memo(function ResultRow({ row, themes, split, compact, selected, choose }: {
+    row: Group; themes: ReadonlySet<string>; split: boolean; compact: boolean; selected: boolean; choose?(deck: string): void;
 }) {
     const { formatDeck, t } = useI18n();
+    const { deck, summary } = row;
+    const [expanded, setExpanded] = useState(false);
+    return <tr>
+        <th scope="row">{choose ? <button type="button" aria-pressed={selected}
+            onClick={() => choose(deck)}>{formatDeck(deck, themes)}</button> : formatDeck(deck, themes)}</th>
+        <td>{t("{total}판 {wins}승 {losses}패", { total: summary.games, wins: summary.wins, losses: summary.games - summary.wins })}</td>
+        <td>
+            <Measure summary={summary} field="overall" />
+            {split && compact && <details className="compact-rate" open={expanded}
+                onToggle={e => setExpanded(e.currentTarget.open)}>
+                <summary>{t("선공")} / {t("후공")}</summary>
+                {expanded && <>
+                    {t("선공")} <Measure summary={summary} field="first" />
+                    {t("후공")} <Measure summary={summary} field="second" />
+                </>}
+            </details>}
+        </td>
+        {split && !compact && <><td><Measure summary={summary} field="first" /></td>
+            <td><Measure summary={summary} field="second" /></td></>}
+    </tr>;
+});
+
+function Results({ title, rows, themes, split, selected, choose }: {
+    title: string; rows: Group[]; themes: ReadonlySet<string>; split: boolean; selected?: string; choose?(deck: string): void;
+}) {
+    const { t } = useI18n();
+    const compact = useSyncExternalStore(watchLayout, isCompact);
     return <section className="section-surface">
         <h2 className="section-surface__title">{title}</h2>
         <table className="matchup-table">
             <thead><tr><th>{t("덱")}</th><th>{t("전적")}</th><th>{t("승률")}</th>
-                {split && <><th className="split-rate">{t("선공 승률")}</th><th className="split-rate">{t("후공 승률")}</th></>}
+                {split && !compact && <><th>{t("선공 승률")}</th><th>{t("후공 승률")}</th></>}
             </tr></thead>
-            <tbody>{rows.map(({ deck, summary }) => <tr key={deck}>
-                <th scope="row">{choose ? <button type="button" aria-pressed={selected === deck}
-                    onClick={() => choose(deck)}>{formatDeck(deck)}</button> : formatDeck(deck)}</th>
-                <td>{t("{total}판 {wins}승 {losses}패", { total: summary.games, wins: summary.wins, losses: summary.games - summary.wins })}</td>
-                <td>
-                    <Measure summary={summary} field="overall" />
-                    {split && <details className="compact-rate"><summary>{t("선공")} / {t("후공")}</summary>
-                        {t("선공")} <Measure summary={summary} field="first" />
-                        {t("후공")} <Measure summary={summary} field="second" />
-                    </details>}
-                </td>
-                {split && <><td className="split-rate"><Measure summary={summary} field="first" /></td>
-                    <td className="split-rate"><Measure summary={summary} field="second" /></td></>}
-            </tr>)}</tbody>
+            <tbody>{rows.map(row => <ResultRow key={row.deck} row={row} themes={themes} split={split}
+                compact={compact} selected={selected === row.deck} choose={choose} />)}</tbody>
         </table>
     </section>;
 }
@@ -56,16 +80,16 @@ export function DeckAnalysis({ pairs, filters, update: setFilters, decks }: {
 }) {
     const { t, formatDeck } = useI18n();
     const [selected, setSelected] = useState("");
+    const choose = useCallback((deck: string) => setSelected(current => current === deck ? "" : deck), []);
     function update(next: Filters) {
         setSelected("");
         setFilters(next);
     }
-    const select = useMemo(() => indexPairs(pairs, decks), [pairs, decks]);
+    const themes = useMemo(() => new Set(decks), [decks]);
+    const select = useMemo(() => indexPairs(pairs, themes), [pairs, themes]);
     const rows = useMemo(() => select(filters.mine, filters.opponent, filters.order), [select, filters]);
     const focus = rows.mine.find(row => row.deck === selected);
-    const opponents = focus
-        ? select({ deck: focus.deck, match: "exact" }, filters.opponent, filters.order).opponent
-        : rows.opponent;
+    const opponents = useMemo(() => rows.opponentsFor(focus?.deck ?? ""), [rows, focus]);
     const total = rows.mine.reduce((n, row) => n + row.summary.games, 0);
     return <>
         <div className="stats-sides">
@@ -86,13 +110,13 @@ export function DeckAnalysis({ pairs, filters, update: setFilters, decks }: {
             <strong aria-live="polite">{t("{n}판", { n: total })}</strong>
         </div>
         {total ? <>
-            <Results title={t("내 덱별 성적")} rows={rows.mine} split={!filters.order}
-                selected={selected} choose={deck => setSelected(deck === selected ? "" : deck)} />
+            <Results themes={themes} title={t("내 덱별 성적")} rows={rows.mine} split={!filters.order}
+                selected={selected} choose={choose} />
             {focus && <div className="stats-actions">
-                <strong>{formatDeck(focus.deck)} · {t("{n}판", { n: focus.summary.games })}</strong>
+                <strong>{formatDeck(focus.deck, themes)} · {t("{n}판", { n: focus.summary.games })}</strong>
                 <button type="button" onClick={() => setSelected("")}>{t("선택 해제")}</button>
             </div>}
-            <Results title={t("상대 덱별 매치업")} rows={opponents} split={!filters.order} />
+            <Results themes={themes} title={t("상대 덱별 매치업")} rows={opponents} split={!filters.order} />
         </> : <p>{t("이 조건에 해당하는 기록이 없습니다.")}</p>}
     </>;
 }

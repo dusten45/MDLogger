@@ -60,6 +60,12 @@
     fill: var(--chart-primary);
 }
 
+.series-chart__dots {
+    stroke: var(--chart-primary);
+    stroke-linecap: round;
+    stroke-width: 6;
+}
+
 .series-chart__caption {
     display: flex;
     justify-content: space-between;
@@ -152,7 +158,6 @@
 .stat-rate small, .stats-help { display: block; color: var(--text-secondary); font-size: var(--font-caption); }
 .stats-page summary { cursor: pointer; padding-block: var(--space-2); }
 .stats-page .matchup-table th, .stats-page .matchup-table td { vertical-align: top; }
-.compact-rate { display: none; }
 
 .outcomes span {
     border-radius: var(--radius-control);
@@ -194,8 +199,6 @@
     .compare-row > strong { grid-column: 1; }
     .compare-row > div:not(.compare-change) { grid-row: 2; }
     .compare-change { grid-column: 2; grid-row: 1; }
-    .split-rate { display: none; }
-    .compact-rate { display: block; }
     .stats-page .matchup-table th, .stats-page .matchup-table td { padding-inline: var(--space-1); }
     .stats-page .matchup-table th:nth-child(2) { width: 28%; }
     .stats-page .section-surface { padding-inline: var(--space-2); }
