@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import QUrl, Signal
+from PySide6.QtCore import QSignalBlocker, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -32,23 +32,23 @@ from PySide6.QtWidgets import (
 from .._version import __version__
 from ..app_settings import (
     UI_LANGUAGE_OPTIONS,
-    AccentPreset,
     AppSettings,
     ReduceMotion,
     ScoreInputMode,
     SettingsStore,
     UiLanguage,
+    apply_preferences,
     effective_reduce_motion,
 )
-from ..game_service import GameService
 from ..i18n import mode_display_name, tr_text
+from ..models import GameMode
 from ..paths import (
     PRIVACY_POLICY_URL,
     TERMS_OF_SERVICE_URL,
     third_party_notices_path,
 )
 from ..remote.settings_sync import SettingsSyncClient, SettingsSyncError
-from ..settings import DEFAULT_MODE_LAST_USED, ModeSettings
+from ..settings import DEFAULT_MODE_LAST_USED, ModeSettings, resolve_preferred_mode
 from .focus import restrict_focus_to_pointer
 from .result_view import set_result_motion_enabled
 from .theme import (
@@ -92,7 +92,7 @@ def _localize_options(options: list[tuple[str, str]]) -> list[tuple[str, str]]:
 
 
 def _default_mode_options(
-    modes: list[Any],
+    modes: list[GameMode],
     *,
     language: UiLanguage | str | None = None,
 ) -> list[tuple[str, str]]:
@@ -104,8 +104,8 @@ def _default_mode_options(
     translated_last_used = tr_text(DEFAULT_MODE_LAST_USED_LABEL, language=language)
     options = [(DEFAULT_MODE_LAST_USED, translated_last_used)]
     for mode in modes:
-        mode_id = str(mode["id"])
-        label = str(mode["display_name"])
+        mode_id = mode.id
+        label = mode.display_name
         if (
             mode_id == DEFAULT_MODE_LAST_USED
             or label == DEFAULT_MODE_LAST_USED_LABEL
@@ -131,6 +131,7 @@ class SettingsWindow(QDialog):
     update_requested = Signal()
     # 메모 표시 여부를 메인 창(상세 폼/통계 표)에 전달한다.
     memo_enabled_changed = Signal(bool)
+    low_spec_changed = Signal(bool)
     # 점수/레이팅 입력 방식을 메인 창(상세 폼)에 전달한다.
     score_input_mode_changed = Signal(str)
 
@@ -138,7 +139,7 @@ class SettingsWindow(QDialog):
         self,
         store: SettingsStore,
         theme: ThemeController | None,
-        games: GameService | None,
+        mode_settings: ModeSettings | None,
         *,
         sync_client: SettingsSyncClient | None = None,
         access_token: Callable[[], str | None] | None = None,
@@ -151,13 +152,13 @@ class SettingsWindow(QDialog):
         super().__init__(parent)
         self._store = store
         self._theme = theme
-        self._games = games
         self._sync_client = sync_client
         self._access_token = access_token
         self._registered = registered
+        self._status_text = status_text
         self._conflict_count = conflict_count
         self._settings = store.load()
-        self._mode_settings = ModeSettings(games) if games is not None else None
+        self._mode_settings = mode_settings
 
         self.setWindowTitle(tr_text("설정"))
         self.setMinimumSize(scaled(620), scaled(520))
@@ -185,19 +186,16 @@ class SettingsWindow(QDialog):
         body.addWidget(self._page_scroll, 1)
         root.addLayout(body, 1)
 
-        self._pages: list[tuple[str, QWidget]] = [
-            (tr_text("화면 및 접근성"), self._build_appearance_page()),
-            (tr_text("성능"), self._build_performance_page()),
-            (tr_text("기록"), self._build_recording_page()),
-            (
-                tr_text("계정 및 데이터"),
-                self._build_account_page(profile_name, status_text),
-            ),
-        ]
-        for title, page in self._pages:
-            item = QListWidgetItem(title)
-            self._nav.addItem(item)
-            self._stack.addWidget(page)
+        self._pages: dict[int, QWidget] = {}
+        self._builders = (
+            self._build_appearance_page,
+            self._build_performance_page,
+            self._build_recording_page,
+            lambda: self._build_account_page(profile_name, self._status_text),
+        )
+        for title in ("화면 및 접근성", "성능", "기록", "계정 및 데이터"):
+            self._nav.addItem(QListWidgetItem(tr_text(title)))
+        self._default_mode: SingleSelect | None = None
 
         footer = QHBoxLayout()
         reset_btn = QPushButton(tr_text("설정 초기화"))
@@ -224,16 +222,39 @@ class SettingsWindow(QDialog):
         footer.addWidget(close_btn)
         root.addLayout(footer)
 
-        self._nav.setCurrentRow(0)
         restrict_focus_to_pointer(self)
+        self._nav.setCurrentRow(0)
+
+    def prepare_reopen(
+        self,
+        status_text: str,
+        conflict_count: int,
+        sync_client: SettingsSyncClient | None,
+    ) -> None:
+        """Reuse device preferences but refresh the profile-specific pages on demand."""
+        self._nav.setCurrentRow(0)
+        self._page_scroll.verticalScrollBar().setValue(0)
+        self._sync_client = sync_client
+        self._status_text = status_text
+        self._conflict_count = conflict_count
+        self._default_mode = None
+        for index in (2, 3):
+            page = self._pages.pop(index, None)
+            if page is not None:
+                self._stack.removeWidget(page)
+                page.deleteLater()
+        settings = self._store.load()
+        if settings != self._settings:
+            self._settings = settings
+            self._sync_widgets()
 
     # ----- 페이지 구성 -----
     def _build_appearance_page(self) -> QWidget:
-        page = QWidget()
+        page = QWidget(self._stack)
         layout = QVBoxLayout(page)
         layout.setSpacing(METRICS.space_3)
 
-        self._theme_select = SingleSelect(_localize_options(THEME_OPTIONS))
+        self._theme_select = SingleSelect(_localize_options(THEME_OPTIONS), parent=page)
         self._theme_select.setValue(self._settings.theme_mode.value)
         self._theme_select.changed.connect(self._on_theme_changed)
         layout.addLayout(
@@ -244,7 +265,9 @@ class SettingsWindow(QDialog):
             )
         )
 
-        self._accent_select = SingleSelect(_localize_options(ACCENT_OPTIONS))
+        self._accent_select = SingleSelect(
+            _localize_options(ACCENT_OPTIONS), parent=page
+        )
         self._accent_select.setValue(self._settings.accent_color)
         self._accent_select.changed.connect(self._on_accent_changed)
         layout.addLayout(
@@ -255,7 +278,7 @@ class SettingsWindow(QDialog):
             )
         )
 
-        self._ui_scale_select = SingleSelect(UI_SCALE_OPTIONS)
+        self._ui_scale_select = SingleSelect(UI_SCALE_OPTIONS, parent=page)
         self._ui_scale_select.setValue(_ui_scale_key(self._settings.ui_scale))
         self._ui_scale_select.changed.connect(self._on_ui_scale_changed)
         layout.addLayout(
@@ -268,7 +291,9 @@ class SettingsWindow(QDialog):
             )
         )
 
-        self._motion_select = SingleSelect(_localize_options(REDUCE_MOTION_OPTIONS))
+        self._motion_select = SingleSelect(
+            _localize_options(REDUCE_MOTION_OPTIONS), parent=page
+        )
         self._motion_select.setValue(self._settings.reduce_motion.value)
         self._motion_select.changed.connect(self._on_motion_changed)
         layout.addLayout(
@@ -279,7 +304,7 @@ class SettingsWindow(QDialog):
             )
         )
 
-        self._language_select = SingleSelect(UI_LANGUAGE_OPTIONS)
+        self._language_select = SingleSelect(UI_LANGUAGE_OPTIONS, parent=page)
         self._language_select.setValue(self._settings.ui_language.value)
         self._language_select.changed.connect(self._on_language_changed)
         layout.addLayout(
@@ -333,14 +358,12 @@ class SettingsWindow(QDialog):
         memo_hint.setWordWrap(True)
         layout.addWidget(memo_hint)
 
-        if self._mode_settings is not None and self._games is not None:
-            modes = self._games.get_active_play_modes()
-            self._default_mode = SingleSelect(_default_mode_options(modes))
-            current = self._mode_settings.default_mode
-            if current is None or current == DEFAULT_MODE_LAST_USED:
-                self._default_mode.setValue(DEFAULT_MODE_LAST_USED)
-            else:
-                self._default_mode.setValue(current)
+        if self._mode_settings is not None:
+            modes = self._mode_settings.active_modes()
+            options = _default_mode_options(modes)
+            self._active_mode_ids = [key for key, _ in options]
+            self._default_mode = SingleSelect(options)
+            self._show_default_mode(self._mode_settings.default_mode)
             self._default_mode.changed.connect(self._on_default_mode_changed)
             layout.addLayout(
                 self._option(
@@ -539,8 +562,15 @@ class SettingsWindow(QDialog):
 
     # ----- 내비게이션 -----
     def _on_nav_changed(self, row: int) -> None:
-        if 0 <= row < self._stack.count():
-            self._stack.setCurrentIndex(row)
+        if not 0 <= row < len(self._builders):
+            return
+        if row not in self._pages:
+            page = self._builders[row]()
+            restrict_focus_to_pointer(page)
+            self._pages[row] = page
+            self._stack.addWidget(page)
+        self._stack.setCurrentWidget(self._pages[row])
+        self._page_scroll.verticalScrollBar().setValue(0)
 
     # ----- 설정 변경 처리 (즉시 적용) -----
     def _on_theme_changed(self, value: str) -> None:
@@ -575,6 +605,14 @@ class SettingsWindow(QDialog):
         if self._mode_settings is not None:
             self._mode_settings.set_default_mode(value)
 
+    def _show_default_mode(self, mode_id: str | None) -> None:
+        if self._default_mode is None:
+            return
+        self._default_mode.setValue(
+            resolve_preferred_mode(mode_id, self._active_mode_ids)
+            or DEFAULT_MODE_LAST_USED
+        )
+
     def _on_score_input_mode_changed(self, value: str) -> None:
         self._settings = _replace(
             self._settings, score_input_mode=ScoreInputMode(value)
@@ -585,6 +623,7 @@ class SettingsWindow(QDialog):
         self._store.save(self._settings)
         self._apply_theme()
         self._apply_motion()
+        self.low_spec_changed.emit(self._settings.low_spec_mode)
         self.memo_enabled_changed.emit(self._settings.memo_enabled)
         self.score_input_mode_changed.emit(self._settings.score_input_mode.value)
 
@@ -600,11 +639,14 @@ class SettingsWindow(QDialog):
     def reset_to_defaults(self) -> None:
         """기본값을 저장하되 재시작이 필요한 설정은 현재 UI에 적용하지 않는다."""
         self._settings = AppSettings()
-        self._store.save(self._settings)
         self._sync_widgets()
         self._commit()
 
     def _reset_settings(self) -> None:
+        # 전체 앱 초기화는 이미 프로필을 닫은 뒤 reset_to_defaults를 호출한다.
+        if self._mode_settings is not None:
+            self._mode_settings.set_default_mode(DEFAULT_MODE_LAST_USED)
+            self._show_default_mode(DEFAULT_MODE_LAST_USED)
         self.reset_to_defaults()
 
     def _request_application_reset(self) -> None:
@@ -629,9 +671,15 @@ class SettingsWindow(QDialog):
         self._ui_scale_select.setValue(_ui_scale_key(self._settings.ui_scale))
         self._motion_select.setValue(self._settings.reduce_motion.value)
         self._language_select.setValue(self._settings.ui_language.value)
-        self._low_spec.setChecked(self._settings.low_spec_mode)
-        self._memo_check.setChecked(self._settings.memo_enabled)
-        self._score_input_mode_select.setValue(self._settings.score_input_mode.value)
+        if 1 in self._pages:
+            with QSignalBlocker(self._low_spec):
+                self._low_spec.setChecked(self._settings.low_spec_mode)
+        if 2 in self._pages:
+            with QSignalBlocker(self._memo_check):
+                self._memo_check.setChecked(self._settings.memo_enabled)
+            self._score_input_mode_select.setValue(
+                self._settings.score_input_mode.value
+            )
 
     # ----- 설정 동기화 -----
     def _upload_settings(self) -> None:
@@ -683,35 +731,18 @@ class SettingsWindow(QDialog):
         }
 
     def _apply_downloaded_preferences(self, preferences: dict[str, Any]) -> None:
-        theme_mode = preferences.get("theme_mode")
-        accent = preferences.get("accent_color")
-        memo_enabled = preferences.get("memo_enabled")
-        default_mode = preferences.get("default_mode")
-        score_input_mode = preferences.get("score_input_mode")
-
-        updates: dict[str, Any] = {}
-        if isinstance(theme_mode, str):
-            try:
-                updates["theme_mode"] = ThemeMode(theme_mode)
-            except ValueError:
-                pass
-        if isinstance(accent, str) and accent in {p.value for p in AccentPreset}:
-            updates["accent_color"] = accent
-        if isinstance(memo_enabled, bool):
-            updates["memo_enabled"] = memo_enabled
-        if isinstance(score_input_mode, str) and score_input_mode in {
-            m.value for m in ScoreInputMode
-        }:
-            updates["score_input_mode"] = ScoreInputMode(score_input_mode)
-        if updates:
-            self._settings = _replace(self._settings, **updates)
-            self._store.save(self._settings)
+        updated, default_mode = apply_preferences(self._settings, preferences)
+        if updated != self._settings:
+            self._settings = updated
             self._sync_widgets()
             self._commit()
-        if default_mode is not None and self._mode_settings is not None:
-            self._mode_settings.set_default_mode(str(default_mode))
-            if hasattr(self, "_default_mode"):
-                self._default_mode.setValue(str(default_mode))
+        if (
+            default_mode is not None
+            and self._mode_settings is not None
+            and default_mode != self._mode_settings.default_mode
+        ):
+            self._mode_settings.set_default_mode(default_mode)
+            self._show_default_mode(default_mode)
 
     def _token(self) -> str | None:
         if self._access_token is None:

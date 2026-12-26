@@ -246,9 +246,7 @@ class ResultView(QWidget):
 
     def set_modes(self, modes) -> None:
         """활성 모드 목록을 선택기로 설정한다 (spec §6.1, A3)."""
-        options = [
-            (mode["id"], mode_display_name(mode["display_name"])) for mode in modes
-        ]
+        options = [(mode.id, mode_display_name(mode.display_name)) for mode in modes]
         old = self._mode_select
         self._mode_select = SingleSelect(options)
         self._mode_select.setAccessibleName(tr_text("기록할 경기 모드 선택"))

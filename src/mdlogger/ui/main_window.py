@@ -2,26 +2,47 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Signal
+import logging
+import sqlite3
+from typing import TYPE_CHECKING
+
+from PySide6.QtCore import QTimer, Signal
 from PySide6.QtGui import QGuiApplication, QShowEvent
 from PySide6.QtWidgets import (
+    QApplication,
     QMainWindow,
     QMessageBox,
     QStackedWidget,
 )
 
+from ..analytics import WINDOWS
 from ..app_settings import ScoreInputMode
 from ..decks import load_decks
-from ..game_service import GameService
-from ..game_sync.coordinator import SyncCoordinator
+from ..game_service import GameHeader, GameService, SaveResult
 from ..game_sync.models import SyncPhase, SyncStatus
-from ..i18n import deck_display_name, mode_display_name, result_label, tr_text
-from ..models import GameMode, RankStanding, StandingKind
+from ..i18n import (
+    deck_display_name,
+    mode_display_name,
+    rank_tier_label,
+    result_label,
+    tr_text,
+)
+from ..models import GameMode, RankStanding, RecordBase, StandingKind
 from ..profiles import ProfileContext, ProfileKind
+from .chart_loader import ChartLoader
+from .deletion import confirm_deletion
 from .detail_view import DetailView
 from .focus import restrict_focus_to_pointer
 from .result_view import ResultView
 from .theme import ThemeController, scaled
+
+if TYPE_CHECKING:
+    from ..game_sync.coordinator import SyncCoordinator
+    from .stats_window import StatsWindow
+
+
+def _rank_label(rank: RankStanding) -> str:
+    return f"{rank_tier_label(rank.tier)} {rank.division}"
 
 
 class MainWindow(QMainWindow):
@@ -39,12 +60,20 @@ class MainWindow(QMainWindow):
         self._profile = profile
         self._decks = list(decks)
         self._theme = theme
-        self._stats = None  # 지연 생성되는 통계 창
+        self._stats: StatsWindow | None = None
+        self._closing = False
+        self._low_spec = False
+        self._can_plot_overview = False
+        self._charts = ChartLoader()
+        self._charts.finished.connect(self._charts_ready)
+        self._idle = QTimer(self)
+        self._idle.setSingleShot(True)
+        self._idle.timeout.connect(self._prepare_stats)
         self._sync: SyncCoordinator | None = None
         self._sync_status: SyncStatus | None = None
         self._memo_enabled = True
         self._score_input_mode = ScoreInputMode.DELTA
-        self._modes: list = []
+        self._modes: list[GameMode] = []
         self._mode_by_id: dict[str, GameMode] = {}
         self._current_mode_id: str | None = None
         self._startup_height_finalized = False
@@ -68,9 +97,11 @@ class MainWindow(QMainWindow):
         self._result_view.settings_requested.connect(self.settings_requested)
         # 화면2 시그널
         self._detail_view.back_requested.connect(self.show_result)
+        self._detail_view.base_check_requested.connect(self._check_record_base)
         self._detail_view.confirmed.connect(self.on_confirm)
 
         self._load_modes()
+        self._refresh_account_status()
         self.refresh_header()
         self.show_result()
         restrict_focus_to_pointer(self)
@@ -81,6 +112,7 @@ class MainWindow(QMainWindow):
             return
 
         self._startup_height_finalized = True
+        self._schedule_preparation()
         self.resize(self.width(), self._initial_main_window_height())
 
     @property
@@ -96,15 +128,19 @@ class MainWindow(QMainWindow):
         self._sync = coordinator
         self._sync_status = coordinator.status
         coordinator.status_changed.connect(self.set_sync_status)
-        self.refresh_header()
+        self._refresh_account_status()
 
     def set_sync_status(self, status: SyncStatus) -> None:
+        if self._closing:
+            return
         self._sync_status = status
         # 동기화 주기가 끝나면(모드 기준정보는 run_once 끝에 갱신된다) 캐시가
         # 바뀌었는지 확인해 목록을 갱신한다. SYNCING은 주기 시작 전 상태다.
-        if status.phase is not SyncPhase.SYNCING:
-            self._reload_modes_if_changed()
-            self._refresh_stats()
+        self._refresh_account_status()
+        if status.phase is SyncPhase.SYNCING:
+            return
+        self._load_modes()
+        self._refresh_stats()
         self.refresh_header()
 
     def request_sync(self, *, retry_failed: bool = False) -> None:
@@ -114,57 +150,21 @@ class MainWindow(QMainWindow):
     # ----- 화면 전환 -----
     def show_result(self) -> None:
         self._stack.setCurrentWidget(self._result_view)
+        self._schedule_preparation()
 
     def _load_modes(self) -> None:
         """활성 모드 목록을 로드하고 기본/마지막 모드를 결정한다 (spec §6.1)."""
-        self._modes = self._games.get_active_play_modes()
-        self._mode_by_id = {
-            str(m["id"]): GameMode(
-                id=str(m["id"]),
-                standing_kind=StandingKind(str(m["standing_kind"])),
-                display_name=str(m["display_name"]),
-                play_context_id=m["play_context_id"],
-                sort_order=int(m["sort_order"] or 0),
-                is_active=bool(m["is_active"]),
-                season_label=m["season_label"],
-            )
-            for m in self._modes
-        }
-        self._result_view.set_modes(self._modes)
-        self._current_mode_id = self._games.resolve_default_mode_id()
+        modes = self._games.active_modes()
+        if modes == self._modes and self._current_mode_id is not None:
+            return
+        self._modes = modes
+        self._mode_by_id = {mode.id: mode for mode in modes}
+        self._result_view.set_modes(modes)
+        if self._current_mode_id not in self._mode_by_id:
+            self._current_mode_id = self._games.resolve_default_mode_id(modes)
         if self._current_mode_id is not None:
             self._result_view.set_mode(self._current_mode_id)
-        # 활성 모드가 없으면 전적 입력을 비활성화해 무모드 저장을 막는다(spec §2.5-7).
         self._result_view.set_record_button_enabled(self._current_mode_id is not None)
-
-    @staticmethod
-    def _mode_signature(mode) -> tuple:
-        """모드 행의 비교용 시그니처 (id·종류·표시명·문맥·정렬·활성·시즌)."""
-        return (
-            str(mode["id"]),
-            str(mode["standing_kind"]),
-            str(mode["display_name"]),
-            mode["play_context_id"],
-            int(mode["sort_order"] or 0),
-            bool(mode["is_active"]),
-            mode["season_label"],
-        )
-
-    def _reload_modes_if_changed(self) -> None:
-        """동기화로 로컬 play_modes 캐시가 바뀌었으면 모드 목록을 갱신한다.
-
-        현재 선택을 보존하고, 선택한 모드가 사라졌으면 기본 모드로 되돌린다.
-        """
-        fresh = self._games.get_active_play_modes()
-        if [self._mode_signature(m) for m in fresh] == [
-            self._mode_signature(m) for m in self._modes
-        ]:
-            return
-        previous = self._current_mode_id
-        self._load_modes()
-        if previous is not None and previous in self._mode_by_id:
-            self._current_mode_id = previous
-            self._result_view.set_mode(previous)
 
     def _current_mode(self) -> GameMode | None:
         if self._current_mode_id is None:
@@ -175,29 +175,23 @@ class MainWindow(QMainWindow):
         self._current_mode_id = mode_id
 
     def show_detail(self) -> None:
+        self._idle.stop()
         # decks.json 편집 사항을 매 입력마다 반영
         self._decks = load_decks()
         self._detail_view.form.set_decks(self._decks)
         mode = self._current_mode()
-        self._detail_view.set_mode(mode)
-        self._detail_view.reset_result()
-        self._detail_view.form.reset(
-            score_base=0, my_deck=self._games.get_last_my_deck()
-        )
-        if mode is not None:
-            kind = mode.standing_kind.value
-            if kind == StandingKind.EVENT_POINTS.value:
-                self._detail_view.form.set_score_base(
-                    self._games.get_last_score(mode.id)
-                )
-            elif kind == StandingKind.RANK.value:
-                standing = self._games.get_last_standing(mode.id)
-                if standing is not None:
-                    self._detail_view.form.set_rank_before(*standing)
-            elif kind == StandingKind.RATING.value:
-                rating = self._games.get_last_rating(mode.id)
-                if rating is not None:
-                    self._detail_view.form.set_rating_before(rating)
+        if mode is None:
+            return
+        try:
+            deck, base = self._games.record_defaults(mode)
+        except (sqlite3.Error, OSError, ValueError):
+            QMessageBox.warning(
+                self,
+                tr_text("기록"),
+                tr_text("기록을 불러오지 못했습니다. 다시 시도해 주세요."),
+            )
+            return
+        self._detail_view.start_record(deck, base)
         self._stack.setCurrentWidget(self._detail_view)
 
     def _initial_main_window_height(self) -> int:
@@ -211,44 +205,98 @@ class MainWindow(QMainWindow):
         return min(detail_height, available_height)
 
     # ----- 동작 -----
-    def on_confirm(self, values: dict) -> None:
-        mode = self._current_mode()
-        record = dict(values)
-        if mode is not None:
-            record["standing_kind"] = mode.standing_kind.value
-            record["play_context_id"] = mode.play_context_id
-        self._games.insert_game(record)
-        if mode is not None:
-            self._games.set_last_used_mode(mode.id)
-        self.request_sync()
-        self.refresh_header()
-        self._refresh_stats()
+    def _check_record_base(self, base: RecordBase) -> None:
+        """직전 경기 변경으로 이전 점수에서만 검증이 실패한 경우를 복구한다."""
+        if self._closing or not self.has_pending_record:
+            return
+        try:
+            _, latest = self._games.record_defaults(base.mode)
+        except (sqlite3.Error, OSError, ValueError):
+            self._detail_view.show_save_error(
+                tr_text("기록을 불러오지 못했습니다. 다시 시도해 주세요.")
+            )
+            return
+        if latest != base:
+            self._detail_view.review_base(latest)
+
+    def on_confirm(self, base: RecordBase, values: dict) -> None:
+        if self._closing or not self.has_pending_record:
+            return
+        result = self._games.record_game(base, values)
+        if isinstance(result, RecordBase):
+            self._detail_view.review_base(result)
+            return
+        if result is SaveResult.MODE_UNAVAILABLE:
+            self._detail_view.show_save_error(
+                tr_text("이 모드는 더 이상 기록할 수 없습니다. 모드를 다시 선택하세요.")
+            )
+            try:
+                self._load_modes()
+                self.refresh_header()
+            except (sqlite3.Error, OSError, ValueError):
+                logging.exception("Failed to refresh unavailable modes")
+            return
+        if result not in (SaveResult.SAVED, SaveResult.SAVED_WITHOUT_LAST_MODE):
+            self._detail_view.show_save_error()
+            return
+        # 저장 완료 후 동기화나 조회가 실패해도 이전 입력을 다시 제출하지 않는다.
         self.show_result()
+        self._after_write(refresh_stats=True)
+        if result is SaveResult.SAVED_WITHOUT_LAST_MODE:
+            QMessageBox.warning(
+                self,
+                tr_text("저장"),
+                tr_text("기록은 저장했지만 마지막 모드를 기억하지 못했습니다."),
+            )
+
+    def _after_write(self, *, refresh_stats: bool = False) -> None:
+        if self._closing:
+            return
+        failed = False
+        actions = [self.request_sync, self.refresh_header]
+        if refresh_stats:
+            actions.append(self._refresh_stats)
+        for action in actions:
+            try:
+                action()
+            except (sqlite3.Error, OSError, RuntimeError, ValueError):
+                failed = True
+                logging.exception("Failed to update the profile after a write")
+        if failed:
+            QMessageBox.warning(
+                self,
+                tr_text("저장"),
+                tr_text(
+                    "변경 사항은 저장했습니다. 동기화 상태와 기록 목록을 다시 확인해 주세요."
+                ),
+            )
 
     def on_undo(self) -> None:
-        last = self._games.get_last_game()
-        if last is None:
+        if self._closing:
             return
-        summary = self._record_summary(last)
-        reply = QMessageBox.question(
+        result = confirm_deletion(
             self,
+            self._games,
             tr_text("마지막 기록 취소"),
-            tr_text("가장 최근 기록을 삭제할까요?\n\n{summary}", summary=summary),
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
+            lambda row: tr_text(
+                "가장 최근 기록을 삭제할까요?\n\n{summary}",
+                summary=self._record_summary(row),
+            ),
         )
-        if reply == QMessageBox.StandardButton.Yes:
-            self._games.delete_game(last["id"])
-            self.request_sync()
-            self.refresh_header()
+        if result is SaveResult.SAVED:
+            self._after_write(refresh_stats=True)
+        elif result is SaveResult.CONFLICT and not self._closing:
             self._refresh_stats()
+            try:
+                self.refresh_header()
+            except (sqlite3.Error, OSError, ValueError):
+                logging.exception("Failed to refresh the header after a conflict")
 
-    @staticmethod
-    def _record_summary(row) -> str:
+    def _record_summary(self, row) -> str:
         """모드별 확인 요약 (spec §6.3: 점수전=점수, 랭크전=골드 3 → 골드 2, 레이팅=rating)."""
         kind = row["standing_kind"]
         result = result_label(row["result"], default=str(row["result"] or ""))
-        opp_deck = deck_display_name(row["opp_deck"])
+        opp_deck = deck_display_name(row["opp_deck"], themes=self._decks)
         if kind == StandingKind.RANK.value:
             before = (
                 RankStanding(row["rank_tier_before"], int(row["rank_division_before"]))
@@ -262,9 +310,9 @@ class MainWindow(QMainWindow):
             )
             if before is not None and after is not None:
                 if before == after:
-                    standing = tr_text("{after} 유지", after=after.label)
+                    standing = tr_text("{after} 유지", after=_rank_label(after))
                 else:
-                    standing = f"{before.label} → {after.label}"
+                    standing = f"{_rank_label(before)} → {_rank_label(after)}"
             else:
                 standing = tr_text("랭크")
             return f"{result} · {opp_deck} · {standing}"
@@ -272,28 +320,72 @@ class MainWindow(QMainWindow):
             rating = row["rating_after"] if row["rating_after"] is not None else "—"
             rating_text = tr_text("레이팅 {rating}", rating=rating)
             return f"{result} · {opp_deck} · {rating_text}"
-        score = (
-            row["event_points_after"] if row["event_points_after"] is not None else 0
-        )
-        score_text = tr_text("{score}점", score=score)
+        score = row["event_points_after"]
+        score_text = tr_text("{score}점", score=score) if score is not None else "—"
         return f"{result} · {opp_deck} · {score_text}"
 
-    def open_stats(self) -> None:
+    def set_low_spec_mode(self, enabled: bool) -> None:
+        self._low_spec = enabled
+        if enabled:
+            self._idle.stop()
+        else:
+            self._schedule_preparation()
+
+    def _schedule_preparation(self) -> None:
+        if (
+            self._stats is None
+            and self.isVisible()
+            and self._can_plot_overview
+            and not self._low_spec
+        ):
+            self._idle.start(100 if self._charts.ready else 350)
+
+    def _charts_ready(self) -> None:
+        if self._charts.ready:
+            self._schedule_preparation()
+
+    def _prepare_stats(self) -> None:
+        # Yield between the module import, the overview and the chart. Never
+        # prepare hidden tabs or build widgets while a record is being entered.
+        if (
+            self._closing
+            or self._low_spec
+            or not self.isVisible()
+            or not self._can_plot_overview
+            or self.has_pending_record
+            or QApplication.activeModalWidget() is not None
+        ):
+            return
+        if not self._charts.ready:
+            self._charts.prepare()
+        elif self._stats is None:
+            self._stats = self._create_stats()
+            self._idle.start(100)
+        else:
+            self._stats.prepare_overview()
+
+    def _create_stats(self) -> StatsWindow:
         from .stats_window import StatsWindow
 
-        if self._stats is not None and not self._stats.isVisible():
-            self._stats.deleteLater()
-            self._stats = None
+        stats = StatsWindow(
+            self._games,
+            self._decks,
+            theme=self._theme,
+            profile=self._profile,
+            charts=self._charts,
+        )
+        stats.set_memo_enabled(self._memo_enabled)
+        stats.data_changed.connect(self._after_write)
+        return stats
+
+    def open_stats(self) -> None:
+        self._idle.stop()
+        self._decks = load_decks()
         if self._stats is None:
-            self._decks = load_decks()
-            self._stats = StatsWindow(
-                self._games, self._decks, theme=self._theme, profile=self._profile
-            )
-            self._stats.set_memo_enabled(self._memo_enabled)
-            self._stats.data_changed.connect(self.refresh_header)
-            # 휴대용 아카이브 가져오기 성공 시 즉시 동기화를 요청한다.
-            self._stats.records_imported.connect(self.request_sync)
-        self._stats.refresh()
+            self._stats = self._create_stats()
+        else:
+            self._stats.set_decks(self._decks)
+            self._stats.refresh()
         self._stats.show()
         self._stats.raise_()
         self._stats.activateWindow()
@@ -316,6 +408,8 @@ class MainWindow(QMainWindow):
         deleteLater로 예약해 프로필 전환마다 닫힌 창이 GameService 참조를 들고
         누적되지 않게 한다(P1-10).
         """
+        self._closing = True
+        self._idle.stop()
         if self._stats is not None:
             self._stats.close()
             self._stats.deleteLater()
@@ -324,7 +418,7 @@ class MainWindow(QMainWindow):
         self.deleteLater()
 
     # ----- 헤더/통계 갱신 -----
-    def refresh_header(self) -> None:
+    def _refresh_account_status(self) -> None:
         if self._profile is not None:
             local_suffix = f" · {tr_text('로컬 저장')}"
             if self._profile.kind is ProfileKind.GUEST:
@@ -349,29 +443,26 @@ class MainWindow(QMainWindow):
                     f"{self._sync_status.display_text}"
                 )
             self._result_view.set_account_status(account_status)
-        wins, losses = self._games.get_today_record()
-        self._result_view.set_today_record(wins, losses)
-        self._result_view.set_undo_enabled(self._games.count_games() > 0)
-        self._result_view.set_mode_status(self._mode_status_text())
 
-    def _mode_status_text(self) -> str:
-        """활성 모드별 현재 상태 한 줄 (A5)."""
+    def refresh_header(self) -> None:
+        header = self._games.header(self._modes)
+        self._result_view.set_today_record(*header.today)
+        self._can_plot_overview = header.count >= min(WINDOWS)
+        self._result_view.set_undo_enabled(header.count > 0)
+        self._schedule_preparation()
+        self._result_view.set_mode_status(self._mode_status_text(header))
+
+    @staticmethod
+    def _mode_status_text(header: GameHeader) -> str:
         parts = []
-        for mode in self._modes:
-            kind = str(mode["standing_kind"])
-            name = mode_display_name(str(mode["display_name"]))
-            if kind == StandingKind.RANK.value:
-                standing = self._games.get_last_standing(str(mode["id"]))
-                if standing is not None:
-                    tier, division = standing
-                    parts.append(f"{name} {RankStanding(tier, division).label}")
-            elif kind == StandingKind.RATING.value:
-                rating = self._games.get_last_rating(str(mode["id"]))
-                if rating is not None:
-                    parts.append(f"{name} {rating}")
-            else:
-                score = self._games.get_last_score(str(mode["id"]))
-                parts.append(f"{name} {score}")
+        for mode, value in header.standings:
+            if value is not None:
+                label = (
+                    _rank_label(value)
+                    if isinstance(value, RankStanding)
+                    else str(value)
+                )
+                parts.append(f"{mode_display_name(mode.display_name)} {label}")
         return "  ·  ".join(parts)
 
     def _refresh_stats(self) -> None:

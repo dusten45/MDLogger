@@ -1,6 +1,7 @@
 import sqlite3
 import unittest
 
+from mdlogger import db
 from mdlogger.db import (
     get_active_play_modes,
     get_play_modes,
@@ -8,6 +9,9 @@ from mdlogger.db import (
     set_default_mode,
     set_last_used_mode,
 )
+from mdlogger.game_input import InputIssue, Points, build_game, visible_turns
+from mdlogger.game_service import GameService, SaveResult, SqliteGameRepository
+from mdlogger.models import GameMode, RecordBase, StandingKind
 
 
 class PlayModeTests(unittest.TestCase):
@@ -107,3 +111,70 @@ class PlayModeTests(unittest.TestCase):
         set_default_mode(self.conn, "rating-2026-12")
         set_last_used_mode(self.conn, "rank-2026-12")
         self.assertIsNone(resolve_default_mode_id(self.conn))
+
+
+class GameInputTests(unittest.TestCase):
+    def test_record_base_and_delete_rollback(self):
+        conn = db.connect(":memory:")
+        self.addCleanup(conn.close)
+        db.init_db(conn)
+        games = GameService(SqliteGameRepository(conn))
+        mode = next(m for m in games.active_modes() if m.id == "wcq-2026")
+        _, base = games.record_defaults(mode)
+        data = dict(
+            standing_kind="event_points",
+            play_context_id=mode.play_context_id,
+            result="win",
+            turn_order="first",
+            my_deck="낙인",
+            opp_deck="야미",
+            turns=2,
+            end_reason="regular",
+            event_points_before=0,
+            event_points_after=100,
+        )
+        self.assertIs(games.record_game(base, data), SaveResult.SAVED)
+        self.assertEqual(games.record_game(base, data), RecordBase(mode, 100))
+        conn.execute(
+            "CREATE TRIGGER stop_delete BEFORE INSERT ON sync_outbox "
+            "WHEN NEW.operation='delete' BEGIN SELECT RAISE(ABORT,'test'); END"
+        )
+        with self.assertLogs(level="ERROR"):
+            self.assertIs(games.request_delete(lambda _: True), SaveResult.RETRY)
+        self.assertEqual(games.count_games(), 1)
+        self.assertEqual(
+            [r[0] for r in conn.execute("SELECT operation FROM sync_outbox")],
+            ["upsert"],
+        )
+
+    def test_delta_and_preserved_edit(self):
+        self.assertEqual(Points(1000, "120", True).calculate("lose"), (1000, 880))
+        loss = Points(100, "120", True)
+        self.assertEqual(loss.calculate("lose"), InputIssue("delta", "negative"))
+        self.assertEqual(loss.calculate("lose", rating=True), (100, -20))
+        for turns in (None, 0, 100):
+            original = dict(
+                turns=turns,
+                note=None,
+                played_at="2026-12-01T12:00:00",
+                event_points_before=None,
+                event_points_after=880,
+            )
+            game = build_game(
+                mode=GameMode("wcq-2026", StandingKind.EVENT_POINTS, "WCQ", "wcq_2026"),
+                result="lose",
+                turn_order="first",
+                turns=visible_turns(turns),
+                end_reason="regular",
+                my_deck="낙인",
+                opp_deck="야미",
+                note="메모",
+                memo_enabled=True,
+                original=original,
+                points=Points.edited(StandingKind.EVENT_POINTS, original, "", "880"),
+            )
+            assert isinstance(game, dict)
+            self.assertIsNone(game["event_points_before"])
+            self.assertEqual(
+                (game["turns"], game["played_at"]), (turns, original["played_at"])
+            )

@@ -29,14 +29,28 @@ from PySide6.QtWidgets import (
 
 from ..app_settings import ScoreInputMode
 from ..enums import (
-    RANK_DIVISION_MAX,
-    RANK_DIVISION_MIN,
     end_reasons_for_language,
     rank_tiers_for_language,
     turn_orders_for_language,
 )
+from ..game_input import (
+    MAX_INPUT,
+    MAX_TURNS,
+    MIN_TURNS,
+    InputIssue,
+    Points,
+    build_game,
+    rebase_rank,
+    visible_turns,
+)
 from ..i18n import tr_text
-from ..models import GameMode, RankStanding, StandingKind
+from ..models import (
+    RANK_DIVISION_MAX,
+    RANK_DIVISION_MIN,
+    GameMode,
+    RankStanding,
+    StandingKind,
+)
 from .theme import METRICS, FontRole, font_for_role, scaled, set_style_property
 from .widgets import SearchableDeckCombo, SingleSelect, Stepper
 
@@ -93,7 +107,7 @@ def _field_layout_row(label: str, inner: QHBoxLayout) -> QHBoxLayout:
 
 def _int_line(placeholder: str) -> QLineEdit:
     line = QLineEdit()
-    line.setValidator(QIntValidator(0, 9_999_999))
+    line.setValidator(QIntValidator(0, MAX_INPUT))
     line.setPlaceholderText(placeholder)
     return line
 
@@ -244,9 +258,9 @@ class DetailForm(QWidget):
         self._score_base = 0
         self._rating_base: int | None = None
         self._score_input_mode = ScoreInputMode.DELTA
-        self._editing = False
+        self._original: dict | None = None
         self._result: str | None = None
-        self._validation_error: str | None = None
+        self._validation_issue: InputIssue | None = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -256,7 +270,7 @@ class DetailForm(QWidget):
         progress, progress_col = _section(tr_text("진행 정보"))
         self._turn = SingleSelect(turn_orders_for_language())
         self._turn.setValue("first")
-        self._turns = Stepper(minimum=1, maximum=99, value=1)
+        self._turns = Stepper(minimum=MIN_TURNS, maximum=MAX_TURNS, value=MIN_TURNS)
         row = QHBoxLayout()
         row.setSpacing(METRICS.space_3)
         row.addWidget(self._turn, 1)
@@ -399,7 +413,7 @@ class DetailForm(QWidget):
         self._rating_before.textChanged.connect(self._update_delta)
         return panel
 
-    def set_mode(self, mode) -> None:
+    def set_mode(self, mode: GameMode | None) -> None:
         """선택된 GameMode에 따라 모드별 상태 입력을 전환한다."""
         self._mode = mode
         kind = mode.standing_kind.value if mode is not None else None
@@ -431,7 +445,7 @@ class DetailForm(QWidget):
 
     def _apply_input_mode(self) -> None:
         """편집 여부와 입력 방식에 따라 점수/레이팅 패널 표시를 전환한다."""
-        editing = self._editing
+        editing = self._original is not None
         delta = not editing and self._score_input_mode is ScoreInputMode.DELTA
         # 레이팅 "경기 전"은 직전 레이팅이 없을 때(첫 경기) 편집 가능하게 한다(Q1-a).
         rating_before_editable = editing or self._rating_base is None
@@ -450,167 +464,91 @@ class DetailForm(QWidget):
 
         self._update_delta()
 
-    def mode(self):
+    def mode(self) -> GameMode | None:
         return self._mode
 
     # ----- 점수/델타 -----
-    def _score_before_value(self) -> int:
-        """현재 '경기 전 점수' 값(편집이면 입력값, 신규면 직전 값)."""
-        if self._editing:
-            text = self._score_before.text().strip()
-            return int(text) if text else 0
-        return self._score_base
+    def _points(self) -> Points:
+        rating = (
+            self._mode is not None and self._mode.standing_kind is StandingKind.RATING
+        )
+        before = self._rating_before if rating else self._score_before
+        after = self._rating_after if rating else self._score_after
+        if self._original is not None and self._mode is not None:
+            return Points.edited(
+                self._mode.standing_kind, self._original, before.text(), after.text()
+            )
+        base = self._rating_base if rating else self._score_base
+        delta = self._score_input_mode is ScoreInputMode.DELTA
+        amount = self._rating_delta_input if rating else self._score_delta_input
+        return Points(
+            before.text() if base is None else base,
+            (amount if delta else after).text(),
+            delta,
+        )
 
-    def _score_after_value(self) -> int:
-        text = self._score_after.text().strip()
-        return int(text) if text else 0
-
-    def _score_delta_value(self) -> int:
-        text = self._score_delta_input.text().strip()
-        return int(text) if text else 0
-
-    def _rating_before_value(self) -> int | None:
-        if self._editing or self._rating_base is None:
-            text = self._rating_before.text().strip()
-            return int(text) if text else None
-        return self._rating_base
-
-    def _rating_after_value(self) -> int | None:
-        text = self._rating_after.text().strip()
-        return int(text) if text else None
-
-    def _rating_delta_value(self) -> int:
-        text = self._rating_delta_input.text().strip()
-        return int(text) if text else 0
-
-    def _set_delta_warning(self, line: QLineEdit, after: int | None) -> None:
-        """변동폭으로 계산된 '경기 후' 값이 음수면 경고 테두리를 표시한다(Q2)."""
-        set_style_property(line, "warning", after is not None and after < 0)
-
-    def set_score_base(self, base: int) -> None:
-        """직전 점수로 '경기 전'을 표시하고 입력창을 비운다 (spec §4.5)."""
+    def set_score_base(self, base: int, *, keep_input: bool = False) -> None:
+        """직전 점수를 표시한다. 기준 갱신 시 작성 중인 입력은 유지한다."""
         self._score_base = int(base)
         self._score_before_label.setText(str(self._score_base))
         self._score_before.blockSignals(True)
         self._score_before.setText(str(self._score_base))
         self._score_before.blockSignals(False)
-        self._score_delta_input.clear()
-        self._score_after.clear()
+        if not keep_input:
+            self._score_delta_input.clear()
+            self._score_after.clear()
         self._update_delta()
 
-    def set_rank_before(self, tier: str, division: int) -> None:
-        """랭크 모드 경기 전 상태 프리필 (get_last_standing, spec §5.2)."""
-        self._rank_panel.set_before(tier, division)
-
-    def set_rating_before(self, rating: int) -> None:
-        """직전 레이팅으로 '경기 전'을 표시하고 입력창을 비운다 (spec §4.5)."""
-        self._rating_base = int(rating)
-        self._rating_before_label.setText(str(self._rating_base))
-        self._rating_before.blockSignals(True)
-        self._rating_before.setText(str(self._rating_base))
-        self._rating_before.blockSignals(False)
-        self._rating_delta_input.clear()
-        self._rating_after.clear()
+    def apply_record_base(
+        self,
+        value: RankStanding | int | None,
+        *,
+        previous: RankStanding | int | None = None,
+    ) -> None:
+        """자동으로 채운 값만 갱신하고 직접 입력한 값과 변동폭은 보존한다."""
+        if self._mode is None:
+            return
+        if self._mode.standing_kind is StandingKind.RANK:
+            panel = self._rank_panel
+            panel.set_values(
+                *rebase_rank(
+                    previous, value, panel.before_values(), panel.after_values()
+                )
+            )
+            return
+        if self._mode.standing_kind is StandingKind.EVENT_POINTS:
+            self.set_score_base(value if isinstance(value, int) else 0, keep_input=True)
+            return
+        self._rating_base = value if isinstance(value, int) else None
+        text = "" if self._rating_base is None else str(self._rating_base)
+        self._rating_before_label.setText(text)
+        # 직전 기록이 다시 사라지면 첫 경기용 수동 입력이 그대로 보인다.
         self._apply_input_mode()
 
     def _update_delta(self) -> None:
-        kind = self._mode.standing_kind.value if self._mode is not None else None
-        if self._invalid_number() is not None:
-            self._delta.clear()
-            self._rating_delta.clear()
+        if self._mode is None or self._mode.standing_kind is StandingKind.RANK:
             return
-        if kind == StandingKind.RATING.value:
-            self._update_rating_delta()
-        else:
-            self._update_score_delta()
-
-    def _invalid_number(self) -> QLineEdit | None:
-        """QIntValidator가 입력 중 허용하는 미완성 값은 계산하거나 저장하지 않는다."""
-        if self._mode is None or self._mode.standing_kind == StandingKind.RANK:
-            return None
-        fields = (
-            (self._rating_before, self._rating_delta_input, self._rating_after)
-            if self._mode.standing_kind == StandingKind.RATING
-            else (self._score_before, self._score_delta_input, self._score_after)
-        )
-        for line in fields:
-            if line.isHidden() or not line.text():
-                continue
-            # 기존 경기의 계산된 점수는 입력 한도를 넘을 수 있다. 메모 등의 수정은 허용한다.
-            if self._editing and not line.isModified():
-                continue
-            if not line.hasAcceptableInput() or not line.text().isdecimal():
-                return line
-        return None
-
-    def _update_score_delta(self) -> None:
-        if self._editing or self._score_input_mode is ScoreInputMode.DIRECT:
-            # 변화량 표시 (after - before)
-            delta = self._score_after_value() - self._score_before_value()
-            if delta == 0:
-                self._delta.setText("")
-                set_style_property(self._delta, "tone", None)
-            else:
-                set_style_property(
-                    self._delta, "tone", "success" if delta > 0 else "danger"
+        rating = self._mode.standing_kind is StandingKind.RATING
+        label = self._rating_delta if rating else self._delta
+        points = self._points()
+        change = points.calculate(self._result, preview=True, rating=rating)
+        tone = None
+        text = ""
+        if points.delta:
+            line = self._rating_delta_input if rating else self._score_delta_input
+            after = None if isinstance(change, InputIssue) else change[1]
+            set_style_property(line, "warning", after is not None and after < 0)
+            if after is not None:
+                text = (
+                    f"{after:,}" if rating else tr_text("{after}점", after=f"{after:,}")
                 )
-                self._delta.setText(f"{delta:+,}")
-        else:
-            # DELTA: 계산된 '경기 후 점수' 미리보기 (부호는 승/패에 따름)
-            before = self._score_base
-            delta = self._score_delta_value()
-            if self._result == "win":
-                after = before + delta
-            elif self._result == "lose":
-                after = before - delta
-            else:
-                after = None
-            if after is None:
-                self._delta.setText("")
-                set_style_property(self._delta, "tone", None)
-            else:
-                self._delta.setText(tr_text("{after}점", after=f"{after:,}"))
-                set_style_property(self._delta, "tone", None)
-            self._set_delta_warning(self._score_delta_input, after)
-
-    def _update_rating_delta(self) -> None:
-        if self._editing or self._score_input_mode is ScoreInputMode.DIRECT:
-            before = self._rating_before_value()
-            after = self._rating_after_value()
-            if before is None or after is None:
-                self._rating_delta.setText("")
-                set_style_property(self._rating_delta, "tone", None)
-                return
-            delta = after - before
-            if delta == 0:
-                self._rating_delta.setText("")
-                set_style_property(self._rating_delta, "tone", None)
-            else:
-                set_style_property(
-                    self._rating_delta,
-                    "tone",
-                    "success" if delta > 0 else "danger",
-                )
-                self._rating_delta.setText(f"{delta:+,}")
-        else:
-            # DELTA: 계산된 '경기 후 레이팅' 미리보기 (부호는 승/패에 따름)
-            before = self._rating_before_value()
-            delta = self._rating_delta_value()
-            if before is None:
-                after = None
-            elif self._result == "win":
-                after = before + delta
-            elif self._result == "lose":
-                after = before - delta
-            else:
-                after = None
-            if after is None:
-                self._rating_delta.setText("")
-                set_style_property(self._rating_delta, "tone", None)
-            else:
-                self._rating_delta.setText(f"{after:,}")
-                set_style_property(self._rating_delta, "tone", None)
-            self._set_delta_warning(self._rating_delta_input, after)
+        elif not isinstance(change, InputIssue):
+            before, after = change
+            if before is not None and after is not None and after != before:
+                tone = "success" if after > before else "danger"
+                text = f"{after - before:+,}"
+        set_style_property(label, "tone", tone)
+        label.setText(text)
 
     # ----- 덱 목록 -----
     def set_decks(self, decks: list[str]) -> None:
@@ -621,143 +559,112 @@ class DetailForm(QWidget):
     # ----- 값 입출력 -----
     def values(self) -> dict | None:
         """검증된 입력값 dict. 검증 실패 시 None (구체적 메시지는 validation_error())."""
-        self._validation_error = None
+        self._validation_issue = None
         my_deck = self._my_deck.resolve()
         opp_deck = self._deck.resolve()
 
-        for combo, resolved in ((self._my_deck, my_deck), (self._deck, opp_deck)):
-            if resolved is None:
-                combo.mark_invalid()
-            else:
-                combo.clear_invalid()
-        if my_deck is None or opp_deck is None:
-            self._validation_error = tr_text(
-                "내 덱 / 상대 덱을 후보에서 정확히 선택하세요"
-            )
+        ranked = (
+            self._mode is not None and self._mode.standing_kind is StandingKind.RANK
+        )
+        record = build_game(
+            mode=self._mode,
+            result=self._result,
+            turn_order=self._turn.value(),
+            turns=self._turns.value(),
+            end_reason=self._reason.value(),
+            my_deck=my_deck,
+            opp_deck=opp_deck,
+            note=self._note.text(),
+            memo_enabled=self._memo_enabled,
+            original=self._original,
+            points=None if ranked else self._points(),
+            rank_before=self._rank_panel.before_values() if ranked else None,
+            rank_after=self._rank_panel.after_values() if ranked else None,
+        )
+        if self._result is not None:
+            for combo, resolved in ((self._my_deck, my_deck), (self._deck, opp_deck)):
+                if resolved is None:
+                    combo.mark_invalid()
+                else:
+                    combo.clear_invalid()
+        if isinstance(record, InputIssue):
+            self._validation_issue = record
             return None
+        return record
 
-        values = {
-            "turn_order": self._turn.value(),
-            "my_deck": my_deck,
-            "opp_deck": opp_deck,
-            "turns": self._turns.value(),
-            "end_reason": self._reason.value(),
-            "note": "" if not self._memo_enabled else self._note.text().strip(),
-            "standing_kind": (
-                self._mode.standing_kind.value if self._mode is not None else None
-            ),
-            "play_context_id": (
-                self._mode.play_context_id if self._mode is not None else None
-            ),
-        }
-        if self._mode is None:
-            return values
-
-        invalid = self._invalid_number()
-        if invalid is not None:
-            self._validation_error = tr_text(
-                "{field} 입력 범위는 0~9,999,999입니다.",
-                field=invalid.placeholderText(),
+    def _message(self, issue: InputIssue) -> str:
+        if issue.field in ("my_deck", "opp_deck"):
+            return tr_text("내 덱 / 상대 덱을 후보에서 정확히 선택하세요")
+        if issue.field == "result":
+            return tr_text("승/패를 선택하세요")
+        if issue.field == "rank":
+            return tr_text("랭크를 선택하세요")
+        if issue.field not in ("before", "after", "delta"):
+            return tr_text("입력값을 확인하세요")
+        rating = (
+            self._mode is not None and self._mode.standing_kind is StandingKind.RATING
+        )
+        if issue.reason == "range":
+            line = {
+                "before": self._rating_before if rating else self._score_before,
+                "after": self._rating_after if rating else self._score_after,
+                "delta": self._rating_delta_input
+                if rating
+                else self._score_delta_input,
+            }[issue.field]
+            line.setFocus()
+            return tr_text(
+                "{field} 입력 범위는 0~9,999,999입니다.", field=line.placeholderText()
             )
-            invalid.setFocus()
-            return None
-
-        kind = self._mode.standing_kind.value
-        if kind == StandingKind.EVENT_POINTS.value:
-            if self._editing:
-                before_text = self._score_before.text().strip()
-                after_text = self._score_after.text().strip()
-                if not before_text or not after_text:
-                    self._validation_error = tr_text("경기 전/후 점수를 입력하세요")
-                    return None
-                values["event_points_before"] = int(before_text)
-                values["event_points_after"] = int(after_text)
-            elif self._score_input_mode is ScoreInputMode.DELTA:
-                delta_text = self._score_delta_input.text().strip()
-                if not delta_text:
-                    self._validation_error = tr_text("점수 변동폭을 입력하세요")
-                    return None
-                if self._result is None:
-                    self._validation_error = tr_text("승/패를 선택하세요")
-                    return None
-                delta = int(delta_text)
-                before = self._score_base
-                after = before + delta if self._result == "win" else before - delta
-                if after < 0:
-                    self._validation_error = tr_text(
-                        "경기 후 점수는 0 이상의 정수여야 합니다"
-                    )
-                    return None
-                values["event_points_before"] = before
-                values["event_points_after"] = after
-            else:  # DIRECT
-                after_text = self._score_after.text().strip()
-                if not after_text:
-                    self._validation_error = tr_text("경기 후 점수를 입력하세요")
-                    return None
-                values["event_points_before"] = self._score_base
-                values["event_points_after"] = int(after_text)
-        elif kind == StandingKind.RANK.value:
-            before = self._rank_panel.before_values()
-            after = self._rank_panel.after_values()
-            if before is None or after is None:
-                self._validation_error = tr_text("랭크를 선택하세요")
-                return None
-            values["rank_tier_before"], values["rank_division_before"] = before
-            values["rank_tier_after"], values["rank_division_after"] = after
-        elif kind == StandingKind.RATING.value:
-            if self._editing:
-                before_text = self._rating_before.text().strip()
-                after_text = self._rating_after.text().strip()
-                if not before_text or not after_text:
-                    self._validation_error = tr_text("경기 전/후 레이팅을 입력하세요")
-                    return None
-                values["rating_before"] = int(before_text)
-                values["rating_after"] = int(after_text)
-            elif self._score_input_mode is ScoreInputMode.DELTA:
-                before = self._rating_before_value()
-                if before is None:
-                    self._validation_error = tr_text("경기 전 레이팅을 입력하세요")
-                    return None
-                delta_text = self._rating_delta_input.text().strip()
-                if not delta_text:
-                    self._validation_error = tr_text("레이팅 변동폭을 입력하세요")
-                    return None
-                if self._result is None:
-                    self._validation_error = tr_text("승/패를 선택하세요")
-                    return None
-                delta = int(delta_text)
-                after = before + delta if self._result == "win" else before - delta
-                values["rating_before"] = before
-                values["rating_after"] = after
-            else:  # DIRECT
-                before = self._rating_before_value()
-                if before is None:
-                    self._validation_error = tr_text("경기 전 레이팅을 입력하세요")
-                    return None
-                after_text = self._rating_after.text().strip()
-                if not after_text:
-                    self._validation_error = tr_text("경기 후 레이팅을 입력하세요")
-                    return None
-                values["rating_before"] = before
-                values["rating_after"] = int(after_text)
-        return values
+        if issue.reason == "negative":
+            return tr_text("경기 후 점수는 0 이상의 정수여야 합니다")
+        if self._original is not None:
+            return (
+                tr_text("경기 전/후 레이팅을 입력하세요")
+                if rating
+                else tr_text("경기 전/후 점수를 입력하세요")
+            )
+        if issue.field == "delta":
+            return (
+                tr_text("레이팅 변동폭을 입력하세요")
+                if rating
+                else tr_text("점수 변동폭을 입력하세요")
+            )
+        if issue.field == "before":
+            return tr_text("경기 전 레이팅을 입력하세요")
+        return (
+            tr_text("경기 후 레이팅을 입력하세요")
+            if rating
+            else tr_text("경기 후 점수를 입력하세요")
+        )
 
     def validation_error(self) -> str | None:
         """마지막 values() 호출의 검증 실패 메시지. 없으면 None."""
-        return self._validation_error
+        return self._message(self._validation_issue) if self._validation_issue else None
+
+    def needs_base_check(self) -> bool:
+        return (
+            self._validation_issue is not None
+            and self._validation_issue.depends_on_base
+        )
 
     def set_values(self, row) -> None:
         """편집용: 기존 레코드로 폼 채우기 (모드별 상태 포함)."""
-        self._editing = True
+        self._original = dict(row)
+        self._result = row["result"]
         self._turn.setValue(row["turn_order"])
         self._reason.setValue(row["end_reason"])
-        self._turns.set_value(int(row["turns"]) if row["turns"] else 1)
+        self._turns.set_value(visible_turns(row["turns"]))
         self._my_deck.clear_invalid()
         self._my_deck.set_deck(row["my_deck"] or "")
         self._deck.clear_invalid()
         self._deck.set_deck(row["opp_deck"] or "")
-        self._note.setText(row["note"] or "")
+        note = row["note"] or ""
+        # Qt counts UTF-16 units. Long web notes can exceed QLineEdit's default.
+        self._note.setMaxLength(
+            max(self._note.maxLength(), len(note.encode("utf-16-le")) // 2)
+        )
+        self._note.setText(note)
 
         kind = row["standing_kind"]
         if kind == StandingKind.RANK.value:
@@ -786,19 +693,15 @@ class DetailForm(QWidget):
                 str(row["rating_after"]) if row["rating_after"] is not None else ""
             )
         else:
-            base = (
-                int(row["event_points_before"])
-                if row["event_points_before"] is not None
-                else 0
-            )
-            self.set_score_base(base)
-            if row["event_points_after"] is not None:
-                self._score_after.setText(str(row["event_points_after"]))
+            before = row["event_points_before"]
+            after = row["event_points_after"]
+            self._score_before.setText("" if before is None else str(before))
+            self._score_after.setText("" if after is None else str(after))
         self._apply_input_mode()
 
     def reset(self, score_base: int = 0, my_deck: str = "") -> None:
         """저장 후 신규 입력용 기본값으로 초기화. 내 덱은 직전값으로 프리필."""
-        self._editing = False
+        self._original = None
         self._result = None
         self._turn.setValue("first")
         self._reason.setValue("regular")

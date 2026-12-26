@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..enums import RESULT_COLORS, results_for_language
-from ..game_service import GameService
+from ..game_service import GameService, SaveResult
 from ..i18n import mode_display_name, tr_text
 from ..models import GameMode, StandingKind
 from .detail_form import DetailForm
@@ -34,7 +34,6 @@ class EditDialog(QDialog):
         super().__init__(parent)
         self._games = games
         self._row = row
-        self._id = int(row["id"])
 
         self.setWindowTitle(tr_text("기록 편집"))
         self.setMinimumWidth(scaled(360))
@@ -104,17 +103,24 @@ class EditDialog(QDialog):
         )
 
     def _on_save(self) -> None:
+        self.form.set_result(self._result.value())
         values = self.form.values()
         if values is None:
             self._status.setText(
                 self.form.validation_error() or tr_text("입력값을 확인하세요")
             )
             return
-        record = {
-            **values,
-            "result": self._result.value(),
-            # played_at(게임 시각)은 보존
-            "played_at": self._row["played_at"],
-        }
-        self._games.update_game(self._id, record)
+        result = self._games.edit_game(self._row, values)
+        if result is SaveResult.RETRY:
+            self._status.setText(
+                tr_text("기록을 저장하지 못했습니다. 다시 시도해 주세요.")
+            )
+            return
+        if result is SaveResult.CONFLICT:
+            self._status.setText(
+                tr_text(
+                    "기록이 변경되었습니다. 최신 기록을 확인한 뒤 다시 시도해 주세요."
+                )
+            )
+            return
         self.accept()

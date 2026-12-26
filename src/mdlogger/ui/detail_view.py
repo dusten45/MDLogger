@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..i18n import tr_text
+from ..models import RecordBase
 from .detail_form import DetailForm
 from .theme import scaled, set_style_property
 from .widgets import ResultSelect
@@ -20,10 +21,12 @@ from .widgets import ResultSelect
 
 class DetailView(QWidget):
     back_requested = Signal()
-    confirmed = Signal(dict)  # 폼 값(result 포함)
+    base_check_requested = Signal(object)
+    confirmed = Signal(object, dict)  # 작성 기준과 확정된 경기
 
     def __init__(self, decks: list[str], parent=None):
         super().__init__(parent)
+        self._base: RecordBase | None = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(scaled(14), scaled(10), scaled(14), scaled(10))
@@ -89,9 +92,20 @@ class DetailView(QWidget):
         self.form.set_result(result)
         self._status.clear()
 
-    def set_mode(self, mode) -> None:
-        """선택된 GameMode를 폼에 전달한다 (spec §6.2)."""
-        self.form.set_mode(mode)
+    def start_record(self, deck: str, base: RecordBase) -> None:
+        self._base = base
+        self.form.set_mode(base.mode)
+        self.reset_result()
+        self.form.reset(my_deck=deck)
+        self.form.apply_record_base(base.value)
+
+    def review_base(self, base: RecordBase) -> None:
+        previous = self._base.value if self._base is not None else None
+        self._base = base
+        self.form.apply_record_base(base.value, previous=previous)
+        self._status.setText(
+            tr_text("경기 전 상태가 바뀌었습니다. 확인 후 다시 저장하세요.")
+        )
 
     def result(self) -> str | None:
         return self._result_select.value()
@@ -103,17 +117,20 @@ class DetailView(QWidget):
         self._result_select.setValue(None)
         self.form.set_result(None)
 
+    def show_save_error(self, message: str | None = None) -> None:
+        self._status.setText(
+            message or tr_text("기록을 저장하지 못했습니다. 다시 시도해 주세요.")
+        )
+
     def _on_confirm(self) -> None:
-        result = self._result_select.value()
-        if result is None:
-            self._status.setText(tr_text("승/패를 선택하세요"))
-            return
+        self.form.set_result(self.result())
         values = self.form.values()
-        if values is None:
+        if values is None or self._base is None:
             self._status.setText(
                 self.form.validation_error() or tr_text("입력값을 확인하세요")
             )
+            if self._base is not None and self.form.needs_base_check():
+                self.base_check_requested.emit(self._base)
             return
-        values["result"] = result
         self._status.clear()
-        self.confirmed.emit(values)
+        self.confirmed.emit(self._base, values)
