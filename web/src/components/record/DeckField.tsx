@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { parseDeck, serializeDeck } from "../../decks/deckSelection";
 import { matchesDeckSearch } from "../../i18n/deckTranslations";
 import { useI18n } from "../../i18n/useI18n";
@@ -19,7 +19,8 @@ export function DeckField({ id, label, value, decks, onChange }: Props) {
     const [query, setQuery] = useState("");
     const [active, setActive] = useState(-1);
     const open = snapshot !== null;
-    const selected = parseDeck(value, decks);
+    const themes = useMemo(() => new Set(decks), [decks]);
+    const selected = parseDeck(value, themes);
     const options = decks.filter(key => !selected.includes(key) && matchesDeckSearch(key, query));
     const listId = id + "-options";
     const activeId = open && options[active] ? listId + "-" + active : undefined;
@@ -75,12 +76,12 @@ export function DeckField({ id, label, value, decks, onChange }: Props) {
             <div className="deck-combo__tags">
                 {selected.map(key => <button type="button" key={key} className="deck-combo__tag"
                     onMouseDown={event => event.preventDefault()}
-                    aria-label={t("{deck} 제거", { deck: formatDeck(key) })}
+                    aria-label={t("{deck} 제거", { deck: formatDeck(key, themes) })}
                     onClick={() => {
                         onChange(serializeDeck(selected.filter(item => item !== key)));
                         setActive(-1);
                         input.current?.focus();
-                    }}>{formatDeck(key)} ×</button>)}
+                    }}>{formatDeck(key, themes)} ×</button>)}
                 <input ref={input} className="deck-combo__input" id={id} type="text"
                     role="combobox" aria-autocomplete="list" aria-haspopup="grid"
                     aria-expanded={open} aria-controls={listId} aria-activedescendant={activeId}
@@ -99,12 +100,12 @@ export function DeckField({ id, label, value, decks, onChange }: Props) {
                             <div role="gridcell" id={listId + "-" + index} aria-selected={index === active}>
                                 <button type="button" tabIndex={-1} className="deck-combo__option"
                                     data-active={index === active} onClick={() => add(key, false)}>
-                                    {formatDeck(key)}
+                                    {formatDeck(key, themes)}
                                 </button>
                             </div>
                             <div role="gridcell">
                                 <button type="button" tabIndex={-1}
-                                    aria-label={t("{deck} 추가 후 계속 선택", { deck: formatDeck(key) })}
+                                    aria-label={t("{deck} 추가 후 계속 선택", { deck: formatDeck(key, themes) })}
                                     onClick={() => add(key, true)}>＋</button>
                             </div>
                         </div>

@@ -29,9 +29,11 @@ export function catalogOverlaps(themes: readonly string[]) {
     return themes.flatMap(name => themes.filter(key => name.startsWith(key + " ")).map(key => [key, name]));
 }
 
-export function parseDeck(value: string, themes: readonly string[] = bundledThemes): string[] {
+export type ThemeKeys = readonly string[] | ReadonlySet<string>;
+
+export function parseDeck(value: string, themes: ThemeKeys = bundledThemes): string[] {
     if (!value) return [];
-    const keys = new Set(themes);
+    const keys = "has" in themes ? themes : new Set(themes);
     const results: string[][] = [];
     function visit(start: number, selected: string[]) {
         for (let end = start; end <= value.length && results.length < 2; end++) {

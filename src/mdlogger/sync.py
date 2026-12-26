@@ -6,13 +6,11 @@ import json
 import os
 import sys
 import threading
-import urllib.error
-import urllib.request
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .decks import load_decks, save_decks, validated_catalog
+from .decks import bundled_catalog, read_cached_catalog, save_decks, validated_catalog
 from .local_reset import data_root_lock
 from .paths import (
     DECKS_PATH,
@@ -45,6 +43,9 @@ def _fetch_remote(url: str, etag: str | None) -> tuple[list[str] | None, str | N
     네트워크/HTTP/JSON 오류는 호출자(``sync_decks``)가 처리하도록 그대로 raise 한다.
     원격이 JSON 배열이 아니면 ``ValueError`` 를 낸다.
     """
+    import urllib.error
+    import urllib.request
+
     _require_https(url)
     headers = {"User-Agent": _USER_AGENT}
     if etag:
@@ -67,7 +68,8 @@ def _fetch_remote(url: str, etag: str | None) -> tuple[list[str] | None, str | N
 
 def _load_state(state_path: Path) -> dict:
     try:
-        return json.loads(state_path.read_text(encoding="utf-8"))
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+        return state if isinstance(state, dict) else {}
     except (OSError, json.JSONDecodeError, ValueError):
         return {}
 
@@ -101,7 +103,10 @@ def sync_decks(
     try:
         with data_root_lock(decks_path.parent):
             ensure_data_dir()
-            etag = _load_state(state_path).get("etag") if decks_path.is_file() else None
+            etag = _load_state(state_path).get("etag")
+            # A 304 cannot repair a missing or invalid local theme list.
+            if not isinstance(etag, str) or read_cached_catalog(decks_path) is None:
+                etag = None
 
         remote, new_etag = _fetch_remote(url, etag)
         if remote is None:  # 304 Not Modified
@@ -110,8 +115,8 @@ def sync_decks(
         with _BACKGROUND_SYNC_LOCK, data_root_lock(decks_path.parent):
             if generation is not None and generation != _BACKGROUND_SYNC_GENERATION:
                 return
-            local = load_decks(decks_path)
-            merged = validated_catalog(remote, local)
+            local = read_cached_catalog(decks_path)
+            merged = validated_catalog(remote, local or bundled_catalog() or [])
             if merged != local:
                 save_decks(merged, decks_path)
             _save_state(state_path, new_etag)

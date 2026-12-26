@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+from functools import cached_property, lru_cache
 from unicodedata import normalize
 
 from PySide6.QtCore import QEvent, QPoint, QRect, QSignalBlocker, QSize, Qt, Signal
@@ -153,7 +154,7 @@ class SingleSelect(QWidget):
             layout = FlowLayout(self, spacing=METRICS.space_2)
 
         for i, (value, text) in enumerate(options):
-            btn = _SegmentButton(text)
+            btn = _SegmentButton(text, self)
             btn.setCheckable(True)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.setMinimumHeight(METRICS.control_height)
@@ -265,6 +266,12 @@ class ResultSelect(QWidget):
                 self._group.setExclusive(True)
 
 
+@lru_cache(maxsize=512)
+def _search_terms(key: str) -> tuple[str, ...]:
+    # Translation aliases are bundled and independent of the UI language.
+    return tuple(normalize("NFKC", term).casefold() for term in deck_search_terms(key))
+
+
 class SearchableDeckCombo(QWidget):
     """Tags hold canonical keys. The line edit only filters the remaining themes."""
 
@@ -273,6 +280,7 @@ class SearchableDeckCombo(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._decks: list[str] = []
+        self._themes: frozenset[str] = frozenset()
         self._selected: tuple[str, ...] = ()
         self._snapshot: tuple[str, ...] | None = None
         self._composing = False
@@ -282,26 +290,35 @@ class SearchableDeckCombo(QWidget):
         self._search.setMinimumHeight(METRICS.control_height_small)
         self._flow.addWidget(self._search)
         self.setFocusProxy(self._search)
-        self._popup = QTreeWidget(self)
-        self._popup.hide()
-        self._popup.setHeaderHidden(True)
-        self._popup.setRootIsDecorated(False)
-        self._popup.setColumnCount(2)
-        self._popup.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self._popup.header().setStretchLastSection(False)
-        self._popup.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        self._popup.header().resizeSection(1, scaled(44))
-        self._popup.itemClicked.connect(self._clicked)
         self._search.textChanged.connect(self._show)
         self._search.installEventFilter(self)
 
+    @cached_property
+    def _popup(self) -> QTreeWidget:
+        popup = QTreeWidget(self)
+        popup.hide()
+        popup.setHeaderHidden(True)
+        popup.setRootIsDecorated(False)
+        popup.setColumnCount(2)
+        popup.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        popup.header().setStretchLastSection(False)
+        popup.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        popup.header().resizeSection(1, scaled(44))
+        popup.itemClicked.connect(self._clicked)
+        return popup
+
     def set_decks(self, decks: list[str]) -> None:
         self._decks = normalize_catalog(decks)
+        self._themes = frozenset(self._decks)
         self.set_deck("")
 
     def set_deck(self, value: str) -> None:
         self._close()
-        self._select(parse_deck(value, self._decks), notify=False)
+        keys = parse_deck(value, self._themes)
+        if keys == self._selected:
+            self.clear_invalid()
+            return
+        self._select(keys, notify=False)
 
     def current_deck(self) -> str:
         return serialize_deck(self._selected)
@@ -319,7 +336,7 @@ class SearchableDeckCombo(QWidget):
                 button.hide()
                 button.deleteLater()
         for key in self._selected:
-            label = deck_display_name(key)
+            label = deck_display_name(key, themes=self._themes)
             tag = QPushButton(f"{label}  ×")
             tag.setAutoDefault(False)
             tag.setAccessibleName(tr_text("{deck} 제거", deck=label))
@@ -373,13 +390,13 @@ class SearchableDeckCombo(QWidget):
                 app.installEventFilter(self)
         self._popup.clear()
         needle = normalize("NFKC", query.strip()).casefold()
+        items = []
         for key in self._decks:
-            if key in self._selected or not any(
-                needle in normalize("NFKC", term).casefold()
-                for term in deck_search_terms(key)
+            if key in self._selected or (
+                needle and not any(needle in term for term in _search_terms(key))
             ):
                 continue
-            label = deck_display_name(key)
+            label = deck_display_name(key, themes=self._themes)
             item = QTreeWidgetItem([label, "＋"])
             item.setData(0, Qt.ItemDataRole.UserRole, key)
             item.setToolTip(0, label)
@@ -387,11 +404,12 @@ class SearchableDeckCombo(QWidget):
             item.setData(1, Qt.ItemDataRole.AccessibleTextRole, item.toolTip(1))
             item.setTextAlignment(1, Qt.AlignmentFlag.AlignCenter)
             item.setSizeHint(0, QSize(0, METRICS.control_height_small))
-            self._popup.addTopLevelItem(item)
-        if not self._popup.topLevelItemCount():
+            items.append(item)
+        if not items:
             empty = QTreeWidgetItem([tr_text("일치하는 덱이 없습니다.")])
             empty.setDisabled(True)
-            self._popup.addTopLevelItem(empty)
+            items.append(empty)
+        self._popup.addTopLevelItems(items)
         window = self.window()
         if self._popup.parentWidget() is not window:
             self._popup.setParent(window)

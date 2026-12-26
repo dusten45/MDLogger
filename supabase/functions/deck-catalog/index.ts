@@ -6,7 +6,7 @@
 // - 조회 흐름: TTL(5분) 안이면 캐시 반환 → 지났으면 If-None-Match 재검증 →
 //   304면 확인 시각 갱신 → 변경 시 배열/크기/문자열 검증 후 원자 교체 →
 //   Gist 실패 시 마지막 정상 캐시(stale) 반환 → 캐시도 없으면 503.
-// - 공백 제거·중복 제거·"기타" 포함을 보장한다.
+// - 클라이언트와 같은 공백 규칙으로 검사하고 중복을 제거한다.
 // - 호출은 로그인 access token을 요구한다(무분별한 proxy 사용 방지).
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
@@ -51,36 +51,22 @@ async function sha256(text: string): Promise<string> {
     .join("");
 }
 
-// 공백 제거·중복 제거·"기타" 포함을 보장한다. 손상(비배열/비문자열/과대)은 null.
+function validTheme(item: unknown): item is string {
+  return typeof item === "string" && Array.from(item).length <= MAX_DECK_LENGTH &&
+    /^\S+( \S+)*$/u.test(item);
+}
+
 function normalizeDecks(raw: unknown): string[] | null {
-  if (!Array.isArray(raw)) {
+  if (!Array.isArray(raw) || raw.length > MAX_DECKS || !raw.every(validTheme)) {
     return null;
   }
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const item of raw) {
-    if (typeof item !== "string") {
-      return null;
-    }
-    const trimmed = item.trim();
-    if (!trimmed) {
-      continue;
-    }
-    if (trimmed.length > MAX_DECK_LENGTH) {
-      return null;
-    }
-    if (!seen.has(trimmed)) {
-      seen.add(trimmed);
-      out.push(trimmed);
-    }
-  }
-  if (out.length > MAX_DECKS) {
-    return null;
-  }
+  const out = [...new Set(raw)];
   if (!out.includes("비공개") || out.length < 3) return null;
   if (!out.includes(OTHER)) {
     out.push(OTHER);
   }
+  if (out.length > MAX_DECKS ||
+      out.some(key => out.some(other => key.startsWith(other + " ")))) return null;
   return out;
 }
 
@@ -123,7 +109,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return jsonResponse(401, { code: "unauthorized" });
   }
 
-  const { data: cacheRow, error: cacheError } = await supabase
+  const { data: stored, error: cacheError } = await supabase
     .from("theme_catalog_cache")
     .select("*")
     .eq("id", 1)
@@ -137,6 +123,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const gistUrl = Deno.env.get("THEME_CATALOG_URL") ??
     "https://gist.githubusercontent.com/dusten45/f7c427c57a0842f05cf8b2e3aeb011c3/raw/decks.json";
   if (!gistUrl?.startsWith("https://")) return jsonResponse(503, { code: "catalog_disabled" });
+
+  // 이전 버전에서 잘못된 공백을 허용한 캐시는 ETag 없이 다시 받는다.
+  const cacheRow: CacheRow | null = stored && normalizeDecks(stored.decks) ? stored : null;
 
   // TTL 안이면 캐시 반환.
   if (cacheRow) {
@@ -191,8 +180,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const decks = normalizeDecks(raw);
-  if (!decks || cacheRow?.decks.some((key: string) => !decks.includes(key)) ||
-      decks.some(key => decks.some(other => key.startsWith(other + " ")))) {
+  const required = Array.isArray(stored?.decks) ? stored.decks.filter(validTheme) : [];
+  if (!decks || required.some((key: string) => !decks.includes(key))) {
     return staleOr503(cacheRow);
   }
 
@@ -201,7 +190,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const nowIso = new Date().toISOString();
   const changed = cacheRow?.content_hash !== contentHash;
 
-  if (cacheRow) {
+  if (stored) {
     await supabase
       .from("theme_catalog_cache")
       .update({
@@ -210,7 +199,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         source_url: gistUrl,
         content_hash: contentHash,
         last_checked_at: nowIso,
-        last_changed_at: changed ? nowIso : cacheRow.last_changed_at,
+        last_changed_at: changed ? nowIso : stored.last_changed_at,
         updated_at: nowIso,
       })
       .eq("id", 1);

@@ -1,6 +1,6 @@
 """Single-theme catalog and canonical, reversible deck names."""
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Sequence, Set
 from functools import cache
 
 SPECIAL = ("기타", "비공개")
@@ -25,11 +25,11 @@ def catalog_overlaps(themes: Iterable[str]) -> list[tuple[str, str]]:
     ]
 
 
-def parse_deck(value: str, themes: Sequence[str]) -> tuple[str, ...]:
+def parse_deck(value: str, themes: Sequence[str] | Set[str]) -> tuple[str, ...]:
     """Return only a unique ordered decomposition. Never interpret aliases as keys."""
     if not value:
         return ()
-    keys = set(themes)
+    keys = themes if isinstance(themes, (set, frozenset)) else set(themes)
 
     @cache
     def visit(start: int, previous: str) -> tuple[tuple[str, ...], ...]:

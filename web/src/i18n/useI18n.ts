@@ -1,4 +1,5 @@
 import { useCallback, useContext, useState } from "react";
+import type { ThemeKeys } from "../decks/deckSelection";
 import { SettingsContext } from "../settings/context";
 import { parseUiLanguage, type UiLanguage } from "../settings/webSettings";
 import { formatDeckName } from "./deckTranslations";
@@ -11,7 +12,7 @@ export interface UseI18nResult {
         sourceText: string,
         params?: Readonly<Record<string, string | number>>,
     ): string;
-    formatDeck(deckKey: string): string;
+    formatDeck(deckKey: string, themes?: ThemeKeys): string;
 }
 
 export function useI18n(): UseI18nResult {
@@ -42,7 +43,7 @@ export function useI18n(): UseI18nResult {
     );
 
     const formatDeck = useCallback(
-        (deckKey: string) => formatDeckName(deckKey, language),
+        (deckKey: string, themes?: ThemeKeys) => formatDeckName(deckKey, language, themes),
         [language],
     );
 

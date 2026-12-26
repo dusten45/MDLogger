@@ -1,7 +1,7 @@
 // 덱 다국어 표시명 및 검색 별칭 사전 (데스크톱 `src/mdlogger/data/deck_translations.json`과 동일).
 // 저장값(`my_deck`, `opp_deck`)은 항상 정본 한국어 덱 키를 유지하며, 화면 표시와 검색에만 사용한다.
 
-import { parseDeck } from "../decks/deckSelection";
+import { bundledThemes, parseDeck, type ThemeKeys } from "../decks/deckSelection";
 import { parseUiLanguage, type UiLanguage } from "../settings/webSettings";
 
 export interface DeckTranslationEntry {
@@ -669,10 +669,15 @@ export const DECK_TRANSLATIONS: Readonly<Record<string, DeckTranslationEntry>> =
         },
     };
 
+function translationFor(key: string): DeckTranslationEntry | undefined {
+    return Object.prototype.hasOwnProperty.call(DECK_TRANSLATIONS, key) ? DECK_TRANSLATIONS[key] : undefined;
+}
+
 /** 정본 한국어 덱 키에 대한 활성 언어 표시명을 반환한다. 사전에 없으면 원문 키를 반환한다. */
 export function formatDeckName(
     deckKey: string,
     language: UiLanguage | string | undefined = "ko",
+    themes: ThemeKeys = bundledThemes,
 ): string {
     const cleaned = deckKey.trim();
     if (!cleaned) {
@@ -682,9 +687,9 @@ export function formatDeckName(
     if (lang === "ko") {
         return cleaned;
     }
-    const keys = parseDeck(cleaned);
-    if (keys.length) return keys.map(key => DECK_TRANSLATIONS[key]?.[lang] || key).join(" ");
-    const entry = DECK_TRANSLATIONS[cleaned];
+    const keys = parseDeck(cleaned, themes);
+    if (keys.length) return keys.map(key => translationFor(key)?.[lang] || key).join(" ");
+    const entry = translationFor(cleaned);
     if (!entry) {
         return cleaned;
     }
@@ -699,7 +704,7 @@ export function getDeckSearchTerms(deckKey: string): string[] {
         return [];
     }
     const terms: string[] = [cleaned];
-    const entry = DECK_TRANSLATIONS[cleaned];
+    const entry = translationFor(cleaned);
     if (entry) {
         for (const item of [entry.en, entry.ja, ...entry.aliases]) {
             const candidate = item.trim();
