@@ -13,7 +13,7 @@ from mdlogger.i18n import UiLanguage, install_translators
 from mdlogger.models import GameMode, StandingKind
 from mdlogger.ui.detail_form import DetailForm
 from mdlogger.ui.detail_view import DetailView
-from mdlogger.ui.stats_window import StatsWindow
+from mdlogger.ui.main_window import MainWindow
 from mdlogger.ui.theme import apply_theme
 
 
@@ -81,6 +81,8 @@ class AnalysisUiTests(unittest.TestCase):
         form.reset(score_base=200, my_deck="백룡")
         form._deck.set_deck("염왕")
         form.set_result("win")
+        form._score_delta_input.setText("１２３")
+        self.assertIsNone(form.values())
         form._score_delta_input.setText("99999999")
         self.assertIsNone(form.values())
         self.assertIn("9,999,999", form.validation_error() or "")
@@ -106,9 +108,14 @@ class AnalysisUiTests(unittest.TestCase):
                     "opp_deck": "염왕",
                 }
             )
-        window = StatsWindow(games, load_decks())
+        main = MainWindow(games, load_decks())
+        main.open_stats()
+        window = main._stats
+        assert window is not None
+        self.assertIsNone(window._seasons)
         window._subtabs.setCurrentIndex(2)
         panel = window._seasons
+        assert panel is not None
         panel.kind.setCurrentIndex(panel.kind.findData("event_points"))
         first = panel.a.currentData(), panel.b.currentData()
         for expected, change in ((first[::-1], "−50.0%p"), (first, "+50.0%p")):
@@ -117,3 +124,18 @@ class AnalysisUiTests(unittest.TestCase):
             cell = panel.table.item(3, 3)
             assert cell is not None
             self.assertEqual(cell.text(), change)
+
+        self.assertIsNone(window._records)
+        window._tabs.setCurrentIndex(1)
+        window._mode_filter.setCurrentIndex(window._mode_filter.findData("wcq-2026"))
+        records = window._records
+        assert records is not None
+        self.assertEqual(records.rowCount(), 1)
+        last = games.get_last_game()
+        assert last is not None
+        self.assertEqual(records.index(0, 0).data(Qt.ItemDataRole.UserRole), last["id"])
+        window.close()
+        games.delete_game(last)
+        main.open_stats()
+        self.assertIs(main._stats, window)
+        self.assertEqual(records.rowCount(), 0)

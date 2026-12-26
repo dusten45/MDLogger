@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import pyqtgraph as pg
-from PySide6.QtCore import QSignalBlocker, Qt, Signal
+from typing import TYPE_CHECKING
+
+from PySide6.QtCore import QAbstractTableModel, QModelIndex, QSignalBlocker, Qt, Signal
 from PySide6.QtGui import QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -14,6 +15,8 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QSpinBox,
+    QStackedWidget,
+    QTableView,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -27,7 +30,10 @@ from ..i18n import tr_text as tr
 from .theme import METRICS, current_colors, scaled, set_style_property
 from .widgets import SearchableDeckCombo
 
-_FIELDS = (
+if TYPE_CHECKING:
+    import pyqtgraph as pg
+
+_FIELDS: tuple[tuple[a.Field, str], ...] = (
     ("overall", "전체 승률"),
     ("first", "선공 승률"),
     ("second", "후공 승률"),
@@ -42,8 +48,7 @@ def _label(text: str = "") -> QLabel:
     return widget
 
 
-def _table(title: str) -> QTableWidget:
-    table = QTableWidget()
+def _configure_table(table: QTableView, title: str) -> None:
     table.setAccessibleName(tr(title))
     table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
     table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -52,6 +57,11 @@ def _table(title: str) -> QTableWidget:
     table.horizontalHeader().setStretchLastSection(True)
     table.setMinimumHeight(scaled(200))
     table.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+
+
+def _table(title: str, parent: QWidget) -> QTableWidget:
+    table = QTableWidget(parent)
+    _configure_table(table, title)
     return table
 
 
@@ -91,7 +101,7 @@ def _rate(wins: int, games: int) -> str:
     return f"{a.decimal(100 * wins, games)}% · {sample}\n{tr('90% 신뢰 구간')} {a.interval(wins, games)}"
 
 
-def _metric(summary: a.Summary, field: str):
+def _metric(summary: a.Summary, field: a.Field):
     value, n = summary.sample(field)
     if field == "turns":
         return f"{a.decimal(value, n)} · {tr('{n}판', n=n)}"
@@ -115,9 +125,11 @@ def _comparison(left: a.Summary, right: a.Summary, *, recent=False) -> list:
 
 
 class OverviewPanel(QWidget):
-    def __init__(self, chart: QWidget):
-        super().__init__()
-        self.data: dict = {}
+    chart_requested = Signal()
+
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.data: a.Overview | None = None
         self.points: list[int] = []
         layout = QVBoxLayout(self)
         self.record = _label()
@@ -128,23 +140,25 @@ class OverviewPanel(QWidget):
         layout.addWidget(self.streak)
         layout.addWidget(self.results)
         controls = QHBoxLayout()
-        self.window_size = QComboBox()
+        self.window_size = QComboBox(self)
         self.window_size.setAccessibleName(tr("최근 경기"))
         for n in a.WINDOWS:
             self.window_size.addItem(tr("{n}판", n=n), n)
-        self.window_size.setCurrentIndex(1)
+        self.window_size.setCurrentIndex(self.window_size.findData(a.DEFAULT_WINDOW))
         self.window_size.currentIndexChanged.connect(self._update_recent)
         controls.addWidget(self.window_size)
         self.sample = _label()
         controls.addWidget(self.sample, 1)
         layout.addLayout(controls)
-        self.summary = _table("종합 분석")
+        self.summary = _table("종합 분석", self)
         layout.addWidget(self.summary)
-        self.plot = pg.PlotWidget()
-        self.plot.setMinimumHeight(scaled(200))
-        self.plot.setMouseEnabled(x=False, y=False)
-        self.plot.setMenuEnabled(False)
-        layout.addWidget(self.plot)
+        self.plot: pg.PlotWidget | None = None
+        self._plot_stack = QStackedWidget()
+        self._plot_stack.setMinimumHeight(scaled(200))
+        self._loading = _label(tr("그래프를 준비하고 있습니다…"))
+        self._loading.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._plot_stack.addWidget(self._loading)
+        layout.addWidget(self._plot_stack)
         point = QHBoxLayout()
         self.index = QSpinBox()
         self.index.setPrefix("#")
@@ -154,11 +168,21 @@ class OverviewPanel(QWidget):
         point.addWidget(self.index)
         point.addWidget(self.detail, 1)
         layout.addLayout(point)
-        self.chart = chart
-        layout.addWidget(chart)
-        self.apply_theme()
+        self.chart = QVBoxLayout()
+        layout.addLayout(self.chart)
+
+    def set_chart_error(self, failed: bool):
+        self._loading.setText(
+            tr("그래프를 불러오지 못했습니다.")
+            if failed
+            else tr("그래프를 준비하고 있습니다…")
+        )
 
     def apply_theme(self):
+        if self.plot is None:
+            return
+        import pyqtgraph as pg
+
         app = QApplication.instance()
         colors = current_colors(app if isinstance(app, QApplication) else None)
         self.plot.setBackground(colors.surface)
@@ -169,12 +193,11 @@ class OverviewPanel(QWidget):
         self.plot.setLabel("left", tr("이동 승률") + " (%)", color=colors.chart_axis)
         self.plot.setLabel("bottom", tr("경기 순번"), color=colors.chart_axis)
         self.plot.showGrid(x=True, y=True, alpha=0.4)
-        self._color = colors.chart_primary
-        self._update_recent()
+        self._curve.setPen(pg.mkPen(colors.chart_primary, width=scaled(2)))
+        self._marker.setBrush(pg.mkBrush(colors.chart_primary))
 
-    def display(self, data: dict, mode: str | None):
+    def display(self, data: a.Overview):
         self.data = data
-        self.chart.setVisible(mode is not None)
         summary = data["summary"]
         outcomes = data["outcomes"]
         self.record.setText(
@@ -224,8 +247,7 @@ class OverviewPanel(QWidget):
             expand=True,
         )
         self.points = a.rolling_wins(outcomes, n)
-        self.plot.clear()
-        self.plot.setVisible(bool(self.points))
+        self._plot_stack.setVisible(bool(self.points))
         self.index.setVisible(bool(self.points))
         if not self.points:
             self.detail.setText(
@@ -234,20 +256,57 @@ class OverviewPanel(QWidget):
                 + tr("{n}판 더 필요합니다.", n=n - len(outcomes))
             )
             return
-        self.plot.plot(
-            list(range(n, len(outcomes) + 1)),
-            [100 * w / n for w in self.points],
-            pen=pg.mkPen(self._color, width=scaled(2)),
-        )
-        self.plot.getPlotItem().setYRange(0, 100, padding=0)
-        self.plot.getPlotItem().setXRange(n - 0.5, len(outcomes) + 0.5, padding=0)
-        self._marker = pg.ScatterPlotItem(
-            size=scaled(10), brush=pg.mkBrush(self._color)
-        )
-        self.plot.addItem(self._marker)
+        if self.plot is None:
+            self._plot_stack.setCurrentWidget(self._loading)
         with QSignalBlocker(self.index):
             self.index.setRange(n, len(outcomes))
             self.index.setValue(len(outcomes))
+        self._show_point()
+        self.chart_requested.emit()
+
+    def draw_chart(self):
+        if not self.points or self.data is None:
+            return
+        if self.plot is None:
+            import pyqtgraph as pg
+
+            self.plot = pg.PlotWidget(enableMenu=False)
+            self.plot.setMouseEnabled(x=False, y=False)
+            # The axes are always a percentage and a game number. Reserve tick
+            # space once so the first paint does not resize the whole plot.
+            metrics = self.plot.fontMetrics()
+            left = self.plot.getAxis("left")
+            left.enableAutoSIPrefix(False)
+            left.setTicks([[(n, str(n)) for n in range(0, 101, 25)]])
+            left.setStyle(
+                autoExpandTextSpace=False,
+                tickTextWidth=metrics.horizontalAdvance("100") + METRICS.space_1,
+            )
+            bottom = self.plot.getAxis("bottom")
+            bottom.enableAutoSIPrefix(False)
+            bottom.setStyle(
+                autoExpandTextSpace=False,
+                tickTextHeight=metrics.height() + METRICS.space_1,
+            )
+            self._curve = self.plot.plot()
+            self._marker = pg.ScatterPlotItem(size=scaled(10))
+            self.plot.addItem(self._marker)
+            self.apply_theme()
+            self._plot_stack.addWidget(self.plot)
+            self._plot_stack.setCurrentWidget(self.plot)
+        n = self.window_size.currentData()
+        games = len(self.data["outcomes"])
+        self._curve.setData(
+            list(range(n, games + 1)), [100 * w / n for w in self.points]
+        )
+        # Only label real game numbers, including a one-point series. Leave
+        # room at the edges for the endpoint labels and the selected marker.
+        plot = self.plot.getPlotItem()
+        steps = min(4, games - n)
+        ticks = [n + i * (games - n) // max(steps, 1) for i in range(steps + 1)]
+        plot.getAxis("bottom").setTicks([[(i, str(i)) for i in ticks]])
+        plot.setYRange(0, 100, padding=0.05)
+        plot.setXRange(n - 0.5, games + 0.5, padding=0.05)
         self._show_point()
 
     def _show_point(self):
@@ -255,25 +314,114 @@ class OverviewPanel(QWidget):
         index = self.index.value()
         wins = self.points[index - n]
         self.detail.setText(_rate(wins, n))
-        self._marker.setData([index], [100 * wins / n])
+        if self.plot is not None:
+            self._marker.setData([index], [100 * wins / n])
+
+
+class _DeckModel(QAbstractTableModel):
+    """Format names and confidence intervals only for the requested cells."""
+
+    def __init__(self, parent: QTableView):
+        super().__init__(parent)
+        self._headers = [
+            tr(text)
+            for text in ("덱", "경기", "승", "패", "승률", "선공 승률", "후공 승률")
+        ]
+        self._groups: list[tuple[str, a.Summary]] = []
+        self.themes: frozenset[str] = frozenset()
+
+    def replace(self, groups: list[tuple[str, a.Summary]]) -> None:
+        self.beginResetModel()
+        self._groups = groups
+        self.endResetModel()
+
+    def rowCount(self, parent=QModelIndex()) -> int:
+        return 0 if parent.isValid() else len(self._groups)
+
+    def columnCount(self, parent=QModelIndex()) -> int:
+        return 0 if parent.isValid() else len(self._headers)
+
+    def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
+        if (
+            role == Qt.ItemDataRole.DisplayRole
+            and orientation == Qt.Orientation.Horizontal
+            and 0 <= section < len(self._headers)
+        ):
+            return self._headers[section]
+        return None
+
+    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
+        if role not in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.ToolTipRole):
+            return None
+        if not index.isValid():
+            return None
+        name, summary = self._groups[index.row()]
+        column = index.column()
+        if column == 0:
+            return deck_display_name(name, themes=self.themes)
+        if column == 1:
+            return str(summary.games)
+        if column == 2:
+            return str(summary.wins)
+        if column == 3:
+            return str(summary.games - summary.wins)
+        return _metric(summary, ("overall", "first", "second")[column - 4])
+
+
+class _DeckTable(QTableView):
+    def __init__(self, title: str, parent: QWidget):
+        super().__init__(parent)
+        _configure_table(self, title)
+        self._model = _DeckModel(self)
+        self.setModel(self._model)
+        self.setWordWrap(False)
+        metrics = self.fontMetrics()
+        self.verticalHeader().setDefaultSectionSize(
+            2 * metrics.lineSpacing() + METRICS.space_2
+        )
+        rate_width = (
+            max(
+                metrics.horizontalAdvance(line)
+                for line in _rate(1000, 1000).splitlines()
+            )
+            + METRICS.space_4
+        )
+        widths = (scaled(148),) + (scaled(50),) * 3 + (rate_width,) * 3
+        for column, width in enumerate(widths):
+            self.setColumnWidth(
+                column, max(width, self.horizontalHeader().sectionSizeHint(column))
+            )
+
+    def display(
+        self,
+        groups: list[tuple[str, a.Summary]],
+        order: str | None,
+        themes: frozenset[str],
+    ) -> None:
+        self._model.themes = themes
+        self._model.replace(groups)
+        for column in (5, 6):
+            self.setColumnHidden(column, bool(order))
+        self.setVisible(bool(groups))
 
 
 class DeckPanel(QWidget):
-    def __init__(self, themes: list[str]):
-        super().__init__()
-        self.themes = themes
+    def __init__(self, themes: list[str], parent: QWidget | None = None):
+        super().__init__(parent)
+        self.themes = frozenset(themes)
         self.matchups: a.Matchups | None = None
-        self.groups: list = []
+        self.groups: list[tuple[str, a.Summary]] = []
+        self._opponents: list[tuple[str, a.Summary]] = []
         layout = QVBoxLayout(self)
         form = QFormLayout()
         form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         self.inputs = []
         for side in ("내 덱", "상대 덱"):
-            field = SearchableDeckCombo()
+            field = SearchableDeckCombo(self)
             field.set_decks(themes)
             field.setAccessibleName(tr(side))
             field.changed.connect(self._filter)
-            match = QComboBox()
+            match = QComboBox(self)
             match.setAccessibleName(tr(side) + " · " + tr("일치 방식"))
             match.addItem(tr("테마 포함") + " · " + tr("모두 포함(AND)"), "all")
             match.addItem(tr("테마 포함") + " · " + tr("하나 이상 포함(OR)"), "any")
@@ -284,7 +432,7 @@ class DeckPanel(QWidget):
             self.inputs.append((field, match))
         layout.addLayout(form)
         actions = QHBoxLayout()
-        self.order = QComboBox()
+        self.order = QComboBox(self)
         self.order.setAccessibleName(tr("선후공"))
         for key, label in ((None, "전체"), ("first", "선공"), ("second", "후공")):
             self.order.addItem(tr(label), key)
@@ -309,19 +457,33 @@ class DeckPanel(QWidget):
                 layout.addLayout(heading)
             else:
                 layout.addWidget(_label(tr(title)))
-            table = _table(title)
+            table = _DeckTable(title, self)
             self.tables.append(table)
             layout.addWidget(table)
-        self.tables[0].cellClicked.connect(self._choose)
+        self.tables[0].clicked.connect(self._choose)
         self.focused_deck = ""
         for key in ("Return", "Enter", "Space"):
             shortcut = QShortcut(key, self.tables[0])
             shortcut.setContext(Qt.ShortcutContext.WidgetShortcut)
             shortcut.activated.connect(self._choose_current)
 
-    def display(self, data: dict):
+    def set_themes(self, themes: list[str]):
+        self.themes = frozenset(themes)
+        for field, _ in self.inputs:
+            selected = field.current_deck()
+            field.set_decks(themes)
+            field.set_deck(selected)
+
+    def display(self, data: a.DeckAnalysis):
+        focused = self.focused_deck
         self.matchups = a.Matchups(data["pairs"], self.themes)
         self._filter()
+        if focused:
+            for row, (deck, _) in enumerate(self.groups):
+                if deck == focused:
+                    self.tables[0].selectRow(row)
+                    self._focus(focused)
+                    break
 
     def reset(self):
         for field, mode in self.inputs:
@@ -333,78 +495,60 @@ class DeckPanel(QWidget):
         self._filter()
 
     def _choose_current(self):
-        row = self.tables[0].currentRow()
-        if row >= 0:
-            self._choose(row, 0)
+        self._choose(self.tables[0].currentIndex())
 
-    def _choose(self, row: int, _column: int):
-        deck = self.groups[row][0]
+    def _choose(self, index: QModelIndex):
+        if not index.isValid():
+            return
+        deck = self.groups[index.row()][0]
         self._focus("" if deck == self.focused_deck else deck)
 
-    def _focus(self, deck: str):
-        self.focused_deck = deck
-        if not deck:
-            self.tables[0].clearSelection()
-        self._filter(rebuild=False)
-
-    def _filter(self, *_args, rebuild=True):
+    def _filter(self, *_args):
         if self.matchups is None:
             return
-        mine, other = [
+        self._mine, self._other = [
             a.DeckFilter(
                 parse_deck(field.current_deck(), self.themes), mode.currentData()
             )
             for field, mode in self.inputs
         ]
         order = self.order.currentData()
-        if rebuild:
-            self.focused_deck = ""
-            self.tables[0].clearSelection()
-        if self.focused_deck:
-            mine = a.DeckFilter(parse_deck(self.focused_deck, self.themes), "exact")
-        groups, opponents = self.matchups.filter(mine, other, order)
-        if rebuild:
-            self.groups = groups
-        title = tr("상대 덱별 매치업")
-        if self.focused_deck:
-            title += " · " + deck_display_name(self.focused_deck)
-            title += " · " + tr("{n}판", n=sum(s.games for _, s in opponents))
-        self.matchup_title.setText(title)
-        self.clear_focus.setVisible(bool(self.focused_deck))
+        self.groups, self._opponents = self.matchups.filter(
+            self._mine, self._other, order
+        )
         count = sum(summary.games for _, summary in self.groups)
         self.total.setText(
             tr("{n}판", n=count) if count else tr("이 조건에 해당하는 기록이 없습니다.")
         )
-        headers = ["덱", "경기", "승", "패", "승률"]
-        if not order:
-            headers += ["선공 승률", "후공 승률"]
-        for table, groups in zip(self.tables, (self.groups, opponents), strict=True):
-            if not rebuild and table is self.tables[0]:
-                continue
-            rows = []
-            for key, s in groups:
-                row = [
-                    deck_display_name(key),
-                    s.games,
-                    s.wins,
-                    s.games - s.wins,
-                    _metric(s, "overall"),
-                ]
-                if not order:
-                    row.extend([_metric(s, "first"), _metric(s, "second")])
-                rows.append(row)
-            _fill(table, headers, rows)
-            table.setVisible(bool(rows))
+        self.tables[0].display(self.groups, order, self.themes)
+        self._focus("")
+
+    def _focus(self, deck: str):
+        if self.matchups is None:
+            return
+        self.focused_deck = deck
+        order = self.order.currentData()
+        title = tr("상대 덱별 매치업")
+        if deck:
+            opponents = self.matchups.opponents(deck, self._mine, self._other, order)
+            title += " · " + deck_display_name(deck, themes=self.themes)
+            title += " · " + tr("{n}판", n=sum(s.games for _, s in opponents))
+        else:
+            self.tables[0].clearSelection()
+            opponents = self._opponents
+        self.matchup_title.setText(title)
+        self.clear_focus.setVisible(bool(deck))
+        self.tables[1].display(opponents, order, self.themes)
 
 
 class SeasonPanel(QWidget):
     changed = Signal()
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(parent)
         layout = QVBoxLayout(self)
         form = QFormLayout()
-        self.kind = QComboBox()
+        self.kind = QComboBox(self)
         for key, label in (
             ("rank", "랭크전"),
             ("rating", "레이팅전"),
@@ -413,8 +557,8 @@ class SeasonPanel(QWidget):
             self.kind.addItem(tr(label), key)
         self.kind.currentIndexChanged.connect(self.reset_pair)
         form.addRow(tr("모드"), self.kind)
-        self.a = QComboBox()
-        self.b = QComboBox()
+        self.a = QComboBox(self)
+        self.b = QComboBox(self)
         for label, box in (("A", self.a), ("B", self.b)):
             form.addRow(label, box)
             box.currentIndexChanged.connect(self._changed)
@@ -424,7 +568,7 @@ class SeasonPanel(QWidget):
         layout.addWidget(self.swap)
         self.empty = _label(tr("비교할 다른 회차가 필요합니다."))
         layout.addWidget(self.empty)
-        self.table = _table("시즌 비교")
+        self.table = _table("시즌 비교", self)
         layout.addWidget(self.table)
         layout.addStretch()
         self._pair: tuple[str, str] | None = None
@@ -493,7 +637,7 @@ class SeasonPanel(QWidget):
                 box.setEnabled(enough)
         return (left, right) if enough else None
 
-    def display(self, data: dict):
+    def display(self, data: a.SeasonComparison, themes: frozenset[str]):
         left, right = data["a"], data["b"]
         x, y = left["summary"], right["summary"]
         rows = []
@@ -514,11 +658,12 @@ class SeasonPanel(QWidget):
         compare("승", x.wins, y.wins)
         compare("패", x.games - x.wins, y.games - y.wins)
         rows.extend(_comparison(x, y))
+        streak_a, streak_b = a.streaks(left["outcomes"]), a.streaks(right["outcomes"])
         for i, label in ((2, "최다 연승"), (3, "최다 연패")):
             compare(
                 label,
-                a.streaks(left["outcomes"])[i],
-                a.streaks(right["outcomes"])[i],
+                streak_a[i],
+                streak_b[i],
                 streak=True,
             )
         for field, label in (("top_my", "최다 사용 덱"), ("top_opp", "최다 상대 덱")):
@@ -526,7 +671,7 @@ class SeasonPanel(QWidget):
             def top(items):
                 return (
                     "\n".join(
-                        deck_display_name(key) + " · " + tr("{n}판", n=n)
+                        deck_display_name(key, themes=themes) + " · " + tr("{n}판", n=n)
                         for key, n in items
                     )
                     or "—"
