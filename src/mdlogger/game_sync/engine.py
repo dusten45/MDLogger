@@ -12,6 +12,7 @@ from ..auth.models import AuthError
 from ..auth.session_manager import SessionManager, SessionState, SyncRequestPermission
 from ..profiles import ProfileContext, ProfileKind
 from ..remote.games import (
+    GameModeRejectedError,
     RegisteredGamesClient,
     RegisteredGamesError,
     RegisteredGamesErrorKind,
@@ -215,7 +216,12 @@ class SyncEngine:
                 )
                 observation["op"] = "upsert"
             observations.append(observation)
-        batch_key = ",".join(f"{entry.id}:{entry.game_sync_id}" for entry in entries)
+        # Use the persisted mutation identity across retries. Imported rows and
+        # entries queued by earlier builds may only have the local outbox ID.
+        batch_key = ",".join(
+            f"{entry.game_sync_id}:{entry.operation}:{entry.payload.get('_change_id', entry.id)}"
+            for entry in entries
+        )
         batch_id = str(
             uuid.uuid5(
                 uuid.NAMESPACE_URL,
@@ -280,7 +286,7 @@ class SyncEngine:
                         self._registered_cycle(repository, remaining, refreshed)
                     except RegisteredGamesError as retry_error:
                         return self._record_registered_failure(
-                            repository, entries, retry_error
+                            repository, remaining, retry_error
                         )
                 else:
                     return repository.status(phase=self._authentication_phase())
@@ -375,7 +381,8 @@ class SyncEngine:
                 access_token=token,
             ),
         )
-        if entries:
+
+        def push(batch: list[OutboxEntry]) -> None:
             changes = [
                 build_game_change(
                     entry.payload,
@@ -387,15 +394,41 @@ class SyncEngine:
                         else None
                     ),
                 )
-                for entry in entries
+                for entry in batch
             ]
             result = self._registered_request(
                 permission,
                 lambda token: client.apply_changes(changes, access_token=token),
             )
             repository.apply_push_results(
-                entries, result.results, completed_at=self._now()
+                batch, result.results, completed_at=self._now()
             )
+
+        if entries:
+            try:
+                push(entries)
+            except GameModeRejectedError:
+                # An offline create from a closed season rolls back the entire
+                # RPC. Isolate those creates from edits, deletes and other modes.
+                groups: dict[tuple | None, list[OutboxEntry]] = {}
+                for entry in entries:
+                    key = None
+                    if (
+                        entry.operation != "delete"
+                        and entry.payload.get("remote_version") is None
+                    ):
+                        key = (
+                            entry.payload.get("play_context_id"),
+                            entry.payload.get("standing_kind"),
+                        )
+                    groups.setdefault(key, []).append(entry)
+                if len(groups) == 1:
+                    raise
+                for group in groups.values():
+                    try:
+                        push(group)
+                    except GameModeRejectedError as error:
+                        self._record_registered_failure(repository, group, error)
 
         cursor = repository.pull_cursor()
         pull = self._registered_request(

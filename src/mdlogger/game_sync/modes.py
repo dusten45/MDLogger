@@ -68,32 +68,31 @@ def sync_play_modes(
 ) -> int:
     """서버 game_modes 목록으로 로컬 play_modes 캐시를 맞춘다.
 
-    서버가 원본이므로 로컬 캐시를 서버 목록과 동일하게 재구성한다. 반환값은
-    갱신된 행 수다. ``created_at``은 로컬 시각으로 유지한다.
-    ``created_at``은 로컬 시각으로 유지한다.
+    서버에서 공개한 필드가 모두 같으면 DB를 그대로 둔다. 변경이 있을 때만
+    로컬 시각으로 캐시를 교체하고 갱신한 행 수를 반환한다.
     """
+    rows = [
+        (
+            str(mode["id"]),
+            str(mode["standing_kind"]),
+            str(mode["display_name"]),
+            mode.get("play_context_id"),
+            int(mode.get("sort_order") or 0),
+            1 if mode.get("is_active", True) else 0,
+            mode.get("season_label"),
+        )
+        for mode in remote_modes
+    ]
+    fields = ", ".join(GAME_MODES_FIELDS)
+    existing = conn.execute(f"SELECT {fields} FROM play_modes ORDER BY id")
+    if [tuple(row) for row in existing] == sorted(rows, key=lambda row: row[0]):
+        return 0
+
     now = datetime.now().isoformat(timespec="seconds")
-    count = 0
     with conn:
         conn.execute("DELETE FROM play_modes")
-        for mode in remote_modes:
-            conn.execute(
-                """
-                INSERT INTO play_modes
-                    (id, standing_kind, display_name, play_context_id, sort_order,
-                     is_active, season_label, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    str(mode["id"]),
-                    str(mode["standing_kind"]),
-                    str(mode["display_name"]),
-                    mode.get("play_context_id"),
-                    int(mode.get("sort_order") or 0),
-                    1 if mode.get("is_active", True) else 0,
-                    mode.get("season_label"),
-                    now,
-                ),
-            )
-            count += 1
-    return count
+        conn.executemany(
+            f"INSERT INTO play_modes ({fields}, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            [(*row, now) for row in rows],
+        )
+    return len(rows)

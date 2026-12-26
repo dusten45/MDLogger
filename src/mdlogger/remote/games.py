@@ -87,6 +87,10 @@ class RegisteredGamesError(RemoteError):
         self.retry_after_seconds = retry_after_seconds
 
 
+class GameModeRejectedError(RegisteredGamesError):
+    """The server rolled back a create batch due to an invalid play context."""
+
+
 @dataclass(frozen=True, slots=True)
 class MutationResult:
     game_id: str
@@ -450,6 +454,17 @@ class RegisteredGamesClient:
             kind = RegisteredGamesErrorKind.REJECTED
         else:
             kind = RegisteredGamesErrorKind.SERVER
+        if (
+            kind is RegisteredGamesErrorKind.REJECTED
+            and code == "22023"
+            and body.get("message")
+            == "unknown, inactive, or mismatched play_context_id"
+        ):
+            raise GameModeRejectedError(
+                kind,
+                f"등록 games {action}이 거부되었습니다. (HTTP {response.status})",
+                code=code,
+            )
         raise RegisteredGamesError(
             kind,
             f"등록 games {action}이 거부되었습니다. (HTTP {response.status})",

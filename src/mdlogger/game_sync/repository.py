@@ -9,7 +9,7 @@ import sqlite3
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from .. import db
 from ..migrations import has_current_games
@@ -18,6 +18,48 @@ from .models import OutboxEntry, StaleConflictError, SyncConflict, SyncPhase, Sy
 
 _MAX_RETRY_SECONDS = 300
 _REMOTE_COMPARE_FIELDS = (*PRIVATE_GAME_FIELDS, "deleted_at")
+
+
+def _equivalent(field: str, left: Any, right: Any) -> bool:
+    if field == "deleted_at":
+        return (left is None) == (right is None)
+    return left == right
+
+
+def _changed_fields(base: Mapping[str, Any], current: Mapping[str, Any]) -> set[str]:
+    return {
+        field
+        for field in _REMOTE_COMPARE_FIELDS
+        if not _equivalent(field, base.get(field), current.get(field))
+    }
+
+
+def reconcile_pending(
+    base: Mapping[str, Any] | None,
+    local: Mapping[str, Any],
+    remote: Mapping[str, Any],
+) -> Literal["conflict", "converged"] | dict[str, Any]:
+    """비교용 경기 필드만 보고 충돌·수렴 또는 재전송할 병합 내용을 결정한다."""
+    if base is None:
+        return "conflict" if _changed_fields(local, remote) else "converged"
+    local_changes = _changed_fields(base, local)
+    remote_changes = _changed_fields(base, remote)
+    # 양쪽 모두 삭제했더라도 반대편에 편집이 함께 있으면 사용자가 확인해야 한다.
+    if (
+        ("deleted_at" in remote_changes and local_changes - {"deleted_at"})
+        or ("deleted_at" in local_changes and remote_changes - {"deleted_at"})
+        or any(
+            not _equivalent(field, local[field], remote[field])
+            for field in local_changes & remote_changes
+        )
+    ):
+        return "conflict"
+    if local_changes <= remote_changes:
+        return "converged"
+    merged = dict(remote)
+    for field in local_changes:
+        merged[field] = local[field]
+    return merged
 
 
 class SyncRepository:
@@ -185,7 +227,10 @@ class SyncRepository:
         """실패를 기록하고 일시 오류만 제한된 backoff로 재시도한다."""
         safe_detail = detail[:500]
         with self._connection:
+            self._connection.execute("BEGIN IMMEDIATE")
             for entry in entries:
+                if not self._matches_queued_entry(entry):
+                    continue
                 attempt_count = entry.attempt_count + 1
                 if retryable:
                     base_delay = min(2 ** min(attempt_count, 8), _MAX_RETRY_SECONDS)
@@ -531,18 +576,25 @@ class SyncRepository:
             last_pulled_version=int(state["last_pulled_version"]),
         )
 
+    def _matches_queued_entry(self, entry: OutboxEntry) -> bool:
+        # A push can succeed before a later pull fails. SQLite may already
+        # have reused this ID for a new edit by the time failure is recorded.
+        queued = self._connection.execute(
+            "SELECT payload FROM sync_outbox WHERE id=? AND game_sync_id=? AND attempt_count=?",
+            (entry.id, entry.game_sync_id, entry.attempt_count),
+        ).fetchone()
+        return (
+            queued is not None and self._json_object(queued["payload"]) == entry.payload
+        )
+
     def _acknowledge_entry(
         self, entry: OutboxEntry, remote_version: int | None
     ) -> None:
+        if not self._matches_queued_entry(entry):
+            return
         current = self._connection.execute(
             "SELECT remote_version FROM games WHERE sync_id=?", (entry.game_sync_id,)
         ).fetchone()
-        queued = self._connection.execute(
-            "SELECT payload FROM sync_outbox WHERE id=? AND game_sync_id=?",
-            (entry.id, entry.game_sync_id),
-        ).fetchone()
-        if queued is None or self._json_object(queued["payload"]) != entry.payload:
-            return
         if (
             remote_version is not None
             and current is not None
@@ -554,7 +606,7 @@ class SyncRepository:
             (entry.game_sync_id, entry.id),
         )
         remaining = self._connection.execute(
-            "SELECT 1 FROM sync_outbox WHERE game_sync_id=? LIMIT 1",
+            "SELECT operation FROM sync_outbox WHERE game_sync_id=? ORDER BY id DESC LIMIT 1",
             (entry.game_sync_id,),
         ).fetchone()
         base_payload = json.dumps(
@@ -576,6 +628,10 @@ class SyncRepository:
                 entry.game_sync_id,
             ),
         )
+        if remaining is not None and remote_version is not None:
+            # A newer edit queued during this request still carries the old
+            # version. In particular, a delete after a create must use CAS.
+            self._replace_outbox(entry.game_sync_id, str(remaining["operation"]))
 
     def _reconcile_remote(
         self,
@@ -618,41 +674,15 @@ class SyncRepository:
         base = self._json_object(base_raw) if base_raw else None
         local_payload = self._comparable_payload(local)
         remote_payload = self._comparable_payload(remote)
-        if base is None:
-            if all(
-                self._equivalent(field, local_payload[field], remote_payload[field])
-                for field in _REMOTE_COMPARE_FIELDS
-            ):
-                self._apply_remote_row(remote, sync_status="synced")
-                self._connection.execute(
-                    "DELETE FROM sync_outbox WHERE game_sync_id=?", (sync_id,)
-                )
-                self._retire_conflicts(sync_id, "converged")
-                return
+        merged = reconcile_pending(
+            self._comparable_payload(base) if base is not None else None,
+            local_payload,
+            remote_payload,
+        )
+        if merged == "conflict":
             self._store_conflict(sync_id, local, remote, local.get("remote_version"))
             return
-        base_payload = self._comparable_payload(base)
-        local_changes = self._changed_fields(base_payload, local_payload)
-        remote_changes = self._changed_fields(base_payload, remote_payload)
-        conflicting = {
-            field
-            for field in local_changes & remote_changes
-            if not self._equivalent(field, local_payload[field], remote_payload[field])
-        }
-        delete_edit_conflict = (
-            "deleted_at" in remote_changes and bool(local_changes - {"deleted_at"})
-        ) or ("deleted_at" in local_changes and bool(remote_changes - {"deleted_at"}))
-        if conflicting or delete_edit_conflict:
-            self._store_conflict(sync_id, local, remote, local.get("remote_version"))
-            return
-
-        merged = dict(remote_payload)
-        for field in local_changes:
-            merged[field] = local_payload[field]
-        if not local_changes or all(
-            self._equivalent(field, merged[field], remote_payload[field])
-            for field in _REMOTE_COMPARE_FIELDS
-        ):
+        if merged == "converged":
             self._apply_remote_row(remote, sync_status="synced")
             self._connection.execute(
                 "DELETE FROM sync_outbox WHERE game_sync_id=?", (sync_id,)
@@ -843,22 +873,6 @@ class SyncRepository:
         return {
             field: private.get(field) if field != "deleted_at" else payload.get(field)
             for field in _REMOTE_COMPARE_FIELDS
-        }
-
-    @staticmethod
-    def _equivalent(field: str, left: Any, right: Any) -> bool:
-        if field == "deleted_at":
-            return (left is None) == (right is None)
-        return left == right
-
-    @classmethod
-    def _changed_fields(
-        cls, base: Mapping[str, Any], current: Mapping[str, Any]
-    ) -> set[str]:
-        return {
-            field
-            for field in _REMOTE_COMPARE_FIELDS
-            if not cls._equivalent(field, base.get(field), current.get(field))
         }
 
     @staticmethod

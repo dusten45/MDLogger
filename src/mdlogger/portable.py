@@ -177,10 +177,10 @@ def export_portable_archive(
     records = [_record_dict(row) for row in rows]
     seen: set[str] = set()
     for line_number, record in enumerate(records, 1):
-        _validate_record(record, line_number, payload_version=PAYLOAD_VERSION)
-        if record["sync_id"] in seen:
+        sync_id = _validate_record(record, line_number, payload_version=PAYLOAD_VERSION)
+        if sync_id in seen:
             raise PortableArchiveError(f"기록 {line_number}행의 sync_id가 중복됩니다.")
-        seen.add(record["sync_id"])
+        seen.add(sync_id)
 
     manifest = {
         "game_epoch": GAME_EPOCH,
@@ -564,7 +564,10 @@ def _read_records(data: bytes, expected_count: int, payload_version: int) -> lis
                 raise PortableArchiveError(
                     f"records.ndjson: invalid JSON on line {line_number}"
                 ) from error
-            _validate_record(record, line_number, payload_version=payload_version)
+            # Compare IDs exactly as PostgreSQL returns them in sync responses.
+            record["sync_id"] = _validate_record(
+                record, line_number, payload_version=payload_version
+            )
             if record["sync_id"] in seen:
                 raise PortableArchiveError(
                     f"기록 {line_number}행의 sync_id가 중복됩니다."
@@ -585,8 +588,8 @@ def _read_records(data: bytes, expected_count: int, payload_version: int) -> lis
 
 def _validate_record(
     record, line_number: int, *, payload_version: int = PAYLOAD_VERSION
-) -> None:
-    """v2 기록을 변환 없이 검증한다. 이관된 모드 미지정 기록의 NULL은 보존한다."""
+) -> str:
+    """v2 기록을 검증하고 동기화에 사용할 표준 UUID 문자열을 반환한다."""
     if type(payload_version) is not int or payload_version != PAYLOAD_VERSION:
         raise PortableArchiveError("지원하지 않는 기록 계약 버전입니다.")
     if not isinstance(record, dict):
@@ -612,10 +615,14 @@ def _validate_record(
             f"기록 {line_number}행의 필수 필드가 없거나 알 수 없는 필드가 있습니다."
         )
     sync_id = record.get("sync_id")
-    if not isinstance(sync_id, str) or not sync_id:
+    try:
+        if not isinstance(sync_id, str) or len(sync_id) > MAX_STRING_LENGTH:
+            raise ValueError
+        sync_id = str(uuid.UUID(sync_id))
+    except ValueError as error:
         raise PortableArchiveError(
             f"records.ndjson: line {line_number} has invalid sync_id"
-        )
+        ) from error
     integer_fields = {
         "turns",
         "rank_division_before",
@@ -631,9 +638,9 @@ def _validate_record(
         if value is None and (key not in required or key in nullable_core_fields):
             continue
         if key in integer_fields:
-            valid = type(value) is int and -(2**63) <= value < 2**63
+            valid = type(value) is int and -(2**31) <= value < 2**31
         else:
-            valid = isinstance(value, str)
+            valid = isinstance(value, str) and "\x00" not in value
             if valid:
                 try:
                     byte_count = len(value.encode("utf-8"))
@@ -662,6 +669,11 @@ def _validate_record(
         raise PortableArchiveError(
             f"기록 {line_number}행의 턴 수는 0 이상이어야 합니다."
         )
+    for key in ("event_points_before", "event_points_after"):
+        if record.get(key) is not None and record[key] < 0:
+            raise PortableArchiveError(
+                f"기록 {line_number}행의 이벤트 점수는 0 이상이어야 합니다."
+            )
     offset = record.get("timezone_offset_minutes")
     if offset is not None and not -1440 < offset < 1440:
         raise PortableArchiveError(
@@ -716,6 +728,7 @@ def _validate_record(
                 raise PortableArchiveError(
                     f"기록 {line_number}행의 랭크 조합이 올바르지 않습니다."
                 )
+    return sync_id
 
 
 def _completed_batch_matches(
