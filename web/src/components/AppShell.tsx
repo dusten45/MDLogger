@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useI18n } from "../i18n/useI18n";
+import { preload } from "../routes/preload";
 import { OfflineBanner } from "./OfflineBanner";
 import { ReloadPrompt } from "./ReloadPrompt";
 import "./AppShell.css";
@@ -14,6 +16,15 @@ const NAV_ITEMS = [
 
 export function AppShell() {
   const { t } = useI18n();
+  useEffect(() => {
+    const warm = () => NAV_ITEMS.forEach(item => preload(item.to));
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warm);
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(warm, 500);
+    return () => window.clearTimeout(id);
+  }, []);
   return (
     <div className="app-shell">
       <OfflineBanner />
@@ -27,6 +38,8 @@ export function AppShell() {
             key={item.to}
             to={item.to}
             end={item.end}
+            onFocus={() => preload(item.to)}
+            onPointerEnter={() => preload(item.to)}
             className={({ isActive }) =>
               isActive ? "nav-item nav-item--active" : "nav-item"
             }

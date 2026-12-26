@@ -11,10 +11,20 @@ export interface AccountExport {
   devices: unknown[];
 }
 
+function isRow(value: unknown): boolean {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 export async function exportAccountData(): Promise<AccountExport> {
   const { data, error, status } = await getSupabaseClient().rpc("export_account_data");
   if (error) {
     throw { ...error, status };
+  }
+  if (!data || typeof data.user_id !== "string" || typeof data.exported_at !== "string"
+      || !(data.profile === null || isRow(data.profile))
+      || !Array.isArray(data.games) || !data.games.every(isRow)
+      || !Array.isArray(data.devices) || !data.devices.every(isRow)) {
+    throw new Error("Invalid account export response.");
   }
   return data as AccountExport;
 }
