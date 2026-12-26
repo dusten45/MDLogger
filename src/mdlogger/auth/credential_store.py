@@ -14,8 +14,6 @@ from pathlib import Path
 from threading import RLock
 from typing import Protocol
 
-import keyring
-import keyring.errors
 from PySide6.QtCore import QLockFile, QStandardPaths
 
 _SERVICE_NAME = "mdlogger"
@@ -72,7 +70,7 @@ class KeyringCredentialStore:
         *,
         lock_directory: Path | None = None,
     ) -> None:
-        self._backend: KeyringBackend = backend if backend is not None else keyring
+        self._backend = backend
         # 키링은 데이터 디렉터리와 무관하게 공유되므로 잠금도 OS 사용자 범위다.
         self._lock_directory = lock_directory or (
             Path(
@@ -128,14 +126,23 @@ class KeyringCredentialStore:
         """네트워크 갱신은 한 실행만 하되 로그아웃의 짧은 쓰기는 막지 않는다."""
         return self._file_lock(account_id, "refresh", 0)
 
+    def _keyring(self) -> KeyringBackend:
+        if self._backend is None:
+            import keyring
+
+            self._backend = keyring
+        return self._backend
+
     def load_refresh_token(self, account_id: str) -> str | None:
         with self.transaction(account_id):
             return self._load_refresh_token(account_id)
 
     def _load_refresh_token(self, account_id: str) -> str | None:
+        from keyring.errors import KeyringError
+
         try:
-            token = self._backend.get_password(_SERVICE_NAME, _entry_name(account_id))
-        except keyring.errors.KeyringError as error:
+            token = self._keyring().get_password(_SERVICE_NAME, _entry_name(account_id))
+        except KeyringError as error:
             raise CredentialStoreError(
                 "OS 자격 증명 저장소를 읽을 수 없습니다."
             ) from error
@@ -146,13 +153,15 @@ class KeyringCredentialStore:
             self._save_refresh_token(account_id, refresh_token)
 
     def _save_refresh_token(self, account_id: str, refresh_token: str) -> None:
+        from keyring.errors import KeyringError
+
         if not refresh_token:
             raise ValueError("빈 refresh token은 저장할 수 없습니다.")
         try:
-            self._backend.set_password(
+            self._keyring().set_password(
                 _SERVICE_NAME, _entry_name(account_id), refresh_token
             )
-        except keyring.errors.KeyringError as error:
+        except KeyringError as error:
             raise CredentialStoreError(
                 "OS 자격 증명 저장소에 저장할 수 없습니다."
             ) from error
@@ -162,14 +171,17 @@ class KeyringCredentialStore:
             self._delete_refresh_token(account_id)
 
     def _delete_refresh_token(self, account_id: str) -> None:
+        from keyring.errors import KeyringError, PasswordDeleteError
+
+        backend = self._keyring()
         entry = _entry_name(account_id)
         try:
-            if self._backend.get_password(_SERVICE_NAME, entry) is None:
+            if backend.get_password(_SERVICE_NAME, entry) is None:
                 return
-            self._backend.delete_password(_SERVICE_NAME, entry)
-        except keyring.errors.PasswordDeleteError:
+            backend.delete_password(_SERVICE_NAME, entry)
+        except PasswordDeleteError:
             return
-        except keyring.errors.KeyringError as error:
+        except KeyringError as error:
             raise CredentialStoreError(
                 "OS 자격 증명 저장소에서 삭제할 수 없습니다."
             ) from error

@@ -252,11 +252,22 @@ def resolve_policy_for_startup(
     - 오프라인(``remote_config`` None): 캐시만 사용.
     - 정책/캐시 모두 없으면 최소 차단 없이 최신 동작을 보존한다.
     """
-    if remote_config is not None:
-        fetched = ReleasePolicyClient(config=remote_config, client=client).fetch()
-        if fetched is not None:
+    fetched = (
+        ReleasePolicyClient(config=remote_config, client=client).fetch()
+        if remote_config is not None
+        else None
+    )
+    return apply_startup_policy(fetched, cache_path)
+
+
+def apply_startup_policy(
+    fetched: ReleasePolicy | None, cache_path: Path, *, persist: bool = True
+) -> tuple[ReleasePolicy | None, bool]:
+    """Apply the response after checking for a concurrent local data reset."""
+    if fetched is not None:
+        if persist:
             save_cached_policy(fetched, cache_path)
-            return fetched, _gate_allows(fetched)
+        return fetched, _gate_allows(fetched)
 
     cached = load_cached_policy(cache_path)
     if cached is not None:

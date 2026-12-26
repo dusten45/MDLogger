@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QObject, Qt
-from PySide6.QtGui import QKeyEvent
+from PySide6.QtGui import QKeyEvent, QWindow
 from PySide6.QtWidgets import QApplication, QWidget
 
 _FILTER_OBJECT_NAME = "pointerFocusOnlyFilter"
@@ -27,6 +27,17 @@ def _allows_tab_focus(watched: QObject) -> bool:
 class PointerFocusOnlyFilter(QObject):
     """허용한 입력 폼 외에는 Tab과 Shift+Tab 포커스 이동을 막는다."""
 
+    def watch_window(self, window: QWindow | None) -> None:
+        # A top-level window can receive Tab before any child has focus.
+        if window is not None:
+            window.installEventFilter(self)
+
+    def watch_focus(self, old: QWidget | None, new: QWidget | None) -> None:
+        if old is not None:
+            old.removeEventFilter(self)
+        if new is not None:
+            new.installEventFilter(self)
+
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if isinstance(event, QKeyEvent) and event.type() == QEvent.Type.KeyPress:
             if event.key() in (Qt.Key.Key_Tab, Qt.Key.Key_Backtab):
@@ -49,4 +60,9 @@ def install_pointer_focus_only(app: QApplication) -> None:
         return
     focus_filter = PointerFocusOnlyFilter(app)
     focus_filter.setObjectName(_FILTER_OBJECT_NAME)
-    app.installEventFilter(focus_filter)
+    # Only keyboard recipients need this filter. An application-wide event
+    # filter sends every paint, layout and child event through Python as well.
+    app.focusWindowChanged.connect(focus_filter.watch_window)
+    app.focusChanged.connect(focus_filter.watch_focus)
+    focus_filter.watch_window(app.focusWindow())
+    focus_filter.watch_focus(None, app.focusWidget())

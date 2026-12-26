@@ -10,6 +10,7 @@ from PySide6.QtGui import (
     QCloseEvent,
     QDesktopServices,
     QGuiApplication,
+    QHideEvent,
     QShowEvent,
 )
 from PySide6.QtWidgets import (
@@ -31,6 +32,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..decks import active_themes
 from ..game_sync.models import SyncConflict
 from ..i18n import (
     deck_display_name,
@@ -91,6 +93,7 @@ class AuthWindow(QWidget):
         super().__init__()
         self._mode = AuthMode.LOGIN
         self._verification_email = ""
+        self._online_pending = False
         self._startup_height_finalized = False
         self.setWindowTitle(tr_text("MDLogger · 계정"))
         self.setMinimumWidth(scaled(380))
@@ -112,9 +115,8 @@ class AuthWindow(QWidget):
         )
         self._form_scroll.setWidget(self._form_page)
 
-        self._verification_page = self._build_verification_page()
+        self._verification_page: QWidget | None = None
         self._stack.addWidget(self._form_scroll)
-        self._stack.addWidget(self._verification_page)
         root.addWidget(self._stack)
         update_button = QPushButton(tr_text("업데이트 확인"))
         update_button.setProperty("role", "ghost")
@@ -152,6 +154,20 @@ class AuthWindow(QWidget):
     def closeEvent(self, event: QCloseEvent) -> None:
         self.flow_cancelled.emit()
         super().closeEvent(event)
+
+    def hideEvent(self, event: QHideEvent) -> None:
+        super().hideEvent(event)
+        if event.spontaneous():  # Minimizing a window keeps the current form.
+            return
+        # This window can outlive a profile. Reset the edit histories as well
+        # as the visible text before a different user can open the form.
+        self._show_password.setChecked(False)
+        for field in (self._email, self._password, self._password_confirm):
+            field.setText("")
+        if self._verification_page is not None:
+            self._verification_email = ""
+            self._verification_text.clear()
+            self._verification_status.clear()
 
     def _build_form_page(self) -> QWidget:
         page = QWidget()
@@ -353,11 +369,15 @@ class AuthWindow(QWidget):
 
         back = QPushButton(tr_text("로그인으로 돌아가기"))
         back.setProperty("role", "primary")
-        # clicked(bool)의 checked 인자가 show_login(message)로 전달되지 않게 감싼다.
-        back.clicked.connect(lambda: self.show_login())
+        back.clicked.connect(self._leave_verification)
         layout.addWidget(back)
         layout.addStretch(1)
         return page
+
+    def _leave_verification(self) -> None:
+        # A late resend response belongs to this page, not to the next login.
+        self.flow_cancelled.emit()
+        self.show_login()
 
     @staticmethod
     def _error_label() -> QLabel:
@@ -377,7 +397,7 @@ class AuthWindow(QWidget):
         self._set_confirmation_visible(False)
         self._legal_notice.hide()
         self.clear_errors()
-        self.set_status(message)
+        self.set_status(self._form_status(message))
         self._form_scroll.verticalScrollBar().setValue(0)
         self._email.setFocus(Qt.FocusReason.OtherFocusReason)
 
@@ -394,11 +414,15 @@ class AuthWindow(QWidget):
         self._set_confirmation_visible(True)
         self._legal_notice.show()
         self.clear_errors()
-        self.set_status("")
+        self.set_status(self._form_status())
         self._form_scroll.verticalScrollBar().setValue(0)
         self._email.setFocus(Qt.FocusReason.OtherFocusReason)
 
     def show_verification(self, email: str) -> None:
+        if self._verification_page is None:
+            self._verification_page = self._build_verification_page()
+            self._stack.addWidget(self._verification_page)
+        self.set_verification_busy(False)
         self._verification_email = email
         self._verification_text.setText(
             tr_text(
@@ -420,7 +444,15 @@ class AuthWindow(QWidget):
             self._verification_status, "tone", "danger" if error else "success"
         )
 
+    def _form_status(self, message: str = "") -> str:
+        return (
+            tr_text("온라인 기능을 확인하고 있습니다…")
+            if self._online_pending
+            else message
+        )
+
     def set_online_available(self, available: bool) -> None:
+        self._online_pending = False
         for widget in (
             self._email,
             self._password,
@@ -441,7 +473,15 @@ class AuthWindow(QWidget):
                 error=True,
             )
 
+    def set_online_pending(self) -> None:
+        """Allow typing and local guest access, but no request until policy approval."""
+        self._online_pending = True
+        self._submit.setEnabled(False)
+        self._reset.setEnabled(False)
+        self.set_status(self._form_status())
+
     def set_busy(self, busy: bool) -> None:
+        self._online_pending = False
         for widget in (
             self._email,
             self._password,
@@ -548,7 +588,7 @@ class AuthWindow(QWidget):
         return valid
 
     def _submit_form(self) -> None:
-        if not self._validate():
+        if not self._submit.isEnabled() or not self._validate():
             return
         email = self._email.text().strip()
         password = self._password.text()
@@ -778,7 +818,6 @@ class ConflictDialog(QDialog):
     """양쪽 값을 나란히 비교하고 충돌 해결 payload를 선택한다."""
 
     resolution_requested = Signal()
-    resolution_received = Signal(object)
 
     _FIELD_LABELS = {
         "played_at": "플레이 시각",
@@ -806,6 +845,7 @@ class ConflictDialog(QDialog):
 
     def __init__(self, conflict: SyncConflict, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self._themes = frozenset(active_themes())
         self.setWindowTitle(tr_text("동기화 충돌 해결"))
         self.setModal(True)
         self.resize(scaled(760), scaled(520))
@@ -1063,8 +1103,7 @@ class ConflictDialog(QDialog):
         else:
             super().closeEvent(event)
 
-    @staticmethod
-    def _display_value(field: str, value: object) -> str:
+    def _display_value(self, field: str, value: object) -> str:
         if value is None:
             return tr_text("없음")
         if not isinstance(value, str):
@@ -1079,7 +1118,7 @@ class ConflictDialog(QDialog):
             case "end_reason":
                 return end_reason_label(value)
             case "my_deck" | "opp_deck":
-                return deck_display_name(value)
+                return deck_display_name(value, themes=self._themes)
             case "standing_kind":
                 return standing_kind_label(value)
             case "rank_tier_before" | "rank_tier_after":

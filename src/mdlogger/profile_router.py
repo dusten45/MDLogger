@@ -4,22 +4,21 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from concurrent.futures import Future
 from datetime import datetime
 from pathlib import Path
 from threading import Thread
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QObject, Qt, Signal, Slot
 from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QMessageBox, QWidget
+from shiboken6 import isValid
 
-from . import sync as deck_sync
 from .app_controller import AppController
 from .app_settings import AppSettings, ScoreInputMode, SettingsRepository, SettingsStore
+from .application_reset import ResetResult, reset_application
 from .auth.credential_store import CredentialStore, CredentialStoreError
 from .auth.models import AuthError, AuthErrorKind, AuthSession, SignUpResult
-from .auth.session_manager import SessionManager, SessionState
-from .environment import reset_current_environment
+from .auth.session_manager import SessionManager, SessionSnapshot, SessionState
 from .guest_import import (
     GuestImportError,
     GuestImportResult,
@@ -28,26 +27,26 @@ from .guest_import import (
 from .i18n import current_ui_language, tr_text
 from .profiles import ProfileContext, ProfileError, ProfileKind, ProfileManager
 from .remote.settings_sync import SettingsSyncClient
-from .ui.account_views import (
-    AuthWindow,
-    ConflictDialog,
-    GuestNoticeDialog,
-    GuestRecordChoice,
-    GuestRecordChoiceDialog,
-)
 from .ui.main_window import MainWindow
 from .ui.settings_window import SettingsWindow
 from .ui.update_dialog import UpdateDialog
 
+if TYPE_CHECKING:
+    from .ui.account_views import AuthWindow, GuestRecordChoice
+    from .ui.conflict_flow import ConflictFlow
+    from .ui.theme import ThemeController
+
 CONSENT_VERSION = "duel-data-v1"
 ConsentPrompt = Callable[[bool, QWidget | None], bool]
-GuestRecordsPrompt = Callable[[int, QWidget | None], GuestRecordChoice]
+GuestRecordsPrompt = Callable[[int, QWidget | None], "GuestRecordChoice"]
 ImportResultPrompt = Callable[
     [GuestImportResult | None, BaseException | None, QWidget | None], bool
 ]
 
 
 def _default_consent_prompt(registered: bool, parent: QWidget | None) -> bool:
+    from .ui.account_views import GuestNoticeDialog
+
     dialog = GuestNoticeDialog(parent, registered=registered)
     return dialog.exec() == QDialog.DialogCode.Accepted
 
@@ -55,6 +54,8 @@ def _default_consent_prompt(registered: bool, parent: QWidget | None) -> bool:
 def _default_guest_records_prompt(
     record_count: int, parent: QWidget | None
 ) -> GuestRecordChoice:
+    from .ui.account_views import GuestRecordChoiceDialog
+
     dialog = GuestRecordChoiceDialog(record_count, parent)
     dialog.exec()
     return dialog.choice
@@ -90,8 +91,11 @@ def _default_import_result_prompt(
     return True
 
 
-class ProfileRouter:
+class ProfileRouter(QObject):
     """저장된 세션·동의·사용자 선택을 현재 로컬 프로필로 연결한다."""
+
+    _auth_completed = Signal(int, object, object)
+    data_reset = Signal()
 
     def __init__(
         self,
@@ -101,12 +105,17 @@ class ProfileRouter:
         *,
         credential_store: CredentialStore | None = None,
         settings_store: SettingsStore | None = None,
+        theme: ThemeController | None = None,
         settings_sync_client: SettingsSyncClient | None = None,
         auth_window: AuthWindow | None = None,
         consent_prompt: ConsentPrompt = _default_consent_prompt,
         guest_records_prompt: GuestRecordsPrompt = _default_guest_records_prompt,
         import_result_prompt: ImportResultPrompt = _default_import_result_prompt,
     ) -> None:
+        super().__init__()
+        self._auth_completed.connect(
+            self._deliver_auth, Qt.ConnectionType.QueuedConnection
+        )
         self._profiles = profiles
         self._app = app_controller
         self._sessions = sessions
@@ -115,20 +124,37 @@ class ProfileRouter:
             settings_store if settings_store is not None else SettingsRepository()
         )
         self._settings_sync_client = settings_sync_client
-        self._auth = auth_window if auth_window is not None else AuthWindow()
+        self._theme = theme
+        self._settings_dialog: SettingsWindow | None = None
+        self._conflicts: ConflictFlow | None = None
+        self._app.profile_closing.connect(self._drop_settings_dialog)
+        self._auth_widget = auth_window
+        self._online_pending = False
+        self._pending_restore: ProfileContext | None = None
+        self._startup_message = ""
         self._consent_prompt = consent_prompt
         self._guest_records_prompt = guest_records_prompt
         self._import_result_prompt = import_result_prompt
-        self._pending: set[Future[Any]] = set()
+        self._pending: set[int] = set()
         self._auth_generation = 0
         self._closing = False
         self._update_handler: Callable[[], None] | None = None
         self._update_generation: int | None = None
-        self._connect_auth_window()
+        if auth_window is not None:
+            self._connect_auth_window(auth_window)
 
     @property
     def auth_window(self) -> AuthWindow:
         return self._auth
+
+    @property
+    def _auth(self) -> AuthWindow:
+        if self._auth_widget is None:
+            from .ui.account_views import AuthWindow
+
+            self._auth_widget = AuthWindow()
+            self._connect_auth_window(self._auth_widget)
+        return self._auth_widget
 
     def set_update_handler(self, handler: Callable[[], None]) -> None:
         self._update_handler = handler
@@ -138,12 +164,21 @@ class ProfileRouter:
             self._update_handler()
 
     def ready_for_update(self) -> bool:
-        if self._closing or self._pending:
+        if (
+            self._closing
+            or self._pending
+            or self._online_pending
+            or self._conflicts is not None
+        ):
             return False
         window = self._main_window()
         if window is not None and window.has_pending_record:
             return False
-        if self._auth.isVisible() and self._auth.has_pending_input:
+        if (
+            self._auth_widget is not None
+            and self._auth_widget.isVisible()
+            and self._auth_widget.has_pending_input
+        ):
             return False
         return not any(
             widget.isVisible()
@@ -169,8 +204,9 @@ class ProfileRouter:
         self._app.end_update()
         self._update_generation = None
 
-    def start(self) -> None:
+    def start(self, *, online_pending: bool = False) -> None:
         """마지막 프로필을 복원하고 필요한 경우에만 시작 UI를 표시한다."""
+        self._online_pending = online_pending
         last_profile = self._profiles.last_profile()
         if last_profile is None:
             self.show_auth()
@@ -183,6 +219,24 @@ class ProfileRouter:
             return
         self._restore_registered(last_profile)
 
+    def finish_online_startup(
+        self,
+        sessions: SessionManager | None,
+        settings_sync_client: SettingsSyncClient | None,
+    ) -> None:
+        """Only called on the GUI thread after resolving the release policy."""
+        if self._closing or not self._online_pending:
+            return
+        self._online_pending = False
+        self._sessions = sessions
+        self._settings_sync_client = settings_sync_client
+        stored, self._pending_restore = self._pending_restore, None
+        if stored is not None:
+            self._restore_registered(stored)
+        elif self._auth_widget is not None and self._auth_widget.isVisible():
+            self._auth_widget.set_status(self._startup_message)
+            self._auth_widget.set_online_available(sessions is not None)
+
     def show_auth(self, message: str = "") -> None:
         if self._app.update_in_progress:
             return
@@ -192,7 +246,11 @@ class ProfileRouter:
         # 필드를 다시 적절히 조정한다(P0-6).
         self._auth.set_busy(False)
         self._auth.show_login(message)
-        self._auth.set_online_available(self._sessions is not None)
+        if self._online_pending:
+            self._startup_message = message
+            self._auth.set_online_pending()
+        else:
+            self._auth.set_online_available(self._sessions is not None)
         self._auth.show()
         self._auth.raise_()
         self._auth.activateWindow()
@@ -202,11 +260,12 @@ class ProfileRouter:
             return
         if not self._ensure_consent(registered=False):
             return
+        self._cancel_auth_flow()
         self._auth.hide()
         self._open_profile(self._profiles.guest())
 
     def open_settings(self) -> None:
-        if self._closing or self._app.update_in_progress:
+        if self._closing or self._app.update_in_progress or self._conflicts is not None:
             return
         profile = self._app.current_profile
         if profile is None:
@@ -220,10 +279,16 @@ class ProfileRouter:
             if sync_status is not None
             else 0
         )
+        if self._settings_dialog is not None:
+            self._settings_dialog.prepare_reopen(
+                status, conflict_count, self._settings_sync_client
+            )
+            self._settings_dialog.exec()
+            return
         window = SettingsWindow(
             self._settings_store,
-            parent._theme if parent is not None else None,
-            parent._games if parent is not None else None,
+            self._theme,
+            self._app.mode_settings,
             sync_client=self._settings_sync_client,
             access_token=self._settings_access_token,
             profile_name=profile.display_name,
@@ -232,6 +297,9 @@ class ProfileRouter:
             conflict_count=conflict_count,
             parent=parent,
         )
+        self._settings_dialog = window
+        if parent is not None:
+            window.low_spec_changed.connect(parent.set_low_spec_mode)
         window.login_requested.connect(lambda: self._open_auth_from_account(window))
         window.logout_requested.connect(lambda: self._logout_from_dialog(window))
         window.sync_requested.connect(self._request_sync)
@@ -246,6 +314,11 @@ class ProfileRouter:
         window.memo_enabled_changed.connect(self._apply_memo_enabled)
         window.score_input_mode_changed.connect(self._apply_score_input_mode)
         window.exec()
+
+    @Slot()
+    def _drop_settings_dialog(self) -> None:
+        # The main window owns this dialog and deletes it with the profile.
+        self._settings_dialog = None
 
     def _settings_access_token(self) -> str | None:
         sessions = self._sessions
@@ -268,202 +341,45 @@ class ProfileRouter:
             window.set_score_input_mode(ScoreInputMode(mode))
 
     def _open_conflicts(self, account_dialog: QDialog) -> None:
-        from PySide6.QtCore import QObject, Qt
-        from shiboken6 import isValid
+        from .ui.conflict_flow import ConflictFlow
 
-        from .game_sync.models import ConflictResolutionResult
-
-        profile = self._app.current_profile
-        result_signal = self._app.resolution_finished
-        if self._closing or profile is None or result_signal is None:
+        if self._closing or self._conflicts is not None or self._app.update_in_progress:
             return
-        try:
-            remaining = [conflict.id for conflict in self._app.list_conflicts()]
-        except Exception:
-            QMessageBox.information(
-                account_dialog,
-                tr_text("충돌 조회 실패"),
-                tr_text("충돌 정보를 불러오지 못했습니다. 잠시 후 다시 열어 주세요."),
-            )
-            return
-        account_dialog.hide()
-        parent = self._main_window()
+        self._conflicts = ConflictFlow(self._app, account_dialog, self._main_window())
+        self._conflicts.finished.connect(self._conflicts_finished)
+        self._conflicts.start()
 
-        def finish_flow() -> None:
-            if isValid(account_dialog):
-                account_dialog.accept()
-
-        def scope_active() -> bool:
-            return not self._closing and self._app.current_profile is profile
-
-        def open_next() -> None:
-            if not remaining or not scope_active() or not isValid(account_dialog):
-                finish_flow()
-                return
-            try:
-                latest = {item.id: item for item in self._app.list_conflicts()}
-            except Exception:
-                QMessageBox.information(
-                    parent,
-                    tr_text("충돌 조회 실패"),
-                    tr_text(
-                        "최신 충돌 정보를 불러오지 못했습니다. 잠시 후 다시 열어 주세요."
-                    ),
-                )
-                finish_flow()
-                return
-            conflict = None
-            while remaining and conflict is None:
-                conflict = latest.get(remaining.pop(0))
-            if conflict is None:
-                finish_flow()
-                return
-
-            dialog = ConflictDialog(conflict, parent or account_dialog)
-            request_id: str | None = None
-            active = True
-            connections = []
-
-            def disconnect(*_args: object) -> None:
-                nonlocal active
-                active = False
-                for connection in connections:
-                    QObject.disconnect(connection)
-                connections.clear()
-
-            def close_for_profile() -> None:
-                if not active:
-                    return
-                disconnect()
-                dialog.set_busy(False)
-                dialog.reject()
-
-            def router_closed() -> None:
-                if self._closing:
-                    close_for_profile()
-
-            def finished(code: int) -> None:
-                disconnect()
-                dialog.deleteLater()
-                if code == QDialog.DialogCode.Accepted and scope_active():
-                    QTimer.singleShot(0, open_next)
-                else:
-                    finish_flow()
-
-            def submit() -> None:
-                nonlocal request_id
-                if not active or not scope_active():
-                    close_for_profile()
-                    return
-                if request_id is not None or dialog.resolution is None:
-                    return
-                current = dialog.conflict
-                version = current.remote_payload.get("change_version")
-                try:
-                    request_id = self._app.resolve_conflict(
-                        current.id,
-                        dialog.resolution,
-                        dialog.merged_payload,
-                        expected_remote_version=int(version)
-                        if version is not None
-                        else None,
-                        expected_local_revision=current.local_revision,
-                        comparison=current,
-                    )
-                except Exception:
-                    dialog.show_error(
-                        tr_text(
-                            "충돌 해결 요청을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요."
-                        )
-                    )
-
-            def completed(result: ConflictResolutionResult) -> None:
-                nonlocal request_id
-                if not active:
-                    return
-                if not scope_active():
-                    close_for_profile()
-                    return
-                if (
-                    result.request_id != request_id
-                    or result.conflict_id != dialog.conflict.id
-                ):
-                    return
-                request_id = None
-                if result.succeeded:
-                    dialog.set_busy(False)
-                    dialog.accept()
-                elif result.stale:
-                    try:
-                        current = result.conflict or next(
-                            (
-                                item
-                                for item in self._app.list_conflicts()
-                                if item.id == dialog.conflict.id
-                            ),
-                            None,
-                        )
-                    except Exception:
-                        dialog.show_unavailable(
-                            tr_text(
-                                "최신 충돌 정보를 불러오지 못했습니다. 창을 닫고 다시 열어 주세요."
-                            )
-                        )
-                        return
-                    if current is None:
-                        dialog.show_unavailable(
-                            tr_text(
-                                "이 충돌은 이미 해결되었거나 더 이상 존재하지 않습니다. 창을 닫아 주세요."
-                            )
-                        )
-                    else:
-                        dialog.reload_conflict(current)
-                else:
-                    message = (
-                        tr_text(result.error)
-                        if result.error
-                        else tr_text("충돌을 해결하지 못했습니다.")
-                    )
-                    if result.retryable:
-                        message += " " + tr_text("잠시 후 다시 적용해 주세요.")
-                    dialog.show_error(message)
-
-            # 작업이 즉시 끝나도 요청 ID를 받은 뒤 GUI 스레드에서 결과를 처리한다.
-            connections.append(
-                result_signal.connect(
-                    dialog.resolution_received, Qt.ConnectionType.QueuedConnection
-                )
-            )
-            connections.append(self._app.profile_closing.connect(close_for_profile))
-            connections.append(self._auth.flow_cancelled.connect(router_closed))
-            connections.append(account_dialog.destroyed.connect(close_for_profile))
-            application = QApplication.instance()
-            if application is not None:
-                connections.append(application.aboutToQuit.connect(close_for_profile))
-            dialog.resolution_requested.connect(submit)
-            dialog.resolution_received.connect(completed)
-            dialog.finished.connect(finished)
-            dialog.destroyed.connect(disconnect)
-            dialog.open()
-
-        open_next()
+    @Slot()
+    def _conflicts_finished(self) -> None:
+        self._conflicts = None
 
     def close(self) -> None:
         self._closing = True
         self._auth_generation += 1
-        self._auth.close()
+        if self._conflicts is not None:
+            self._conflicts.cancel()
+        if self._auth_widget is not None:
+            self._auth_widget.close()
 
-    def _connect_auth_window(self) -> None:
-        self._auth.sign_in_requested.connect(self._start_sign_in)
-        self._auth.sign_up_requested.connect(self._start_sign_up)
-        self._auth.guest_requested.connect(self.request_guest)
-        self._auth.resend_requested.connect(self._start_resend_verification)
-        self._auth.password_reset_requested.connect(self._start_password_reset)
-        self._auth.flow_cancelled.connect(self._cancel_auth_flow)
-        self._auth.update_requested.connect(self.request_update)
+    def _connect_auth_window(self, auth: AuthWindow) -> None:
+        auth.sign_in_requested.connect(self._start_sign_in)
+        auth.sign_up_requested.connect(self._start_sign_up)
+        auth.guest_requested.connect(self.request_guest)
+        auth.resend_requested.connect(self._start_resend_verification)
+        auth.password_reset_requested.connect(self._start_password_reset)
+        auth.flow_cancelled.connect(self._cancel_auth_flow)
+        auth.update_requested.connect(self.request_update)
+
+    def _can_request_auth(self) -> bool:
+        return not (
+            self._closing
+            or self._app.update_in_progress
+            or self._online_pending
+            or self._auth_generation in self._pending
+        )
 
     def _start_sign_in(self, email: str, password: str) -> None:
-        if self._closing or self._app.update_in_progress:
+        if not self._can_request_auth():
             return
         sessions = self._sessions
         if sessions is None:
@@ -480,7 +396,7 @@ class ProfileRouter:
         )
 
     def _start_sign_up(self, email: str, password: str) -> None:
-        if self._closing or self._app.update_in_progress:
+        if not self._can_request_auth():
             return
         sessions = self._sessions
         if sessions is None:
@@ -494,7 +410,7 @@ class ProfileRouter:
         )
 
     def _start_resend_verification(self, email: str) -> None:
-        if self._closing or self._app.update_in_progress:
+        if not self._can_request_auth():
             return
         sessions = self._sessions
         if sessions is None:
@@ -507,7 +423,7 @@ class ProfileRouter:
         )
 
     def _start_password_reset(self, email: str) -> None:
-        if self._closing or self._app.update_in_progress:
+        if not self._can_request_auth():
             return
         sessions = self._sessions
         if sessions is None:
@@ -525,39 +441,30 @@ class ProfileRouter:
         on_success: Callable[[Any], None],
         on_error: Callable[[Exception], None],
     ) -> None:
-        if self._closing or self._app.update_in_progress:
+        if not self._can_request_auth():
             return
         generation = self._auth_generation
-        future: Future[Any] = Future()
+        self._pending.add(generation)
 
         def run() -> None:
             try:
-                future.set_result(operation())
+                result = operation()
             except Exception as error:
-                future.set_exception(error)
+                self._auth_completed.emit(generation, on_error, error)
+            else:
+                self._auth_completed.emit(generation, on_success, result)
 
         Thread(target=run, name="mdlogger-auth", daemon=True).start()
-        self._pending.add(future)
 
-        def poll() -> None:
-            if not future.done():
-                if not self._closing:
-                    QTimer.singleShot(25, poll)
-                return
-            self._pending.discard(future)
-            if self._closing or generation != self._auth_generation:
-                return
-            try:
-                result = future.result()
-            except Exception as error:
-                on_error(error)
-            else:
-                on_success(result)
-
-        QTimer.singleShot(0, poll)
+    @Slot(int, object, object)
+    def _deliver_auth(self, generation: int, callback: Callable, result: Any) -> None:
+        self._pending.discard(generation)
+        if not self._closing and generation == self._auth_generation:
+            callback(result)
 
     def _cancel_auth_flow(self) -> None:
         self._auth_generation += 1
+        self._pending_restore = None
 
     def _complete_async_sign_in(self, session: AuthSession) -> None:
         self._auth.set_busy(False)
@@ -614,31 +521,47 @@ class ProfileRouter:
         if stored_profile.remote_user_id is None:
             self.show_auth(tr_text("저장된 등록 프로필 정보가 올바르지 않습니다."))
             return
+        if self._online_pending or sessions is not None:
+            if self._pending_restore is None and not self._auth.isVisible():
+                self.show_auth()
+            self._auth.set_busy(True)
+            self._auth.set_status(tr_text("저장된 로그인 정보를 확인하고 있습니다…"))
+            if self._online_pending:
+                self._pending_restore = stored_profile
+                return
         if sessions is None:
-            self._open_profile(
-                self._profiles.registered(
-                    stored_profile.remote_user_id,
-                    stored_profile.display_name,
-                    session_state="offline",
-                )
-            )
+            self._finish_restore(stored_profile, SessionSnapshot(SessionState.OFFLINE))
             return
-        try:
-            snapshot = sessions.restore(stored_profile.remote_user_id)
-        except CredentialStoreError:
-            profile = self._profiles.registered(
-                stored_profile.remote_user_id,
-                stored_profile.display_name,
-                session_state="credential_unavailable",
-            )
-            if self._open_profile(profile):
-                self.show_auth(
-                    tr_text(
-                        "OS 보안 저장소를 사용할 수 없습니다. 설정을 확인한 뒤 다시 로그인해 주세요."
-                    )
-                )
-            return
+        account_id = stored_profile.remote_user_id
+        self._run_async(
+            lambda: sessions.restore(account_id),
+            lambda snapshot: self._finish_restore(stored_profile, snapshot),
+            lambda error: self._restore_error(stored_profile, error),
+        )
 
+    def _restore_error(self, stored_profile: ProfileContext, error: Exception) -> None:
+        if not isinstance(error, CredentialStoreError):
+            self.show_auth(
+                tr_text("인증 요청을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.")
+            )
+            return
+        assert stored_profile.remote_user_id is not None
+        profile = self._profiles.registered(
+            stored_profile.remote_user_id,
+            stored_profile.display_name,
+            session_state="credential_unavailable",
+        )
+        if self._open_profile(profile):
+            self.show_auth(
+                tr_text(
+                    "OS 보안 저장소를 사용할 수 없습니다. 설정을 확인한 뒤 다시 로그인해 주세요."
+                )
+            )
+
+    def _finish_restore(
+        self, stored_profile: ProfileContext, snapshot: SessionSnapshot
+    ) -> None:
+        assert stored_profile.remote_user_id is not None
         if (
             snapshot.state is SessionState.AUTHENTICATED
             and snapshot.session is not None
@@ -665,33 +588,47 @@ class ProfileRouter:
             SessionState.REAUTH_REQUIRED,
         ):
             self.show_auth(tr_text("세션이 만료되었습니다. 다시 로그인해 주세요."))
+        elif opened and self._auth_widget is not None:
+            self._auth_widget.hide()
+
+    def _sign_in_current(self, generation: int, profile: ProfileContext | None) -> bool:
+        """대화상자나 세션 저장 중 취소되거나 교체된 로그인은 적용하지 않는다."""
+        return (
+            not self._closing
+            and generation == self._auth_generation
+            and self._app.current_profile is profile
+        )
 
     def _finish_registered_sign_in(self, session: AuthSession) -> None:
         if self._closing or self._app.update_in_progress:
             return
         generation = self._auth_generation
-        if not self._ensure_consent(registered=True):
-            return
         current = self._app.current_profile
-        guest_choice = GuestRecordChoice.KEEP
-        if (
-            current is not None
-            and current.kind is ProfileKind.GUEST
-            and self._app.current_game_count > 0
+        if not self._ensure_consent(registered=True) or not self._sign_in_current(
+            generation, current
         ):
-            guest_choice = self._guest_records_prompt(
-                self._app.current_game_count, self._main_window()
-            )
-            if guest_choice is GuestRecordChoice.LATER:
-                return
+            return
+        from .ui.account_views import GuestRecordChoice
+
+        guest_choice = GuestRecordChoice.KEEP
+        if current is not None and current.kind is ProfileKind.GUEST:
+            count = self._app.current_game_count
+            if count > 0:
+                guest_choice = self._guest_records_prompt(count, self._main_window())
+                if guest_choice is GuestRecordChoice.LATER or not self._sign_in_current(
+                    generation, current
+                ):
+                    return
         profile = self._profiles.registered(
             session.account.user_id,
             session.account.email,
             session_state="authenticated",
         )
-        previous = self._app.current_profile
+        previous = current
         if guest_choice is GuestRecordChoice.IMPORT and current is not None:
-            if not self._import_guest_records(current, profile):
+            if not self._import_guest_records(
+                current, profile
+            ) or not self._sign_in_current(generation, current):
                 return
         if not self._open_profile(profile, pending_activation=True):
             return
@@ -703,10 +640,7 @@ class ProfileRouter:
         try:
             sessions.activate(session)
         except CredentialStoreError as error:
-            if (
-                generation != self._auth_generation
-                or self._app.current_profile is not profile
-            ):
+            if not self._sign_in_current(generation, profile):
                 return
             self._restore_after_activation_failure(previous)
             self.show_auth(
@@ -717,10 +651,7 @@ class ProfileRouter:
             )
             return
         except AuthError as error:
-            if (
-                generation != self._auth_generation
-                or self._app.current_profile is not profile
-            ):
+            if not self._sign_in_current(generation, profile):
                 return
             # 더 최신 로그아웃·로그인을 옛 프로필 스냅숏으로 되돌리지 않는다.
             current_session = sessions.session
@@ -737,10 +668,7 @@ class ProfileRouter:
             elif error.code != "activation_superseded":
                 self._auth.show_auth_error(self._auth_error_message(error))
             return
-        if (
-            generation != self._auth_generation
-            or self._app.current_profile is not profile
-        ):
+        if not self._sign_in_current(generation, profile):
             return
         state_saved = True
         try:
@@ -748,7 +676,7 @@ class ProfileRouter:
         except ProfileError:
             # 로그인 자체는 성공했다. 자동 복구만 허용하지 않는 안전한 상태로 남긴다.
             state_saved = False
-        self._app.request_sync()
+        self._app.start_sync()
         self._auth.hide()
         if not state_saved:
             QMessageBox.warning(
@@ -838,25 +766,33 @@ class ProfileRouter:
         self.show_auth()
 
     def _reset_application(self, settings_window: SettingsWindow | None = None) -> None:
-        """활성 범위를 안전하게 닫고 이 설치의 관리 데이터를 초기화한다."""
         if self._closing or self._app.update_in_progress:
             return
-        profile = self._app.current_profile
-        credential_account_ids = set(self._profiles.credential_account_ids())
-        if profile is not None and profile.remote_user_id is not None:
-            credential_account_ids.add(profile.remote_user_id)
 
-        try:
-            if not self._app.close_for_data_reset():
-                QMessageBox.warning(
-                    self._auth,
-                    tr_text("앱 초기화 보류"),
-                    tr_text(
-                        "동기화 작업이 아직 종료되지 않았습니다. 잠시 후 다시 시도해 주세요."
-                    ),
-                )
-                return
-        except Exception:  # noqa: BLE001 - 닫기 실패 뒤에도 복구 UI를 보장한다.
+        def apply_defaults() -> None:
+            self.data_reset.emit()
+            if settings_window is not None and isValid(settings_window):
+                settings_window.reset_to_defaults()
+            else:
+                self._settings_store.save(AppSettings())
+
+        result = reset_application(
+            self._profiles,
+            self._app,
+            self._sessions,
+            self._credential_store,
+            cancel_auth=self._cancel_auth_flow,
+            apply_defaults=apply_defaults,
+        )
+        if result is ResetResult.DEFERRED:
+            QMessageBox.warning(
+                self._auth,
+                tr_text("앱 초기화 보류"),
+                tr_text(
+                    "동기화 작업이 아직 종료되지 않았습니다. 잠시 후 다시 시도해 주세요."
+                ),
+            )
+        elif result is ResetResult.CLOSE_FAILED:
             QMessageBox.critical(
                 self._auth,
                 tr_text("앱 초기화 실패"),
@@ -865,12 +801,7 @@ class ProfileRouter:
                     "동기화 상태를 확인한 뒤 다시 시도해 주세요."
                 ),
             )
-            return
-
-        try:
-            self._auth_generation += 1
-            self._clear_known_credentials(profile, credential_account_ids)
-        except CredentialStoreError:
+        elif result is ResetResult.CREDENTIALS_FAILED:
             QMessageBox.warning(
                 self._auth,
                 tr_text("앱 초기화 실패"),
@@ -880,34 +811,21 @@ class ProfileRouter:
                 ),
             )
             self.show_auth()
-            return
-
-        try:
-            deck_sync.invalidate_background_sync()
-            self._profiles.reset_local_data()
-            reset_current_environment()
-            if settings_window is not None:
-                settings_window.reset_to_defaults()
-            else:
-                self._settings_store.save(AppSettings())
-        except (OSError, ProfileError):
-            try:
-                self._profiles.recover_local_data()
-            except (OSError, ProfileError):
-                QMessageBox.critical(
-                    self._auth,
-                    tr_text("앱 데이터 복구 필요"),
-                    tr_text(
-                        "초기화 복구를 완료하지 못해 데이터 사용을 중지했습니다. "
-                        "복구 자료는 보존되어 있습니다. 저장 공간과 파일 접근 권한을 "
-                        "확인한 뒤 앱을 다시 실행해 주세요."
-                    ),
-                )
-                self.show_auth(
-                    tr_text("데이터 복구가 완료되기 전에는 프로필을 열 수 없습니다.")
-                )
-                self._auth.set_busy(True)
-                return
+        elif result is ResetResult.RECOVERY_FAILED:
+            QMessageBox.critical(
+                self._auth,
+                tr_text("앱 데이터 복구 필요"),
+                tr_text(
+                    "초기화 복구를 완료하지 못해 데이터 사용을 중지했습니다. "
+                    "복구 자료는 보존되어 있습니다. 저장 공간과 파일 접근 권한을 "
+                    "확인한 뒤 앱을 다시 실행해 주세요."
+                ),
+            )
+            self.show_auth(
+                tr_text("데이터 복구가 완료되기 전에는 프로필을 열 수 없습니다.")
+            )
+            self._auth.set_busy(True)
+        elif result is ResetResult.RECOVERED:
             QMessageBox.critical(
                 self._auth,
                 tr_text("앱 초기화 실패"),
@@ -917,9 +835,7 @@ class ProfileRouter:
                 ),
             )
             self.show_auth()
-            return
-
-        if current_ui_language() is not AppSettings().ui_language:
+        elif current_ui_language() is not AppSettings().ui_language:
             self.show_auth(
                 tr_text(
                     "이 설치의 앱 데이터를 초기화했습니다. 기본 표시 언어는 앱을 다시 실행하면 적용됩니다."
@@ -927,33 +843,6 @@ class ProfileRouter:
             )
         else:
             self.show_auth(tr_text("이 설치의 앱 데이터를 초기화했습니다."))
-
-    def _clear_known_credentials(
-        self,
-        profile: ProfileContext | None,
-        credential_account_ids: set[str],
-    ) -> None:
-        """현재 및 이전에 저장한 계정의 refresh token을 모두 제거한다."""
-        active_account_id = profile.remote_user_id if profile is not None else None
-        credential_store = self._credential_store
-        inactive_account_ids = credential_account_ids - {active_account_id}
-        if inactive_account_ids and credential_store is None:
-            raise CredentialStoreError(
-                tr_text("저장된 로그인 정보를 모두 제거할 수 없습니다.")
-            )
-        if active_account_id is not None:
-            if self._sessions is not None:
-                self._sessions.sign_out(active_account_id)
-            elif credential_store is not None:
-                credential_store.delete_refresh_token(active_account_id)
-            else:
-                raise CredentialStoreError(
-                    tr_text("저장된 로그인 정보를 제거할 수 없습니다.")
-                )
-            credential_account_ids.discard(active_account_id)
-        if credential_store is not None:
-            for account_id in credential_account_ids:
-                credential_store.delete_refresh_token(account_id)
 
     def _logout_from_dialog(self, dialog: QDialog) -> None:
         if self._closing or self._app.update_in_progress:

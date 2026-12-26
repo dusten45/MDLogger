@@ -8,8 +8,6 @@ transport를 주입할 수 있어 테스트에서 실제 네트워크 없이 대
 from __future__ import annotations
 
 import json
-import urllib.error
-import urllib.request
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -61,6 +59,9 @@ class UrllibTransport:
         body: bytes | None,
         timeout: float,
     ) -> HttpResponse:
+        import urllib.error
+        import urllib.request
+
         # urlopen 직전에 https/http만 허용해 file:// 등 다른 스킴을 차단한다.
         # (Semgrep B310 완화 — 스킴 검증이 존재함을 감사에 명시)
         if not url.startswith("https://") and not url.startswith("http://"):

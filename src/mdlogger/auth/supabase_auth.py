@@ -281,35 +281,31 @@ class SupabaseAccountService(AccountService):
 
     @staticmethod
     def _export_from_body(body: Any) -> AccountExportData:
-        if not isinstance(body, dict):
+        if (
+            not isinstance(body, dict)
+            or "profile" not in body
+            or not isinstance(body["profile"], (dict, type(None)))
+            or not isinstance(body.get("games"), list)
+            or not all(isinstance(game, dict) for game in body["games"])
+            or not isinstance(body.get("devices"), list)
+        ):
             raise AuthError(
                 AuthErrorKind.SERVER_REJECTED,
                 "데이터 내보내기 응답 형식이 올바르지 않습니다.",
             )
         try:
-            games = body.get("games")
-            devices = body.get("devices")
-            games = tuple(games) if isinstance(games, list) else ()
-            device_rows = devices if isinstance(devices, list) else []
-        except TypeError as error:
-            raise AuthError(
-                AuthErrorKind.SERVER_REJECTED,
-                "데이터 내보내기 응답 형식이 올바르지 않습니다.",
-            ) from error
-        try:
             device_infos = tuple(
-                SupabaseAccountService._device_from_row(row) for row in device_rows
+                SupabaseAccountService._device_from_row(row) for row in body["devices"]
             )
         except (KeyError, TypeError, ValueError) as error:
             raise AuthError(
                 AuthErrorKind.SERVER_REJECTED,
                 "데이터 내보내기 응답 형식이 올바르지 않습니다.",
             ) from error
-        profile = body.get("profile")
         return AccountExportData(
-            games=games,
+            games=tuple(body["games"]),
             devices=device_infos,
-            profile=profile if isinstance(profile, dict) else None,
+            profile=body["profile"],
         )
 
     def _post(

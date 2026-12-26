@@ -138,9 +138,14 @@ def reset_current_environment() -> None:
     _PROVIDER.reset()
 
 
+def set_current_environment(env_id: str | None) -> None:
+    """Publish a completed lookup for future records only."""
+    _PROVIDER.set_current(env_id)
+
+
 def refresh_from_server(remote_config: RemoteConfig | None) -> str | None:
     """온라인일 때 현재 환경 id를 조회해 캐시에 반영한다."""
     if remote_config is not None:
         env_id = EnvironmentVersionClient(remote_config).fetch_current()
-        _PROVIDER.set_current(env_id)
+        set_current_environment(env_id)
     return _PROVIDER.current()

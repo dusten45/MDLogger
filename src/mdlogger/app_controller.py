@@ -12,6 +12,7 @@ from PySide6.QtCore import QObject, Signal
 from .game_service import GameService
 from .game_sync.models import SyncConflict
 from .profiles import ProfileContext, ProfileKind, ProfileManager
+from .settings import ModeSettings
 
 
 class ProfileWindow(Protocol):
@@ -88,6 +89,10 @@ class AppController(QObject):
         return self._window
 
     @property
+    def mode_settings(self) -> ModeSettings | None:
+        return ModeSettings(self._games) if self._games is not None else None
+
+    @property
     def current_game_count(self) -> int:
         return self._games.count_games() if self._games is not None else 0
 
@@ -98,6 +103,23 @@ class AppController(QObject):
     def request_sync(self, *, retry_failed: bool = False) -> None:
         if self._sync is not None and not self.update_in_progress:
             self._sync.request_sync(retry_failed=retry_failed)
+
+    def configure_sync(self, factory: SyncFactory) -> None:
+        """Attach the policy-approved worker to an already open local profile."""
+        if self._sync_factory is not None:
+            raise RuntimeError("Sync already configured")
+        self._sync_factory = factory
+        if self._current_profile is not None:
+            self._sync = factory(self._current_profile)
+            self.start_sync()
+
+    def start_sync(self) -> None:
+        if self._sync is None or self.update_in_progress:
+            return
+        attach_sync = getattr(self._window, "set_sync_coordinator", None)
+        if callable(attach_sync):
+            attach_sync(self._sync)
+        self._sync.start()
 
     def list_conflicts(self) -> list[SyncConflict]:
         return self._sync.list_conflicts() if self._sync is not None else []
@@ -218,13 +240,9 @@ class AppController(QObject):
         self._games = games
         self._window = window
         self._sync = sync
-        if sync is not None:
-            attach_sync = getattr(window, "set_sync_coordinator", None)
-            if callable(attach_sync):
-                attach_sync(sync)
         window.show()
-        if sync is not None:
-            sync.start()
+        if not pending_activation:
+            self.start_sync()
 
     def close(self) -> None:
         self._close_current_scope()

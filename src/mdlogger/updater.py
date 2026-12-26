@@ -13,14 +13,11 @@ import hmac
 import json
 import os
 import re
-import secrets
 import shutil
 import stat
-import subprocess
 import sys
 import time
 import urllib.error
-import urllib.request
 import uuid
 from collections.abc import Callable, Mapping
 from contextlib import AbstractContextManager, contextmanager
@@ -28,12 +25,11 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import Enum, auto
 from pathlib import Path
-from typing import Any, Protocol, cast
+from typing import TYPE_CHECKING, Any, Protocol, cast
 from urllib.parse import urlsplit
 
-from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric import padding, rsa
+if TYPE_CHECKING:
+    import urllib.request
 
 REPOSITORY = "dusten45/MDLogger"
 RELEASE_API = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
@@ -178,6 +174,10 @@ def verify_manifest(
     now: datetime | None = None,
 ) -> UpdatePlan:
     """정확한 원문 바이트의 서명과 플랫폼, 버전, 설치 파일 계약을 검증한다."""
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import padding, rsa
+
     if len(manifest) > MAX_MANIFEST_BYTES:
         raise UpdateError("업데이트 정보가 너무 큽니다.")
     envelope = _json_object(signature, MAX_SIGNATURE_BYTES)
@@ -317,19 +317,22 @@ def _check_transport_url(url: str) -> None:
     raise UpdateError("허용되지 않은 업데이트 다운로드 서버입니다.")
 
 
-class _SafeRedirect(urllib.request.HTTPRedirectHandler):
-    max_redirections = 5
-
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        _check_transport_url(newurl)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-
 def _opener(opener: HttpOpener | None) -> HttpOpener:
+    import urllib.request
+
+    class _SafeRedirect(urllib.request.HTTPRedirectHandler):
+        max_redirections = 5
+
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            _check_transport_url(newurl)
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+
     return opener or cast(HttpOpener, urllib.request.build_opener(_SafeRedirect()).open)
 
 
 def _request(url: str, opener: HttpOpener) -> AbstractContextManager[HttpResponse]:
+    import urllib.request
+
     _check_transport_url(url)
     request = urllib.request.Request(
         url,
@@ -652,6 +655,9 @@ def launch_update(
     data_dir: Path | None = None,
 ) -> UpdateJob:
     """helper의 검증 완료까지만 준비한다. 설치 승인은 GUI 재검증 뒤 별도로 한다."""
+    import secrets
+    import subprocess
+
     if sys.platform != "win32" or parent_pid != os.getpid():
         raise UpdateError("현재 Windows 앱에서만 업데이트를 시작할 수 있습니다.")
     directory = _job_directory(download.directory)

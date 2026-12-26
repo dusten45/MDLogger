@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import sys
+from threading import Thread
 
-from PySide6.QtCore import QLockFile, QTimer
+from PySide6.QtCore import QLockFile, QObject, Qt, QTimer, Signal, Slot
 from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 
 from . import sync as deck_sync
@@ -13,21 +14,19 @@ from .app_controller import AppController
 from .app_settings import SettingsRepository, UiLanguage, effective_reduce_motion
 from .auth.credential_store import KeyringCredentialStore
 from .auth.session_manager import SessionManager
-from .auth.supabase_auth import SupabaseAccountService
 from .decks import load_decks
-from .environment import refresh_from_server
+from .environment import (
+    EnvironmentVersionClient,
+    reset_current_environment,
+    set_current_environment,
+)
 from .game_service import GameService
-from .game_sync.coordinator import SyncCoordinator
-from .game_sync.engine import SyncEngine
-from .game_sync.modes import GameModesClient
 from .i18n import install_translators, tr_text
 from .paths import DATA_DIR
 from .profile_router import CONSENT_VERSION, ProfileRouter
 from .profiles import ProfileManager
-from .release_policy import resolve_policy_for_startup
-from .remote.config import get_remote_config
-from .remote.games import RegisteredGamesClient
-from .remote.guest_ingest import GuestIngestClient
+from .release_policy import ReleasePolicy, ReleasePolicyClient, apply_startup_policy
+from .remote.config import RemoteConfig, get_remote_config
 from .remote.settings_sync import SettingsSyncClient
 from .ui.focus import install_pointer_focus_only
 from .ui.icons import application_icon
@@ -45,6 +44,68 @@ from .updater import (
     download_update,
     launch_update,
 )
+
+
+class _StartupChecks(QObject):
+    """Keep network waits off the GUI thread and publish results in startup order."""
+
+    resolved = Signal(bool)
+    _policy_ready = Signal(object)
+    _environment_ready = Signal(object)
+
+    def __init__(self, config: RemoteConfig) -> None:
+        super().__init__()
+        self._config = config
+        self._reset = False
+        self._closed = False
+        self._policy_ready.connect(
+            self._apply_policy, Qt.ConnectionType.QueuedConnection
+        )
+        self._environment_ready.connect(
+            self._apply_environment, Qt.ConnectionType.QueuedConnection
+        )
+
+    def start(self) -> None:
+        Thread(target=self._fetch_policy, name="mdlogger-policy", daemon=True).start()
+
+    def _fetch_policy(self) -> None:
+        try:
+            policy = ReleasePolicyClient(self._config).fetch()
+        except Exception:
+            policy = None  # Even an unexpected transport error must honor the cache.
+        self._policy_ready.emit(policy)
+
+    @Slot(object)
+    def _apply_policy(self, policy: ReleasePolicy | None) -> None:
+        if self._closed:
+            return
+        _, allowed = apply_startup_policy(
+            policy, DATA_DIR / "release_policy_cache.json", persist=not self._reset
+        )
+        if allowed and not self._reset:
+            Thread(
+                target=self._fetch_environment, name="mdlogger-environment", daemon=True
+            ).start()
+        self.resolved.emit(allowed)
+
+    def _fetch_environment(self) -> None:
+        try:
+            env_id = EnvironmentVersionClient(self._config).fetch_current()
+        except Exception:
+            env_id = None
+        self._environment_ready.emit(env_id)
+
+    @Slot(object)
+    def _apply_environment(self, env_id: str | None) -> None:
+        if not self._closed and not self._reset:
+            set_current_environment(env_id)
+
+    @Slot()
+    def invalidate(self) -> None:
+        self._reset = True
+
+    def close(self) -> None:
+        self._closed = True
 
 
 def _show_startup_problem(app: QApplication, title: str, message: str) -> None:
@@ -120,38 +181,18 @@ def main() -> None:
     set_result_motion_enabled(not effective_reduce_motion(settings))
 
     profiles = ProfileManager()
-    deck_sync.start_background_sync()  # 복구 완료 후 비차단 덱 갱신을 시작한다.
+    reset_current_environment()
     remote_config = get_remote_config()
-
-    # 릴리스 정책: 최소 지원 미만이면 온라인(로그인·업로드·pull)을 차단한다.
-    # 로컬 기록과 내보내기는 영향받지 않는다(로드맵 17.3.J). 조회 실패는
-    # 마지막 캐시를 사용하고, 정책이 없으면 최신 동작을 보존한다.
-    # 어떤 예외도 앱 시작을 막지 않는다(모듈 약속, P1-12).
-    try:
-        _release_policy, _online_allowed = resolve_policy_for_startup(
-            remote_config, DATA_DIR / "release_policy_cache.json"
-        )
-    except Exception:  # noqa: BLE001
-        _release_policy, _online_allowed = None, True
-    if not _online_allowed:
-        remote_config = None
-
-    # 현재 환경 version을 조회·캐시해 신규 기록에만 부여한다(하드닝 H4).
-    # 오프라인이거나 조회 실패시 NULL로 두고 소급 부여하지 않는다.
-    refresh_from_server(remote_config)
-
     credential_store = KeyringCredentialStore()
-    sessions = (
-        SessionManager(SupabaseAccountService(remote_config), credential_store)
-        if remote_config is not None
-        else None
-    )
-
-    settings_sync_client = (
-        SettingsSyncClient(remote_config) if remote_config is not None else None
-    )
+    sessions: SessionManager | None = None
 
     def sync_factory(profile):
+        from .game_sync.coordinator import SyncCoordinator
+        from .game_sync.engine import SyncEngine
+        from .game_sync.modes import GameModesClient
+        from .remote.games import RegisteredGamesClient
+        from .remote.guest_ingest import GuestIngestClient
+
         registered_client = (
             RegisteredGamesClient(remote_config) if remote_config is not None else None
         )
@@ -170,7 +211,7 @@ def main() -> None:
             ),
             session_manager=sessions,
             can_sync=lambda: (
-                _online_allowed
+                remote_config is not None
                 and profiles.has_data_consent(CONSENT_VERSION)
                 and controller.current_profile is not None
                 and controller.current_profile.local_profile_id
@@ -182,24 +223,46 @@ def main() -> None:
     def _build_window(games: GameService, profile) -> MainWindow:
         window = MainWindow(games, load_decks(), profile, theme=_theme_controller)
         # 메모 설정은 설정 창에서 바뀔 수 있으므로 최신값을 다시 읽는다.
-        window.set_memo_enabled(settings_repo.load().memo_enabled)
-        window.set_score_input_mode(settings_repo.load().score_input_mode)
+        preferences = settings_repo.load()
+        window.set_low_spec_mode(preferences.low_spec_mode)
+        window.set_memo_enabled(preferences.memo_enabled)
+        window.set_score_input_mode(preferences.score_input_mode)
         return window
 
     controller = AppController(
         profiles,
         service_factory=lambda profile: GameService.open(profile.database_path),
         window_factory=_build_window,
-        sync_factory=sync_factory,
+        sync_factory=sync_factory if remote_config is None else None,
     )
     router = ProfileRouter(
         profiles,
         controller,
-        sessions,
+        None,
         credential_store=credential_store,
         settings_store=settings_repo,
-        settings_sync_client=settings_sync_client,
+        theme=_theme_controller,
     )
+
+    def finish_startup(allowed: bool) -> None:
+        nonlocal remote_config, sessions
+        if not allowed:
+            remote_config = None
+        settings_client = None
+        if remote_config is not None:
+            from .auth.supabase_auth import SupabaseAccountService
+
+            sessions = SessionManager(
+                SupabaseAccountService(remote_config), credential_store
+            )
+            settings_client = SettingsSyncClient(remote_config)
+        controller.configure_sync(sync_factory)
+        router.finish_online_startup(sessions, settings_client)
+
+    checks = _StartupChecks(remote_config) if remote_config is not None else None
+    if checks is not None:
+        router.data_reset.connect(checks.invalidate)
+        checks.resolved.connect(finish_startup)
 
     def update_parent() -> QWidget:
         window = controller.current_window
@@ -224,8 +287,11 @@ def main() -> None:
     )
     router.set_update_handler(lambda: updates.check_for_updates(manual=True))
     try:
-        router.start()
+        router.start(online_pending=checks is not None)
         acknowledge_update_startup(__version__)
+        if checks is not None:
+            checks.start()
+        deck_sync.start_background_sync()
         if settings_warning:
             QTimer.singleShot(
                 0,
@@ -238,6 +304,8 @@ def main() -> None:
         QTimer.singleShot(1500, updates.check_for_updates)
         exit_code = app.exec()
     finally:
+        if checks is not None:
+            checks.close()
         updates.close()
         router.close()
         controller.close()
