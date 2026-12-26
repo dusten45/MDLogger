@@ -14,6 +14,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..app_settings import ThemeMode as ThemeMode
+
 
 class _ScaledStyle(QProxyStyle):
     """현재 UI 배율을 Qt 기본 스타일의 픽셀 메트릭에도 적용한다.
@@ -32,14 +34,6 @@ class _ScaledStyle(QProxyStyle):
     def pixelMetric(self, metric, option=None, widget=None) -> int:
         value = super().pixelMetric(metric, option, widget)
         return max(1, round(value * self._ui_scale)) if value > 0 else value
-
-
-class ThemeMode(StrEnum):
-    """사용자가 선택할 수 있는 테마 모드."""
-
-    SYSTEM = "system"
-    LIGHT = "light"
-    DARK = "dark"
 
 
 class FontRole(StrEnum):
@@ -475,11 +469,13 @@ def apply_ui_scale(scale: float, app: QApplication | None = None) -> None:
 
     if _application_base_font is None:
         _application_base_font = QFont(app.font())
-    if _scaled_style is None:
+    # Keep native metrics in C++ at 100%. Routing every layout query through
+    # Python is expensive, especially while constructing a table or a form.
+    if _scaled_style is not None:
+        _scaled_style.set_ui_scale(scale)
+    elif scale != 1.0:
         _scaled_style = _ScaledStyle(app.style(), scale)
         app.setStyle(_scaled_style)
-    else:
-        _scaled_style.set_ui_scale(scale)
 
     app.setFont(_scale_font(_application_base_font, scale))
     app.setStyleSheet(build_stylesheet(current_colors(app)))
@@ -491,6 +487,8 @@ def set_style_property(widget: QWidget, name: str, value: str | bool | None) -> 
     if widget.property(name) == value:
         return
     widget.setProperty(name, value)
+    if not widget.testAttribute(Qt.WidgetAttribute.WA_WState_Polished):
+        return  # First polish will pick up the property when the widget is shown.
     style = widget.style()
     if style is not None:
         style.unpolish(widget)
@@ -719,7 +717,7 @@ QAbstractItemView {{
     outline: 0;
 }}
 QAbstractItemView:focus {{ border: {metrics.focus_width}px solid {colors.focus_ring}; }}
-QTableWidget[statsTable="true"]::item:selected {{
+QTableView[statsTable="true"]::item:selected {{
     border: {metrics.focus_width}px solid {colors.accent};
 }}
 QHeaderView::section {{

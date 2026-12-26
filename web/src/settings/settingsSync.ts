@@ -56,7 +56,9 @@ export async function downloadPreferences(): Promise<PreferencePatch | null> {
   const validated = parseSettings(preferences);
   const patch: Record<string, unknown> = {};
   for (const key of PREFERENCE_KEYS) {
-    if (Object.prototype.hasOwnProperty.call(preferences, key)) {
+    // Invalid server values must not replace a valid local choice with a default.
+    if (Object.prototype.hasOwnProperty.call(preferences, key) &&
+        (preferences as Record<string, unknown>)[key] === validated[key]) {
       patch[key] = validated[key];
     }
   }

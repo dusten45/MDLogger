@@ -15,13 +15,12 @@ import logging
 import os
 import uuid
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
 from typing import Any, Protocol
 
 from .paths import SETTINGS_PATH
-from .ui.theme import ThemeMode
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +37,14 @@ PREFERENCE_KEYS = (
 )
 # 기기 특성 설정. 어떤 경로로도 직렬화·전송하지 않는다(클라이언트/서버 하드 차단).
 DEVICE_KEYS = ("ui_scale", "low_spec_mode", "reduce_motion", "ui_language")
+
+
+class ThemeMode(StrEnum):
+    """사용자가 선택할 수 있는 테마 모드."""
+
+    SYSTEM = "system"
+    LIGHT = "light"
+    DARK = "dark"
 
 
 class UiLanguage(StrEnum):
@@ -120,6 +127,27 @@ class AppSettings:
             score_input_mode=_parse_score_input_mode(data.get("score_input_mode")),
             ui_language=_parse_ui_language(data.get("ui_language")),
         )
+
+
+def apply_preferences(
+    current: AppSettings, data: Mapping[str, Any]
+) -> tuple[AppSettings, str | None]:
+    """유효한 취향만 덮어쓰고 프로필에 속하는 기본 모드는 따로 돌려준다."""
+    updates = {}
+    for key, kind in (
+        ("theme_mode", ThemeMode),
+        ("score_input_mode", ScoreInputMode),
+        ("accent_color", AccentPreset),
+    ):
+        value = data.get(key)
+        if isinstance(value, str) and value in kind:
+            updates[key] = value if kind is AccentPreset else kind(value)
+    memo = data.get("memo_enabled")
+    if isinstance(memo, bool):
+        updates["memo_enabled"] = memo
+    mode = data.get("default_mode")
+    default_mode = mode if isinstance(mode, str) and mode.strip() else None
+    return replace(current, **updates), default_mode
 
 
 def _parse_theme_mode(value: Any) -> ThemeMode:

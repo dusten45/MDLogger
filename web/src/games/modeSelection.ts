@@ -31,7 +31,7 @@ export function setLastUsedModeId(modeId: string): void {
   }
 }
 
-function resolvePreferredModeId(preferredId: string | null, activeModes: GameMode[]): string | null {
+export function resolvePreferredModeId(preferredId: string | null, activeModes: GameMode[]): string | null {
   const monthlyKind = preferredId && MONTHLY_MODE_ID.exec(preferredId)?.[1];
   if (preferredId && monthlyKind) {
     let newestId: string | null = null;

@@ -164,7 +164,7 @@ export function parseUiLanguage(value: unknown): UiLanguage {
 }
 
 function parseDefaultMode(value: unknown): string {
-    return typeof value === "string" ? value : DEFAULT_MODE_LAST_USED;
+    return typeof value === "string" && value.trim() ? value : DEFAULT_MODE_LAST_USED;
 }
 
 function parseBool(value: unknown, fallback: boolean): boolean {
