@@ -96,7 +96,9 @@ async function applyChanges(changes: unknown[]): Promise<ChangeResult> {
     }
     throw { ...error, status };
   }
-  const result = (data as ApplyResponse | null)?.results?.[0];
+  const results = (data as ApplyResponse | null)?.results;
+  if (!Array.isArray(results) || results.length !== 1) throw new GameMutationUnconfirmedError();
+  const result = results[0];
   if (!result || !["applied", "conflict"].includes(result.status)
     || result.id !== (changes[0] as { id: string }).id) {
     throw new GameMutationUnconfirmedError();
@@ -149,16 +151,18 @@ export async function updateGame(
 
 export async function deleteGame(
   id: string,
-  expectedChangeVersion?: number,
+  expectedChangeVersion: number,
 ): Promise<void> {
-  const change: Record<string, unknown> = { op: "delete", id };
-  if (expectedChangeVersion !== undefined) {
-    change.expected_change_version = expectedChangeVersion;
+  // The server treats a missing version as an unconditional offline delete.
+  // History always acts on a specific version the user has seen.
+  if (!Number.isSafeInteger(expectedChangeVersion) || expectedChangeVersion < 1) {
+    throw new GameMutationRejectedError("invalid_change_version");
   }
-  const result = await applyChanges([change]);
+  const result = await applyChanges([{ op: "delete", id, expected_change_version: expectedChangeVersion }]);
   if (result.status === "conflict") {
     throw new GameConflictError(result);
   }
+  receipt(result);
 }
 
 export async function undoLatestGame(game: CreateResult): Promise<boolean> {
@@ -197,13 +201,15 @@ function validSeason(season: Season | undefined, id: string | null) {
       && rows.every(row => row && typeof row.deck === "string" && count(row.games) && row.games > 0));
 }
 
+const RECENT_LIMIT = 100; // RPC contract, independent of the picker.
+
 export function readAnalysis(value: unknown, view: Analysis["view"], mode: string | null, compare: string | null): Analysis {
   const data = value as Analysis;
   if (data?.view === view && data.mode_id === mode && count(data.snapshot_version)) {
     switch (data.view) {
       case "overview":
         if (validSummary(data.summary, data.outcomes) && Array.isArray(data.recent_rows)
-            && data.recent_rows.length === Math.min(100, data.summary.games)
+            && data.recent_rows.length === Math.min(RECENT_LIMIT, data.summary.games)
             && data.recent_rows.every(row => row && ["win", "lose"].includes(row.result)
               && [null, "first", "second"].includes(row.turn_order)
               && (row.turns === null || Number.isSafeInteger(row.turns)))

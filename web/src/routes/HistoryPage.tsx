@@ -1,22 +1,14 @@
 // 기록 목록 화면 (spec §8.1). 전체/모드 필터, 수정·삭제(낙관적 동시성).
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../auth/useAuth";
 import { GameDetailForm } from "../components/record/GameDetailForm";
-import { fetchDecks } from "../decks/deckCatalog";
-import {
-    deleteGame,
-    GameConflictError,
-    getHistoryPage,
-    type HistoryPageResult,
-    updateGame,
-} from "../games/gameApi";
+import { getHistoryPage, type HistoryPageResult } from "../games/gameApi";
+import type { HistoryChange } from "../games/gameWrites";
 import {
     buildGamePayload,
     findModeForGame,
-    gameToFormState,
     syntheticModeForGame,
-    type GameFormState,
 } from "../games/formModel";
 import {
     formatStandingChange,
@@ -24,14 +16,13 @@ import {
     RESULT_LABELS,
     TURN_ORDER_LABELS,
 } from "../games/labels";
-import { listGameModes } from "../games/modes";
+import { useSessionEditor, useSessionQueries } from "../games/recordContext";
 import type { Game, GameMode } from "../games/types";
-import { classifyOperationError, formatOperationError, type OperationError } from "../i18n/errors";
+import { formatOperationError, type OperationError } from "../i18n/errors";
 import { formatNumber, formatPlayedAt } from "../i18n/format";
-import { resultLabel, translateMessage } from "../i18n/messages";
+import { endReasonLabel, resultLabel, translateMessage } from "../i18n/messages";
 import { formatModeName } from "../i18n/modeNames";
 import { useI18n } from "../i18n/useI18n";
-import { useSettings } from "../settings/useSettings";
 import type { UiLanguage } from "../settings/webSettings";
 import "./history.css";
 
@@ -40,22 +31,28 @@ type Message = { kind: "error" | "success"; text: string }
 
 export function HistoryPage() {
     const { isSessionCurrent } = useAuth();
-    const { settings } = useSettings();
+    const queries = useSessionQueries();
+    const editor = useSessionEditor();
     const { language, t } = useI18n();
-    const [modes, setModes] = useState<GameMode[]>([]);
-    const [decks, setDecks] = useState<string[]>([]);
+    const [modes, setModes] = useState<GameMode[]>(() => queries.cachedModes(true) ?? []);
+    const [decks, setDecks] = useState(() => queries.cachedDecks());
+    const themes = useMemo(() => new Set(decks), [decks]);
     const [games, setGames] = useState<Game[]>([]);
     const [filter, setFilter] = useState<string>("all");
-    const [editingGame, setEditingGame] = useState<Game | null>(null);
-    const [editForm, setEditForm] = useState<GameFormState | null>(null);
+    const { game: editingGame, form: editForm } = editor;
+    const latest = editingGame && editor.conflict
+        ? latestForEdit(editingGame, editor.conflict.remote, games)
+        : undefined;
     const [message, setMessage] = useState<Message | null>(null);
-    const [busy, setBusy] = useState(false);
+    const [writing, setBusy] = useState(false);
+    const busy = writing || editor.saving;
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState<HistoryPageResult | null>(null);
     const [moreLoading, setMoreLoading] = useState(false);
     const [stale, setStale] = useState(false);
     const [reload, setReload] = useState(0);
     const generation = useRef(0);
+    const submitting = useRef(false);
     const active = useRef(true);
     const isActive = useCallback(() => active.current && isSessionCurrent(), [isSessionCurrent]);
     const contextId = modes.find((mode) => mode.id === filter)?.play_context_id ?? null;
@@ -64,6 +61,17 @@ export function HistoryPage() {
         active.current = true;
         return () => { active.current = false; generation.current += 1; };
     }, []);
+
+    useEffect(() => queries.subscribe(() => {
+        // A write from the previous route invalidates even a pending first page.
+        // Our own writes refresh below, preserving their confirmation message.
+        if (!isActive() || submitting.current) return;
+        generation.current += 1;
+        setStale(true);
+        setLoading(true);
+        setMoreLoading(false);
+        setReload(value => value + 1);
+    }), [isActive, queries]);
 
     const refresh = useCallback(async (messages: { success: Message | null; failure: Message } = {
         success: null,
@@ -74,7 +82,7 @@ export function HistoryPage() {
         setLoading(true);
         setMoreLoading(false);
         try {
-            const result = await getHistoryPage(contextId);
+            const result = await queries.history(contextId, "fresh");
             if (!isActive() || ticket !== generation.current) return;
             setGames(result.games);
             setPage(result);
@@ -85,23 +93,24 @@ export function HistoryPage() {
         } finally {
             if (isActive() && ticket === generation.current) setLoading(false);
         }
-    }, [contextId, isActive]);
+    }, [contextId, isActive, queries]);
 
     useEffect(() => {
         if (!isActive()) return;
         let cancelled = false;
         const ticket = ++generation.current;
+        void queries.decks.read().then(rows => {
+            if (!cancelled && isActive()) setDecks(rows);
+        });
         Promise.all([
-            listGameModes({ includeInactive: true }),
-            fetchDecks(),
-            getHistoryPage(contextId),
+            queries.modes(true),
+            queries.history(contextId),
         ])
-            .then(([modeRows, deckRows, result]) => {
+            .then(([modeRows, result]) => {
                 if (!isActive() || cancelled || ticket !== generation.current) {
                     return;
                 }
                 setModes(modeRows);
-                setDecks(deckRows);
                 setMessage(null);
                 setGames(result.games);
                 setPage(result);
@@ -123,7 +132,7 @@ export function HistoryPage() {
         return () => {
             cancelled = true;
         };
-    }, [contextId, reload, isActive]);
+    }, [contextId, reload, isActive, queries]);
 
     function selectFilter(value: string) {
         if (value === filter) return;
@@ -133,8 +142,6 @@ export function HistoryPage() {
         setPage(null);
         setLoading(true);
         setMoreLoading(false);
-        setEditingGame(null);
-        setEditForm(null);
         setMessage(null);
     }
 
@@ -178,23 +185,24 @@ export function HistoryPage() {
         setMoreLoading(false);
     }
 
-    function startEdit(game: Game) {
+    function startEdit(game: Game, keepChanges = false) {
+        if (busy || !isActive()) return;
+        if (!keepChanges && editor.dirty && !window.confirm(t("저장하지 않은 수정 내용을 버릴까요?"))) return;
         invalidateReads();
         const mode = findModeForGame(modes, game) ?? syntheticModeForGame(game);
-        setEditingGame(game);
-        setEditForm(gameToFormState(game, mode, settings));
-        setMessage(null);
+        editor.start(game, mode, keepChanges);
+        setMessage(keepChanges ? { kind: "success", text: "최신 기록에 수정 내용을 옮겼습니다. 확인 후 저장하세요." } : null);
     }
 
     function cancelEdit() {
+        if (busy || (editor.dirty && !window.confirm(t("저장하지 않은 수정 내용을 버릴까요?")))) return;
         invalidateReads();
-        setEditingGame(null);
-        setEditForm(null);
+        editor.cancel();
         setMessage(null);
     }
 
     async function saveEdit() {
-        if (!isActive() || !editingGame || !editForm || busy) {
+        if (!isActive() || !editingGame || !editForm || editor.conflict || busy || submitting.current) {
             return;
         }
         invalidateReads();
@@ -210,53 +218,44 @@ export function HistoryPage() {
             });
             return;
         }
-        setBusy(true);
-        setMessage(null);
-        try {
-            await updateGame(
-                editingGame.id,
-                editingGame.change_version,
-                result.payload,
-            );
-            if (!isActive()) return;
-            setEditingGame(null);
-            setEditForm(null);
-            await refreshAfterWrite("기록을 수정했습니다.");
-        } catch (error) {
-            if (!isActive()) return;
-            setMessage({
-                kind: "error",
-                failure: classifyOperationError("updateGame", error),
-            });
-            if (error instanceof GameConflictError) {
-                setEditingGame(null);
-                setEditForm(null);
-            }
-        } finally {
-            if (isActive()) setBusy(false);
-        }
+        await submitChange({ kind: "update", game: editingGame, payload: result.payload });
     }
 
     async function handleDelete(game: Game) {
-        if (!isActive() || busy) return;
+        if (!isActive() || busy || submitting.current || editingGame?.id === game.id) return;
         if (!window.confirm(t("이 기록을 삭제할까요?"))) {
             return;
         }
         invalidateReads();
+        await submitChange({ kind: "delete", game });
+    }
+
+    async function submitChange(change: HistoryChange) {
+        const ticket = generation.current;
+        submitting.current = true;
         setBusy(true);
         setMessage(null);
         try {
-            await deleteGame(game.id, game.change_version);
-            if (!isActive()) return;
-            setGames((previous) => previous.filter((row) => row.id !== game.id));
-            await refreshAfterWrite("기록을 삭제했습니다.");
-        } catch (error) {
-            if (!isActive()) return;
-            setMessage({
-                kind: "error",
-                failure: classifyOperationError("deleteGame", error),
-            });
+            const outcome = await editor.submit(change);
+            if (!outcome || !isActive() || ticket !== generation.current) return;
+            if (outcome.status === "conflict") {
+                setStale(true);
+                await refresh({
+                    success: change.kind === "delete" ? { kind: "error", failure: outcome.failure } : null,
+                    failure: { kind: "error", text: "기록이 변경되었습니다. 최신 목록을 불러오지 못했으니 새로고침하세요." },
+                });
+                return;
+            }
+            if (outcome.status !== "saved") {
+                if (change.kind === "delete") setMessage({ kind: "error", failure: outcome.failure });
+                return;
+            }
+            if (change.kind === "delete") {
+                setGames((previous) => previous.filter((row) => row.id !== change.game.id));
+            }
+            await refreshAfterWrite(change.kind === "delete" ? "기록을 삭제했습니다." : "기록을 수정했습니다.");
         } finally {
+            submitting.current = false;
             if (isActive()) setBusy(false);
         }
     }
@@ -325,6 +324,11 @@ export function HistoryPage() {
             }}>{t("새로고침")}</button>
             {loading ? <p role="status">{t("기록 목록을 불러오는 중...")}</p> : null}
 
+            {editor.failure ? (
+                <p className="form-message form-message--error" role="status">
+                    {formatOperationError(editor.failure, language)}
+                </p>
+            ) : null}
             {editingGame && editForm ? (
                 <section
                     className="section-surface"
@@ -338,51 +342,58 @@ export function HistoryPage() {
                             mode: modeDisplayName(editingGame, modes, language),
                         })}
                     </p>
-                    <div className="field">
-                        <span className="field__label">{t("결과")}</span>
-                        <div
-                            className="segmented"
-                            role="group"
-                            aria-label={t("결과")}
-                        >
-                            {(["win", "lose"] as const).map((value) => (
-                                <button
-                                    key={value}
-                                    type="button"
-                                    className={
-                                        editForm.result === value
-                                            ? "segmented__button segmented__button--active"
-                                            : "segmented__button"
-                                    }
-                                    aria-pressed={editForm.result === value}
-                                    onClick={() =>
-                                        setEditForm((current) =>
-                                            current
-                                                ? { ...current, result: value }
-                                                : current,
-                                        )
-                                    }
-                                >
-                                    {resultLabel(value, language)}
+                    {editor.conflict ? (
+                        <div className="history-item history-conflict">
+                            <p role="status" className="form-message form-message--error">
+                                {latest
+                                    ? t("다른 기기에서 변경한 기록입니다. 아래 최신 기록과 작성 중인 내용을 비교하세요.")
+                                    : t("수정 내용을 유지했습니다. 새로고침 후 최신 기록을 확인하세요. 삭제된 기록은 수정할 수 없습니다.")}
+                            </p>
+                            {latest ? <>
+                                <GameRow game={latest} modes={modes} themes={themes} />
+                                <button type="button" disabled={busy || loading} onClick={() => startEdit(latest, true)}>
+                                    {t("내가 수정한 항목만 최신 기록에 옮기기")}
                                 </button>
-                            ))}
+                            </> : null}
                         </div>
-                    </div>
-                    <GameDetailForm
-                        state={editForm}
-                        decks={decks}
-                        onChange={(patch) =>
-                            setEditForm((current) =>
-                                current ? { ...current, ...patch } : current,
-                            )
-                        }
-                    />
+                    ) : null}
+                    <fieldset disabled={busy} className="history-edit-fields">
+                        <div className="field">
+                            <span className="field__label">{t("결과")}</span>
+                            <div
+                                className="segmented"
+                                role="group"
+                                aria-label={t("결과")}
+                            >
+                                {(["win", "lose"] as const).map((value) => (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        className={
+                                            editForm.result === value
+                                                ? "segmented__button segmented__button--active"
+                                                : "segmented__button"
+                                        }
+                                        aria-pressed={editForm.result === value}
+                                        onClick={() => editor.patch({ result: value })}
+                                    >
+                                        {resultLabel(value, language)}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        <GameDetailForm
+                            state={editForm}
+                            decks={decks}
+                            onChange={editor.patch}
+                        />
+                    </fieldset>
                     <div className="record-actions">
                         <button
                             type="button"
                             className="primary-button"
                             onClick={saveEdit}
-                            disabled={busy}
+                            disabled={busy || !!editor.conflict}
                         >
                             {busy ? t("저장 중...") : t("수정 저장")}
                         </button>
@@ -405,11 +416,12 @@ export function HistoryPage() {
                         {games.map((game) => (
                             <li key={game.id} className="history-item">
                                 <GameRow
+                                    themes={themes}
                                     game={game}
                                     modes={modes}
                                     onEdit={() => startEdit(game)}
                                     onDelete={() => handleDelete(game)}
-                                    busy={busy || moreLoading || stale}
+                                    busy={busy || moreLoading || stale || editingGame?.id === game.id}
                                 />
                             </li>
                         ))}
@@ -430,11 +442,12 @@ export function HistoryPage() {
                             {games.map((game) => (
                                 <GameTableRow
                                     key={game.id}
+                                    themes={themes}
                                     game={game}
                                     modes={modes}
                                     onEdit={() => startEdit(game)}
                                     onDelete={() => handleDelete(game)}
-                                    busy={busy || moreLoading || stale}
+                                    busy={busy || moreLoading || stale || editingGame?.id === game.id}
                                 />
                             ))}
                         </tbody>
@@ -448,23 +461,35 @@ export function HistoryPage() {
     );
 }
 
+function latestForEdit(original: Game, remote: Game | null, games: Game[]) {
+    const listed = games.find(row => row.id === original.id);
+    const latest = remote?.id === original.id && (!listed || remote.change_version >= listed.change_version)
+        ? remote : listed;
+    return latest && !latest.deleted_at && Number.isSafeInteger(latest.change_version)
+        && latest.change_version > original.change_version
+        && latest.play_context_id === original.play_context_id && latest.standing_kind === original.standing_kind
+        ? latest : undefined;
+}
+
 function GameRow({
     game,
+    themes,
     modes,
     onEdit,
     onDelete,
     busy,
 }: {
     game: Game;
+    themes: ReadonlySet<string>;
     modes: GameMode[];
-    onEdit(): void;
-    onDelete(): void;
-    busy: boolean;
+    onEdit?(): void;
+    onDelete?(): void;
+    busy?: boolean;
 }) {
     const { formatDeck, language, t } = useI18n();
     const modeLabel = modeDisplayName(game, modes, language);
-    const myDeck = game.my_deck ? formatDeck(game.my_deck) : "—";
-    const oppDeck = game.opp_deck ? formatDeck(game.opp_deck) : "—";
+    const myDeck = game.my_deck ? formatDeck(game.my_deck, themes) : "—";
+    const oppDeck = game.opp_deck ? formatDeck(game.opp_deck, themes) : "—";
     return (
         <div className="history-item__body">
             <div className="history-item__head">
@@ -492,39 +517,46 @@ function GameRow({
                     : ""}{" "}
                 · {formatStandingChange(game, language)}
             </p>
-            <div className="history-item__actions">
-                <button type="button" onClick={onEdit} disabled={busy}>
-                    {t("수정")}
-                </button>
-                <button
-                    type="button"
-                    className="danger"
-                    onClick={onDelete}
-                    disabled={busy}
-                >
-                    {t("삭제")}
-                </button>
-            </div>
+            {onEdit && onDelete ? (
+                <div className="history-item__actions">
+                    <button type="button" onClick={onEdit} disabled={busy}>
+                        {t("수정")}
+                    </button>
+                    <button
+                        type="button"
+                        className="danger"
+                        onClick={onDelete}
+                        disabled={busy}
+                    >
+                        {t("삭제")}
+                    </button>
+                </div>
+            ) : <>
+                <p className="history-item__meta">{game.end_reason && endReasonLabel(game.end_reason, language)}</p>
+                <p className="history-conflict__note">{game.note || "—"}</p>
+            </>}
         </div>
     );
 }
 
 function GameTableRow({
     game,
+    themes,
     modes,
     onEdit,
     onDelete,
     busy,
 }: {
     game: Game;
+    themes: ReadonlySet<string>;
     modes: GameMode[];
     onEdit(): void;
     onDelete(): void;
     busy: boolean;
 }) {
     const { formatDeck, language, t } = useI18n();
-    const myDeck = game.my_deck ? formatDeck(game.my_deck) : "—";
-    const oppDeck = game.opp_deck ? formatDeck(game.opp_deck) : "—";
+    const myDeck = game.my_deck ? formatDeck(game.my_deck, themes) : "—";
+    const oppDeck = game.opp_deck ? formatDeck(game.opp_deck, themes) : "—";
     return (
         <tr>
             <td className="history-table__time">

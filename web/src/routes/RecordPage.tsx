@@ -1,9 +1,9 @@
 // 기록 화면 (기본 화면, spec §5.2, §7). 핵심 기록 흐름:
 // 모드 선택 → 승/패 → 상세 입력 → 저장(낙관적 동시성) → 마지막 기록 취소.
 
-import { useEffect } from "react";
+import { useLayoutEffect, useState } from "react";
 import { GameDetailForm } from "../components/record/GameDetailForm";
-import { useRecord } from "../games/recordContext";
+import { useRecord, useSessionQueries } from "../games/recordContext";
 import { formatNumber } from "../i18n/format";
 import { resultLabel } from "../i18n/messages";
 import { formatModeName } from "../i18n/modeNames";
@@ -15,10 +15,19 @@ export function RecordPage() {
         saving, message, loading, open, selectMode, handleSave, handleUndo, handleRefresh,
     } = useRecord();
     const { language, t } = useI18n();
+    const queries = useSessionQueries();
 
-    useEffect(() => { open(); }, [open]);
+    // Don't build the previous form just to remove it when the visit starts.
+    // A pending draft stays available on the first visible frame.
+    const [opening, setOpening] = useState(true);
+    useLayoutEffect(() => {
+        open();
+        setOpening(false);
+        // A history change may finish here. open() preserves an active draft.
+        return queries.subscribe(open);
+    }, [open, queries]);
 
-    if (loading) {
+    if (opening || loading) {
         return <p className="auth-loading">{t("기록 화면을 불러오는 중...")}</p>;
     }
 

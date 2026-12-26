@@ -17,7 +17,7 @@ export interface RankPanelProps {
   onAfterChange(value: RankValue): void;
 }
 
-const DEFAULT_TIER = RANK_TIERS[0].value;
+const DEFAULT_TIER = RANK_TIERS[0];
 const DEFAULT_DIVISION = RANK_DIVISION_MIN;
 
 export function RankPanel({
@@ -50,8 +50,8 @@ export function RankPanel({
           }
         >
           {RANK_TIERS.map((tier) => (
-            <option key={tier.value} value={tier.value}>
-              {rankTierLabel(tier.value, language)}
+            <option key={tier} value={tier}>
+              {rankTierLabel(tier, language)}
             </option>
           ))}
         </select>
@@ -106,8 +106,8 @@ export function RankPanel({
           }
         >
           {RANK_TIERS.map((tier) => (
-            <option key={tier.value} value={tier.value}>
-              {rankTierLabel(tier.value, language)}
+            <option key={tier} value={tier}>
+              {rankTierLabel(tier, language)}
             </option>
           ))}
         </select>

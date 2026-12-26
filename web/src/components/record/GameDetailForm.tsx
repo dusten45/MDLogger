@@ -77,7 +77,7 @@ export function GameDetailForm({
                         inputMode="numeric"
                         value={state.turns}
                         onChange={(event) =>
-                            onChange({ turns: Number(event.target.value) || 1 })
+                            onChange({ turns: event.target.value === "" ? 1 : Number(event.target.value) })
                         }
                     />
                 </div>

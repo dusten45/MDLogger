@@ -9,7 +9,8 @@ import {
 import { useAuth } from "../auth/useAuth";
 import { GitHubLink } from "../components/GitHubLink";
 import { UnofficialNotice } from "../components/UnofficialNotice";
-import { listGameModes } from "../games/modes";
+import { useSessionQueries } from "../games/recordContext";
+import { resolvePreferredModeId } from "../games/modeSelection";
 import type { GameMode } from "../games/types";
 import { classifyOperationError, formatOperationError, type OperationError } from "../i18n/errors";
 import { formatNumber } from "../i18n/format";
@@ -56,12 +57,14 @@ type Message =
     | { kind: "error"; failure: OperationError };
 
 export function SettingsPage() {
-    const { user, signOut } = useAuth();
+    const { user, signOut, isSessionCurrent } = useAuth();
     const { settings, updateSettings, resetSettings } = useSettings();
+    const queries = useSessionQueries();
     const { language, setLanguage, t } = useI18n();
     const { canInstall, isStandalone, isIOS, promptInstall } =
         useInstallPrompt();
-    const [modes, setModes] = useState<GameMode[]>([]);
+    const [modes, setModes] = useState<GameMode[]>(() => queries.cachedModes() ?? []);
+    const selectedMode = resolvePreferredModeId(settings.default_mode, modes) ?? settings.default_mode;
     const [busy, setBusy] = useState<string | null>(null);
     const [message, setMessage] = useState<Message | null>(null);
 
@@ -76,15 +79,16 @@ export function SettingsPage() {
     }
 
     useEffect(() => {
+        if (modes.length) return;
         let cancelled = false;
-        listGameModes()
+        queries.modes()
             .then((rows) => {
-                if (!cancelled) {
+                if (!cancelled && isSessionCurrent()) {
                     setModes(rows);
                 }
             })
             .catch(() => {
-                if (!cancelled) {
+                if (!cancelled && isSessionCurrent()) {
                     setMessage({
                         kind: "error",
                         text: "모드 목록을 불러오지 못했습니다.",
@@ -94,13 +98,15 @@ export function SettingsPage() {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [queries, isSessionCurrent, modes.length]);
 
     async function handleExport() {
         setBusy("export");
         setMessage(null);
         try {
             const data = await exportAccountData();
+            if (!isSessionCurrent()) return;
+            if (data.user_id !== user?.id) throw new Error("Account mismatch.");
             downloadAccountExport(data);
             setMessage({
                 kind: "success",
@@ -121,6 +127,7 @@ export function SettingsPage() {
         setMessage(null);
         try {
             await revokeAllSessions();
+            if (!isSessionCurrent()) return;
             await signOut();
         } catch (error) {
             setMessage({
@@ -160,6 +167,7 @@ export function SettingsPage() {
         setMessage(null);
         try {
             await deleteAccount();
+            if (!isSessionCurrent()) return;
             await signOut();
         } catch (error) {
             setMessage({ kind: "error", failure: classifyOperationError("deleteAccount", error) });
@@ -188,6 +196,7 @@ export function SettingsPage() {
         setMessage(null);
         try {
             const patch = await downloadPreferences();
+            if (!isSessionCurrent()) return;
             if (patch === null) {
                 setMessage({
                     kind: "success",
@@ -424,7 +433,7 @@ export function SettingsPage() {
                 <ToggleRow
                     label={t("메모 사용")}
                     description={t(
-                        "끄면 입력과 기록 열에서 메모를 숨깁니다. 기존 메모는 삭제하지 않습니다.",
+                        "끄면 새 경기의 메모 입력란을 숨깁니다. 기존 메모는 기록 수정 화면에서 확인할 수 있습니다.",
                     )}
                     checked={settings.memo_enabled}
                     onChange={(value) =>
@@ -438,7 +447,7 @@ export function SettingsPage() {
                     </label>
                     <select
                         id="default-mode"
-                        value={settings.default_mode}
+                        value={selectedMode}
                         onChange={(event) =>
                             updateSettings({ default_mode: event.target.value })
                         }
@@ -451,11 +460,11 @@ export function SettingsPage() {
                                 {formatModeName(mode.display_name, language)}
                             </option>
                         ))}
-                        {settings.default_mode !== DEFAULT_MODE_LAST_USED &&
+                        {selectedMode !== DEFAULT_MODE_LAST_USED &&
                         !modes.some(
-                            (mode) => mode.id === settings.default_mode,
+                            (mode) => mode.id === selectedMode,
                         ) ? (
-                            <option value={settings.default_mode}>
+                            <option value={selectedMode}>
                                 {t("현재 목록에 없는 모드")}
                             </option>
                         ) : null}

@@ -20,6 +20,10 @@ export interface RankValue {
     division: number;
 }
 
+export function sameRank(a: RankValue | null | undefined, b: RankValue | null | undefined) {
+    return a?.tier === b?.tier && a?.division === b?.division;
+}
+
 export interface GameFormState {
     mode: GameMode | null;
     result: Result | null;
@@ -27,8 +31,9 @@ export interface GameFormState {
     myDeck: string;
     oppDeck: string;
     turns: number;
-    endReason: EndReason;
+    endReason: EndReason | null;
     note: string;
+    original?: Readonly<Game>;
     memoEnabled: boolean;
     scoreInputMode: ScoreInputMode;
     // 편집 모드: 전/후 값을 직접 입력한다 (데스크톱 `_editing`).
@@ -53,11 +58,37 @@ export interface GameFormState {
 export interface GameFormResult {
     payload?: GamePayload;
     error?: string;
+    checkStanding?: boolean;
 }
 
-function parseIntOrNull(text: string): number | null {
+/** 기준이 그대로면 null을 반환한다. 자동 입력값이 바뀐 경우에만 다시 확인받는다. */
+export function rebaseDraft(draft: GameFormState, previous: GameFormState, next: GameFormState): GameFormState | null {
+    if (previous.scoreBase === next.scoreBase && previous.ratingBase === next.ratingBase
+        && sameRank(previous.rankBefore, next.rankBefore)) return null;
+    return {
+        ...draft, scoreBase: next.scoreBase, ratingBase: next.ratingBase,
+        rankBefore: sameRank(draft.rankBefore, previous.rankBefore) ? next.rankBefore : draft.rankBefore,
+        rankAfter: sameRank(draft.rankAfter, previous.rankAfter) ? next.rankAfter : draft.rankAfter,
+    };
+}
+
+// Keep only changed fields when the user explicitly chooses a newer version.
+export function changedEditFields(initial: GameFormState, fields: Partial<GameFormState>) {
+    const changes = { ...fields };
+    for (const key of Object.keys(fields) as (keyof GameFormState)[]) {
+        if (key === "rankBefore" || key === "rankAfter") {
+            if (sameRank(initial[key], fields[key])) delete changes[key];
+        } else if (initial[key] === fields[key]) delete changes[key];
+    }
+    return changes;
+}
+
+function parseIntOrNull(text: string, original?: number | null): number | null {
     const trimmed = text.trim();
-    if (!trimmed) {
+    // A calculated value can exceed the manual entry range. Preserve it when
+    // editing another field, just like the desktop form.
+    if (original != null && trimmed === String(original)) return original;
+    if (!/^\d+$/.test(trimmed)) {
         return null;
     }
     const value = Number(trimmed);
@@ -70,7 +101,8 @@ function parseIntOrNull(text: string): number | null {
 
 export function buildGamePayload(state: GameFormState, decks: string[] = bundledThemes): GameFormResult {
     const { myDeck, oppDeck } = state;
-    if (!parseDeck(myDeck, decks).length || !parseDeck(oppDeck, decks).length) {
+    const themes = new Set(decks);
+    if (!parseDeck(myDeck, themes).length || !parseDeck(oppDeck, themes).length) {
         return { error: "내 덱 / 상대 덱을 후보에서 정확히 선택하세요" };
     }
     if (!/^(?!0000)\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(state.playedAt)
@@ -88,15 +120,21 @@ export function buildGamePayload(state: GameFormState, decks: string[] = bundled
         return { error: "선택한 모드의 경기 문맥이 없습니다." };
     }
 
+    const original = state.editing ? state.original : undefined;
+    const unchangedTurns = original && state.turns === (original.turns ?? 1);
+    if (!unchangedTurns && (!Number.isInteger(state.turns) || state.turns < 1 || state.turns > 99)) {
+        return { error: "소요 턴은 1~99 사이의 정수로 입력하세요." };
+    }
+    const note = original && state.note === (original.note ?? "") ? original.note : state.note.trim();
     const payload: GamePayload = {
         played_at: state.playedAt,
         result: state.result,
         turn_order: state.turnOrder,
         my_deck: myDeck,
         opp_deck: oppDeck,
-        turns: state.turns,
+        turns: unchangedTurns ? original.turns : state.turns,
         end_reason: state.endReason,
-        note: state.memoEnabled ? state.note.trim() : "",
+        note: state.memoEnabled ? note : "",
         play_context_id: state.mode.play_context_id,
         standing_kind: state.mode.standing_kind,
         timezone_offset_minutes: state.timezoneOffsetMinutes,
@@ -122,14 +160,20 @@ export function buildGamePayload(state: GameFormState, decks: string[] = bundled
     return { payload };
 }
 
+// null retains a missing original. undefined means the edited input is invalid.
+function editedNumber(text: string, original: number | null | undefined) {
+    if (original === null && text === "") return null;
+    return parseIntOrNull(text, original) ?? undefined;
+}
+
 function buildEventPoints(
     payload: GamePayload,
     state: GameFormState,
 ): GameFormResult {
     if (state.editing) {
-        const before = parseIntOrNull(state.scoreBeforeInput);
-        const after = parseIntOrNull(state.scoreAfter);
-        if (before === null || after === null) {
+        const before = editedNumber(state.scoreBeforeInput, state.original?.event_points_before);
+        const after = editedNumber(state.scoreAfter, state.original?.event_points_after);
+        if (before === undefined || after === undefined) {
             return { error: "경기 전/후 점수를 입력하세요" };
         }
         payload.event_points_before = before;
@@ -145,7 +189,7 @@ function buildEventPoints(
         const after = state.result === "win" ? before + delta : before - delta;
         // 서버 CHECK(event_points_after >= 0)를 미리 차단한다.
         if (after < 0) {
-            return { error: "경기 후 점수는 0 이상이어야 합니다." };
+            return { error: "경기 후 점수는 0 이상이어야 합니다.", checkStanding: true };
         }
         payload.event_points_before = before;
         payload.event_points_after = after;
@@ -165,9 +209,9 @@ function buildRating(
     state: GameFormState,
 ): GameFormResult {
     if (state.editing) {
-        const before = parseIntOrNull(state.ratingBeforeInput);
-        const after = parseIntOrNull(state.ratingAfter);
-        if (before === null || after === null) {
+        const before = editedNumber(state.ratingBeforeInput, state.original?.rating_before);
+        const after = editedNumber(state.ratingAfter, state.original?.rating_after);
+        if (before === undefined || after === undefined) {
             return { error: "경기 전/후 레이팅을 입력하세요" };
         }
         payload.rating_before = before;
@@ -176,7 +220,7 @@ function buildRating(
     }
     const before = state.ratingBase ?? parseIntOrNull(state.ratingBeforeInput);
     if (before === null) {
-        return { error: "경기 전 레이팅을 입력하세요" };
+        return { error: "경기 전 레이팅을 입력하세요", checkStanding: true };
     }
     if (state.scoreInputMode === "delta") {
         const delta = parseIntOrNull(state.ratingDelta);
@@ -277,8 +321,9 @@ export function gameToFormState(
         myDeck: game.my_deck ?? "",
         oppDeck: game.opp_deck ?? "",
         turns: game.turns ?? 1,
-        endReason: game.end_reason ?? "regular",
+        endReason: game.end_reason,
         note: game.note ?? "",
+        original: game,
         // 편집 다이얼로그는 메모 설정과 무관하게 항상 메모를 보여주고 보존한다
         // (데스크톱 EditDialog는 set_memo_enabled를 호출하지 않음).
         memoEnabled: true,
